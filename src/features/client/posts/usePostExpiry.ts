@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { nextOpenExpiry } from './postStatus'
-import type { OwnedPostSummary } from './posts.types'
+import type { StatusFields } from './postStatus'
 
-export function usePostExpiry(posts: readonly OwnedPostSummary[], refetch: () => Promise<unknown>) {
+export function usePostExpiry(posts: readonly StatusFields[], refetch: () => Promise<unknown>) {
   const [now, setNow] = useState(Date.now)
   const expiry = nextOpenExpiry(posts, now)
 

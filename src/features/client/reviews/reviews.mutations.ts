@@ -1,0 +1,99 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import type { QueryClient, QueryKey } from '@tanstack/react-query'
+import { jobLifecycleMutationKey, replaceJobDetails } from '../jobs/jobs.queries.ts'
+import type { jobDetailsOptions } from '../jobs/jobs.queries.ts'
+import { getClientJobActions } from '../jobs/jobs.rules.ts'
+import type { JobLifecyclePost } from '../jobs/jobs.types.ts'
+import { providerProfileKey } from '../providers/providers.queries.ts'
+import { validateReview } from './reviews.schema.ts'
+import type { CompleteAndRateInput, CompleteAndRateSource } from './reviews.types.ts'
+
+export function createCompletionRequest(postId: string, input: CompleteAndRateInput, source: CompleteAndRateSource) {
+  let pendingInput: CompleteAndRateInput | undefined = validateReview(input)
+  const rating = pendingInput.rating
+
+  return {
+    postId,
+    rating,
+    send: async () => {
+      // Mutation variables contain only public fields and these one-shot callbacks.
+      const payload = pendingInput
+      pendingInput = undefined
+      if (!payload) throw new Error('The completion request has already been used.')
+      return source(postId, payload)
+    },
+    clearPrivateNote: () => { pendingInput = undefined },
+  }
+}
+
+type JobQuery = ReturnType<typeof jobDetailsOptions>
+
+import { isConflict } from '../../../shared/api/isConflict.ts'
+
+export function completeAndRateOptions(
+  client: QueryClient,
+  details: JobQuery,
+  relatedQueryKeys: readonly QueryKey[],
+) {
+  return {
+    mutationKey: jobLifecycleMutationKey(details.queryKey),
+    retry: false,
+    gcTime: 0,
+    meta: { sensitive: true },
+    mutationFn: async (request: ReturnType<typeof createCompletionRequest>) => {
+      try {
+        const latest = await client.fetchQuery({ ...details, staleTime: 0 })
+        if (latest.id !== request.postId || !getClientJobActions(latest).includes('completeAndRate')) {
+          throw new Error('This job is no longer available for completion.')
+        }
+
+        const queryKeys = latest.assignedProviderId
+          ? [...relatedQueryKeys, providerProfileKey(latest.assignedProviderId)]
+          : relatedQueryKeys
+        const refreshRelated = () => Promise.all(queryKeys.map((queryKey) =>
+          client.invalidateQueries({ queryKey }),
+        ))
+        // Keep raw gateway errors out of mutation state. They may contain the request body.
+        const result = await request.send().then(
+          (post) => ({ ok: true as const, post }),
+          (error: unknown) => ({ ok: false as const, conflict: isConflict(error) }),
+        )
+
+        if (!result.ok || result.post.id !== latest.id || result.post.status !== 'completed') {
+          await Promise.all([
+            client.invalidateQueries({ queryKey: details.queryKey, exact: true, refetchType: 'all' }),
+            refreshRelated(),
+          ])
+          throw new Error(!result.ok && result.conflict
+            ? 'The job changed. Review the updated details before completing it.'
+            : 'Could not confirm job completion. Check its current status before trying again.')
+        }
+
+        await replaceJobDetails(client, details.queryKey, result.post)
+        await refreshRelated()
+        return request.rating
+      } finally {
+        request.clearPrivateNote()
+      }
+    },
+  }
+}
+
+export function useCompleteAndRate(
+  details: JobQuery,
+  source: CompleteAndRateSource,
+  relatedQueryKeys: readonly QueryKey[],
+) {
+  const client = useQueryClient()
+  const options = completeAndRateOptions(client, details, relatedQueryKeys)
+  const mutation = useMutation(options)
+
+  function submit(post: JobLifecyclePost, input: CompleteAndRateInput) {
+    if (getClientJobActions(post).includes('completeAndRate')
+      && client.isMutating({ mutationKey: options.mutationKey, exact: true }) === 0) {
+      mutation.mutate(createCompletionRequest(post.id, input, source))
+    }
+  }
+
+  return { submit, isPending: mutation.isPending, error: mutation.error, rating: mutation.data, reset: mutation.reset }
+}

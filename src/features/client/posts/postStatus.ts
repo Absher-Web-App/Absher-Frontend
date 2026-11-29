@@ -1,6 +1,6 @@
 import type { OwnedPost, PostStatus } from './posts.types'
 
-type StatusFields = Pick<OwnedPost, 'status' | 'timingType' | 'expiresAt' | 'isExpired' | 'offersCount'>
+export type StatusFields = Pick<OwnedPost, 'status' | 'isExpired' | 'offersCount'> & Partial<Pick<OwnedPost, 'timingType' | 'expiresAt'>>
 
 const labels: Record<Exclude<PostStatus, 'open'>, string> = {
   assigned: 'Provider Assigned',

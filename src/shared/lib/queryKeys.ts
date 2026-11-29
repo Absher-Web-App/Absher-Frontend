@@ -16,6 +16,8 @@ export const queryKeys = {
     [...clientPosts(clientId), params] as const,
   clientPost: (clientId: string, postId: string) =>
     [...client(clientId), 'post', postId] as const,
+  clientJob: (clientId: string, postId: string) =>
+    [...client(clientId), 'post', postId, 'lifecycle'] as const,
   postOffers,
   postOffersList: (clientId: string, postId: string, params: QueryParams = {}) =>
     [...postOffers(clientId, postId), params] as const,

@@ -53,7 +53,7 @@ export function PostDetailsPage() {
           <dt>Coordinates</dt><dd>{post.latitude}, {post.longitude}</dd>
         </>}
       </dl>
-      <PostLifecycleSlot postId={post.id} status={post.status} />
+      <PostLifecycleSlot postId={post.id} />
       <p><Link to="/client/posts">Back to My Posts</Link></p>
     </>
   )

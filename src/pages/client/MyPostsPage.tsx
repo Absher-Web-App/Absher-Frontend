@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { lazy, Suspense, useRef, useState } from 'react'
+import { appConfig } from '../../app/config'
 import { Link } from 'react-router'
 import { canCancelOpenPost } from '../../features/client/posts/posts.api'
 import { useCancelOpenPost, useMyPosts } from '../../features/client/posts/posts.queries'
@@ -6,6 +7,8 @@ import type { OwnedPostSummary } from '../../features/client/posts/posts.types'
 import { postStatusLabel } from '../../features/client/posts/postStatus'
 import { usePostExpiry } from '../../features/client/posts/usePostExpiry'
 import { ApiError } from '../../shared/api/apiError'
+
+const MockControls = import.meta.env.DEV ? lazy(() => import('../../mocks/MockControls')) : null
 
 function PostRow({ post, now }: { post: OwnedPostSummary; now: number }) {
   const cancel = useCancelOpenPost()
@@ -62,6 +65,7 @@ export function MyPostsPage() {
   return (
     <>
       <h1>My Posts</h1>
+      {MockControls && appConfig.useMockApi && <Suspense fallback={null}><MockControls /></Suspense>}
       {isError ? (
         <>
           <p role="alert">Could not load your posts.</p>

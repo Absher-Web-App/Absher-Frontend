@@ -36,6 +36,7 @@ export function AppProviders({ children }: PropsWithChildren) {
         next.user.role !== previous.user.role
       )) {
         queryClient.removeQueries({ queryKey: queryKeys.clientRoot })
+        queryClient.removeQueries({ queryKey: ['provider'] })
         queryClient.getMutationCache().clear()
       }
       previous = next
