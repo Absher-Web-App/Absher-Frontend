@@ -1,0 +1,46 @@
+import { lazy, Suspense } from 'react'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { RequireClient } from './RequireClient'
+
+const ClientLayout = lazy(() => import('../../layouts/ClientLayout').then(m => ({ default: m.ClientLayout })))
+const PublicLayout = lazy(() => import('../../layouts/PublicLayout').then(m => ({ default: m.PublicLayout })))
+const ClientRegisterPage = lazy(() => import('../../pages/auth/ClientRegisterPage').then(m => ({ default: m.ClientRegisterPage })))
+const LoginPage = lazy(() => import('../../pages/auth/LoginPage').then(m => ({ default: m.LoginPage })))
+const CreatePostPage = lazy(() => import('../../pages/client/CreatePostPage').then(m => ({ default: m.CreatePostPage })))
+const MyPostsPage = lazy(() => import('../../pages/client/MyPostsPage').then(m => ({ default: m.MyPostsPage })))
+const PaymentHistoryPage = lazy(() => import('../../pages/client/PaymentHistoryPage').then(m => ({ default: m.PaymentHistoryPage })))
+const PostDetailsPage = lazy(() => import('../../pages/client/PostDetailsPage').then(m => ({ default: m.PostDetailsPage })))
+const ProviderProfilePage = lazy(() => import('../../pages/client/ProviderProfilePage').then(m => ({ default: m.ProviderProfilePage })))
+const AccessDeniedPage = lazy(() => import('../../pages/public/AccessDeniedPage').then(m => ({ default: m.AccessDeniedPage })))
+const LandingPage = lazy(() => import('../../pages/public/LandingPage').then(m => ({ default: m.LandingPage })))
+const NotFoundPage = lazy(() => import('../../pages/public/NotFoundPage').then(m => ({ default: m.NotFoundPage })))
+
+export function AppRouter() {
+  return (
+    <BrowserRouter>
+      <Suspense fallback={<main><p role="status">Loading page…</p></main>}>
+        <Routes>
+          <Route element={<PublicLayout />}>
+            <Route index element={<LandingPage />} />
+            <Route path="login" element={<LoginPage />} />
+            <Route path="register/client" element={<ClientRegisterPage />} />
+            <Route path="access-denied" element={<AccessDeniedPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Route>
+
+          <Route path="client" element={<RequireClient />}>
+            <Route element={<ClientLayout />}>
+              <Route index element={<Navigate to="posts" replace />} />
+              <Route path="posts" element={<MyPostsPage />} />
+              <Route path="posts/new" element={<CreatePostPage />} />
+              <Route path="posts/:postId" element={<PostDetailsPage />} />
+              <Route path="providers/:providerId" element={<ProviderProfilePage />} />
+              <Route path="payments" element={<PaymentHistoryPage />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Route>
+          </Route>
+        </Routes>
+      </Suspense>
+    </BrowserRouter>
+  )
+}
