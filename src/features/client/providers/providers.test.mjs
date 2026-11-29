@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { QueryClient } from '@tanstack/react-query'
-import { mockOfferPostIds, mockPostOffers } from '../../../mocks/offers.mock.ts'
+import { createMockOfferScenario, mockOfferPostIds } from '../../../mocks/offers.mock.ts'
 import { mockProviderProfile } from '../../../mocks/providers.mock.ts'
 import { postOffersOptions } from '../offers/offers.queries.ts'
 import { providerProfileOptions } from './providers.queries.ts'
@@ -14,9 +14,9 @@ function createQueryClient(t) {
 
 test('each offer links to a matching public provider profile', async (t) => {
   const client = createQueryClient(t)
-  const { items } = await client.fetchQuery(postOffersOptions({
+  const { items } = await client.fetchQuery(postOffersOptions('client-1', {
     postId: mockOfferPostIds.withOffers, page: 1, pageSize: 5,
-  }, mockPostOffers))
+  }, createMockOfferScenario().fetchOffers))
   assert.equal(items.length, 5)
 
   const profiles = await Promise.all(items.map(({ provider }) =>

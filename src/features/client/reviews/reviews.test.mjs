@@ -22,7 +22,7 @@ test('requires a whole-number rating and omits an empty private note', () => {
 
 test('forwards the private note only in a one-shot request to the completion endpoint', async () => {
   const source = createCompleteAndRateSource(async (path, body) => {
-    assert.equal(path, '/v1/posts/post%2Fone/complete')
+    assert.equal(path, '/posts/post%2Fone/complete')
     assert.deepEqual(body, { rating: 5, privateNote: 'Admin only' })
     return { id: 'post/one', status: 'completed' }
   })

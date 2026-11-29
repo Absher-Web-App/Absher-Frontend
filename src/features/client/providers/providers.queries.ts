@@ -1,9 +1,10 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { fetchProviderProfile } from './providers.api.ts'
 import type { ProviderProfileSource } from './providers.types.ts'
+import { queryKeys } from '../../../shared/lib/queryKeys.ts'
 
 export function providerProfileKey(providerId: string) {
-  return ['provider', providerId] as const
+  return queryKeys.providerProfile(providerId)
 }
 
 export function providerProfileOptions(providerId: string, source: ProviderProfileSource) {

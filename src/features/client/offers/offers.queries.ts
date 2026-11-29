@@ -1,22 +1,27 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { fetchPostOffers } from './offers.api.ts'
 import type { PostOffersParams, PostOffersSource } from './offers.types.ts'
+import { queryKeys } from '../../../shared/lib/queryKeys.ts'
+import { useSession } from '../../../app/providers/session.ts'
 
-export function postOffersKey(postId: string) {
-  return ['client', 'offers', postId] as const
+export function postOffersKey(clientId: string, postId: string) {
+  return queryKeys.postOffers(clientId, postId)
 }
 
 export function postOffersOptions(
+  clientId: string,
   { postId, page, pageSize, sort }: PostOffersParams,
   source: PostOffersSource,
 ) {
   return queryOptions({
-    queryKey: [...postOffersKey(postId), { page, pageSize, sort }] as const,
+    queryKey: queryKeys.postOffersList(clientId, postId, { page, pageSize, sort }),
     queryFn: ({ signal }) =>
       fetchPostOffers(source, { postId, page, pageSize, sort }, signal),
   })
 }
 
 export function usePostOffers(params: PostOffersParams, source: PostOffersSource) {
-  return useQuery(postOffersOptions(params, source))
+  const session = useSession()
+  const clientId = session.status === 'authenticated' && session.user.role === 'client' ? session.user.id : ''
+  return useQuery({ ...postOffersOptions(clientId, params, source), enabled: Boolean(clientId) })
 }

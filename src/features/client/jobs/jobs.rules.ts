@@ -1,12 +1,5 @@
 import type { ClientJobAction, JobLifecyclePost, JobStatus } from './jobs.types.ts'
-
-const statusLabels: Record<Exclude<JobStatus, 'open'>, string> = {
-  assigned: 'Provider assigned',
-  on_the_way: 'Provider on the way',
-  in_progress: 'Work in progress',
-  completed: 'Completed',
-  cancelled: 'Cancelled',
-}
+import { postStatusLabel } from '../posts/postStatus.ts'
 
 const clientActions: Record<Exclude<JobStatus, 'open'>, readonly ClientJobAction[]> = {
   assigned: ['cancelAndReopen', 'completeAndRate'],
@@ -16,13 +9,11 @@ const clientActions: Record<Exclude<JobStatus, 'open'>, readonly ClientJobAction
   cancelled: [],
 }
 
-export function getJobStatusLabel({ status, isExpired, offersCount }: JobLifecyclePost): string {
-  if (status !== 'open') return statusLabels[status]
-  if (isExpired) return 'Expired'
-  return offersCount > 0 ? 'Offers received' : 'Waiting for providers'
+export function getJobStatusLabel(post: JobLifecyclePost): string {
+  return postStatusLabel(post, Date.now())
 }
 
-export function getClientJobActions({ status, isExpired }: JobLifecyclePost): readonly ClientJobAction[] {
-  if (status !== 'open') return clientActions[status]
-  return isExpired ? ['cancelPost'] : ['manageOffers', 'cancelPost']
+export function getClientJobActions(post: JobLifecyclePost): readonly ClientJobAction[] {
+  if (post.status !== 'open') return clientActions[post.status]
+  return getJobStatusLabel(post) === 'Expired' ? ['cancelPost'] : ['manageOffers', 'cancelPost']
 }

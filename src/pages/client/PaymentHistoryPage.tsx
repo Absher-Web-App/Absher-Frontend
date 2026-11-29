@@ -1,16 +1,16 @@
 import { paymentStatusLabels } from '../../features/client/payments/payments.labels.ts'
 import { usePaymentHistory } from '../../features/client/payments/payments.queries.ts'
-import type { PaymentHistorySource } from '../../features/client/payments/payments.types.ts'
+import { paymentSource } from '../../features/client/clientSources'
 
 function PaymentDate({ value }: { value?: string | null }) {
   return value ? <time dateTime={value}>{new Date(value).toLocaleString()}</time> : '—'
 }
 
-export default function PaymentHistoryPage({ source }: { source: PaymentHistorySource }) {
-  const history = usePaymentHistory(source)
+export function PaymentHistoryPage() {
+  const history = usePaymentHistory(paymentSource)
 
   return (
-    <main>
+    <section>
       <h1>Payment history</h1>
       {history.isPending && <p role="status">Loading payments…</p>}
       {history.isError && (
@@ -55,6 +55,6 @@ export default function PaymentHistoryPage({ source }: { source: PaymentHistoryS
           </tbody>
         </table>
       )}
-    </main>
+    </section>
   )
 }

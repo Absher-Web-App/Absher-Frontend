@@ -11,8 +11,8 @@ import { getClientJobActions, getJobStatusLabel } from './jobs.rules.ts'
 
 test('labels an open post using its expiry and total offer count', () => {
   const post = { id: 'post-1', status: 'open', isExpired: false, offersCount: 0 }
-  assert.equal(getJobStatusLabel(post), 'Waiting for providers')
-  assert.equal(getJobStatusLabel({ ...post, offersCount: 5 }), 'Offers received')
+  assert.equal(getJobStatusLabel(post), 'Waiting for Providers')
+  assert.equal(getJobStatusLabel({ ...post, offersCount: 5 }), 'Offers Received')
   assert.equal(getJobStatusLabel({ ...post, isExpired: true, offersCount: 5 }), 'Expired')
   assert.deepEqual(getClientJobActions(post), ['manageOffers', 'cancelPost'])
   assert.deepEqual(getClientJobActions({ ...post, isExpired: true }), ['cancelPost'])
@@ -20,9 +20,9 @@ test('labels an open post using its expiry and total offer count', () => {
 
 test('allows only the documented client actions at each active and final status', () => {
   const cases = [
-    ['assigned', 'Provider assigned', ['cancelAndReopen', 'completeAndRate']],
-    ['on_the_way', 'Provider on the way', ['cancelAndReopen', 'completeAndRate']],
-    ['in_progress', 'Work in progress', ['completeAndRate']],
+    ['assigned', 'Provider Assigned', ['cancelAndReopen', 'completeAndRate']],
+    ['on_the_way', 'Provider On the Way', ['cancelAndReopen', 'completeAndRate']],
+    ['in_progress', 'Work in Progress', ['completeAndRate']],
     ['completed', 'Completed', []],
     ['cancelled', 'Cancelled', []],
   ]
@@ -48,7 +48,7 @@ test('the mock exposes recorded milestones as the job progresses', async () => {
   )
   assert.equal(assigned.status, 'assigned')
   assert.ok(assigned.assignedAt)
-  assert.equal(assigned.departedAt, undefined)
+  assert.equal(assigned.departedAt, null)
   assert.ok(onTheWay.departedAt)
   assert.equal(onTheWay.startedAt, undefined)
   assert.ok(inProgress.startedAt)
@@ -149,7 +149,7 @@ test('validates the reason and only includes a future expiry for expired ASAP po
 test('uses the documented gateway route and cancellation payload', async () => {
   const input = { reason: 'Changed plans', newExpiresAt: '2026-11-29T12:00:00.000Z' }
   const source = createCancelAndReopenSource(async (path, body) => {
-    assert.equal(path, '/v1/posts/post%2Fone/cancel-and-reopen')
+    assert.equal(path, '/posts/post%2Fone/cancel-and-reopen')
     assert.deepEqual(body, input)
     return { ...contactPost, status: 'open' }
   })

@@ -5,9 +5,7 @@ import { jobLifecycleMutationKey, replaceJobDetails } from './jobs.queries.ts'
 import type { jobDetailsOptions } from './jobs.queries.ts'
 import type { CancelAndReopenInput, CancelAndReopenSource, JobLifecyclePost } from './jobs.types.ts'
 
-function isConflict(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && 'status' in error && error.status === 409
-}
+import { isConflict } from '../../../shared/api/isConflict.ts'
 
 type JobQuery = ReturnType<typeof jobDetailsOptions>
 interface CancellationRequest {

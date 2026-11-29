@@ -3,7 +3,7 @@ import type { PaymentHistoryEntry, PaymentHistorySource } from './payments.types
 export function createPaymentHistorySource(
   get: (path: string, signal: AbortSignal) => Promise<readonly PaymentHistoryEntry[]>,
 ): PaymentHistorySource {
-  return (signal) => get('/v1/payments/mine', signal)
+  return (signal) => get('/payments/mine', signal)
 }
 
 export async function fetchPaymentHistory(

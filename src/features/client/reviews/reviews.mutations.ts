@@ -28,9 +28,7 @@ export function createCompletionRequest(postId: string, input: CompleteAndRateIn
 
 type JobQuery = ReturnType<typeof jobDetailsOptions>
 
-function isConflict(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && 'status' in error && error.status === 409
-}
+import { isConflict } from '../../../shared/api/isConflict.ts'
 
 export function completeAndRateOptions(
   client: QueryClient,

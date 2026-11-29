@@ -1,23 +1,21 @@
 import { useState } from 'react'
 import { useProviderProfile } from '../../features/client/providers/providers.queries.ts'
-import type { ProviderProfileSource } from '../../features/client/providers/providers.types.ts'
+import { providerSource } from '../../features/client/clientSources'
+import { useParams } from 'react-router'
 
-interface ProviderProfilePageProps {
-  providerId: string
-  source: ProviderProfileSource
-}
 
-export default function ProviderProfilePage({ providerId, source }: ProviderProfilePageProps) {
-  const query = useProviderProfile(providerId, source)
+export function ProviderProfilePage() {
+  const { providerId = '' } = useParams()
+  const query = useProviderProfile(providerId, providerSource)
   const [failedPhotoUrl, setFailedPhotoUrl] = useState<string | null>(null)
 
   if (query.isPending) {
-    return <main><p role="status">Loading provider profile…</p></main>
+    return <section><p role="status">Loading provider profile…</p></section>
   }
 
   if (query.isError) {
     return (
-      <main>
+      <section>
         <p role="alert">Could not load provider profile.</p>
         <button
           type="button"
@@ -26,19 +24,19 @@ export default function ProviderProfilePage({ providerId, source }: ProviderProf
         >
           {query.isFetching ? 'Retrying…' : 'Retry'}
         </button>
-      </main>
+      </section>
     )
   }
 
   const profile = query.data
   if (!profile) {
-    return <main><h1>Provider profile not found</h1></main>
+    return <section><h1>Provider profile not found</h1></section>
   }
 
   const { displayName, city, bio, photoUrl, avgRating, completedJobsCount } = profile
 
   return (
-    <main>
+    <section>
       <h1>{displayName}</h1>
       {photoUrl && photoUrl !== failedPhotoUrl ? (
         <img
@@ -60,6 +58,6 @@ export default function ProviderProfilePage({ providerId, source }: ProviderProf
         <dt>Completed jobs</dt>
         <dd>{completedJobsCount}</dd>
       </dl>
-    </main>
+    </section>
   )
 }

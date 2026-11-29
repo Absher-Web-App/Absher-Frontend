@@ -8,7 +8,7 @@ import type {
 
 export function createOfferActionSource(post: (path: string) => Promise<unknown>): OfferActionSource {
   return async (postId, { offerId, action }) => {
-    await post(`/v1/posts/${encodeURIComponent(postId)}/offers/${encodeURIComponent(offerId)}/${action}`)
+    await post(`/posts/${encodeURIComponent(postId)}/offers/${encodeURIComponent(offerId)}/${action}`)
   }
 }
 

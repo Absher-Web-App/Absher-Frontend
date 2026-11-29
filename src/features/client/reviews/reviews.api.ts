@@ -4,5 +4,5 @@ import type { CompleteAndRateInput, CompleteAndRateSource } from './reviews.type
 export function createCompleteAndRateSource(
   post: (path: string, input: CompleteAndRateInput) => Promise<JobLifecyclePost>,
 ): CompleteAndRateSource {
-  return (postId, input) => post(`/v1/posts/${encodeURIComponent(postId)}/complete`, input)
+  return (postId, input) => post(`/posts/${encodeURIComponent(postId)}/complete`, input)
 }

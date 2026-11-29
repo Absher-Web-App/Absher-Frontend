@@ -1,4 +1,6 @@
-export type JobStatus = 'open' | 'assigned' | 'on_the_way' | 'in_progress' | 'completed' | 'cancelled'
+import type { PostStatus } from '../posts/posts.types'
+
+export type JobStatus = PostStatus
 
 export interface JobLifecyclePost {
   id: string

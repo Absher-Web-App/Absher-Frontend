@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Link } from 'react-router'
 import { getAssignedProviderPhone } from './jobs.contact.ts'
 import { getClientJobActions, getJobStatusLabel } from './jobs.rules.ts'
 import type { ClientJobAction, JobLifecyclePost } from './jobs.types.ts'
@@ -51,7 +52,9 @@ export function JobLifecyclePanel({ post, cancelAndReopenForm, completeAndRateFo
           <ul>
             {actions.map((action) => (
               <li key={action}>
-                {actionForms[action] ?? actionLabels[action]}
+                {actionForms[action] ?? (action === 'cancelPost'
+                  ? <Link to="/client/posts">Cancel post from My Posts</Link>
+                  : actionLabels[action])}
               </li>
             ))}
           </ul>

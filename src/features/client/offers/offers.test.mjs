@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { MutationObserver, QueryClient, QueryObserver } from '@tanstack/react-query'
-import { createMockOfferScenario, mockOfferPostIds, mockPostOffers } from '../../../mocks/offers.mock.ts'
+import { createMockOfferScenario, mockOfferPostIds } from '../../../mocks/offers.mock.ts'
 import { createOfferActionSource } from './offers.api.ts'
 import { offerActionOptions, submitOfferAction } from './offers.mutations.ts'
 import { postOffersKey, postOffersOptions } from './offers.queries.ts'
@@ -17,10 +17,10 @@ function createQueryClient(t) {
 test('caches pages separately and shares a key prefix for invalidation by post', async (t) => {
   const client = createQueryClient(t)
   const postId = mockOfferPostIds.withOffers
-  const first = postOffersOptions({ postId, page: 1, pageSize: 2 }, mockPostOffers)
-  const last = postOffersOptions({ postId, page: 3, pageSize: 2 }, mockPostOffers)
-  const wide = postOffersOptions({ postId, page: 1, pageSize: 5 }, mockPostOffers)
-  const empty = postOffersOptions({ postId: mockOfferPostIds.empty, page: 1, pageSize: 2 }, mockPostOffers)
+  const first = postOffersOptions('client-1', { postId, page: 1, pageSize: 2 }, createMockOfferScenario().fetchOffers)
+  const last = postOffersOptions('client-1', { postId, page: 3, pageSize: 2 }, createMockOfferScenario().fetchOffers)
+  const wide = postOffersOptions('client-1', { postId, page: 1, pageSize: 5 }, createMockOfferScenario().fetchOffers)
+  const empty = postOffersOptions('client-1', { postId: mockOfferPostIds.empty, page: 1, pageSize: 2 }, createMockOfferScenario().fetchOffers)
 
   const [firstPage, lastPage, widePage, emptyPage] = await Promise.all(
     [first, last, wide, empty].map((options) => client.fetchQuery(options)),
@@ -33,7 +33,7 @@ test('caches pages separately and shares a key prefix for invalidation by post',
   assert.deepEqual(emptyPage, { items: [], page: 1, pageSize: 2, total: 0 })
   assert.equal(client.getQueryData(first.queryKey), firstPage)
 
-  await client.invalidateQueries({ queryKey: postOffersKey(postId) })
+  await client.invalidateQueries({ queryKey: postOffersKey('client-1', postId) })
   assert.equal(client.getQueryState(first.queryKey).isInvalidated, true)
   assert.equal(client.getQueryState(last.queryKey).isInvalidated, true)
   assert.equal(client.getQueryState(empty.queryKey).isInvalidated, false)
@@ -42,13 +42,13 @@ test('caches pages separately and shares a key prefix for invalidation by post',
 test('reports a failed mock request and rejects invalid pagination', async (t) => {
   const client = createQueryClient(t)
   const params = { postId: mockOfferPostIds.error, page: 1, pageSize: 2 }
-  const failing = postOffersOptions(params, mockPostOffers)
+  const failing = postOffersOptions('client-1', params, createMockOfferScenario().fetchOffers)
   await assert.rejects(client.fetchQuery(failing), /Could not load offers/)
   assert.equal(client.getQueryState(failing.queryKey).status, 'error')
 
   const source = () => assert.fail('Invalid pagination must not reach the source')
   for (const invalid of [{ page: 0 }, { pageSize: 51 }]) {
-    await assert.rejects(client.fetchQuery(postOffersOptions({ ...params, ...invalid }, source)), RangeError)
+    await assert.rejects(client.fetchQuery(postOffersOptions('client-1', { ...params, ...invalid }, source)), RangeError)
   }
 })
 
@@ -63,16 +63,16 @@ test('sorts all offers before paginating and caches each sort separately', async
 
   await Promise.all(Object.entries(cases).map(async ([sort, expectedIds]) => {
     const pages = await Promise.all([1, 2, 3].map((page) =>
-      client.fetchQuery(postOffersOptions({ postId, page, pageSize: 2, sort }, mockPostOffers)),
+      client.fetchQuery(postOffersOptions('client-1', { postId, page, pageSize: 2, sort }, createMockOfferScenario().fetchOffers)),
     ))
 
     assert.deepEqual(pages.flatMap(({ items }) => items.map(({ id }) => id)), expectedIds)
     assert.ok(pages.every(({ total }) => total === expectedIds.length))
   }))
 
-  const cachedQueries = client.getQueryCache().findAll({ queryKey: postOffersKey(postId) })
+  const cachedQueries = client.getQueryCache().findAll({ queryKey: postOffersKey('client-1', postId) })
   assert.equal(cachedQueries.length, 9)
-  await client.invalidateQueries({ queryKey: postOffersKey(postId) })
+  await client.invalidateQueries({ queryKey: postOffersKey('client-1', postId) })
   assert.ok(cachedQueries.every(({ state }) => state.isInvalidated))
 })
 
@@ -80,20 +80,20 @@ test('rejects unsupported sort keys before calling the source', async (t) => {
   const client = createQueryClient(t)
   const params = { postId: mockOfferPostIds.withOffers, page: 1, pageSize: 2, sort: 'created_at' }
   const source = () => assert.fail('An unsupported sort must not reach the source')
-  await assert.rejects(client.fetchQuery(postOffersOptions(params, source)), /Unsupported offer sort key/)
+  await assert.rejects(client.fetchQuery(postOffersOptions('client-1', params, source)), /Unsupported offer sort key/)
 })
 
 test('cancels a pending mock query', async (t) => {
   const client = createQueryClient(t)
   const postId = mockOfferPostIds.withOffers
   let signal
-  const options = postOffersOptions({ postId, page: 1, pageSize: 2 }, (params, requestSignal) => {
+  const options = postOffersOptions('client-1', { postId, page: 1, pageSize: 2 }, (params, requestSignal) => {
     signal = requestSignal
-    return mockPostOffers(params, requestSignal)
+    return createMockOfferScenario().fetchOffers(params, requestSignal)
   })
   const query = client.fetchQuery(options)
   const rejected = assert.rejects(query, { message: 'CancelledError' })
-  await client.cancelQueries({ queryKey: postOffersKey(postId) })
+  await client.cancelQueries({ queryKey: postOffersKey('client-1', postId) })
   await rejected
   assert.equal(signal.aborted, true)
   assert.equal(client.getQueryData(options.queryKey), undefined)
@@ -113,7 +113,7 @@ test('only public offer and provider fields enter the query cache', async (t) =>
       provider: { ...provider, phone: 'mock-phone', adminNotes: 'mock-admin-notes' },
     }],
   })
-  const options = postOffersOptions({ postId: 'post-1', page: 1, pageSize: 2 }, source)
+  const options = postOffersOptions('client-1', { postId: 'post-1', page: 1, pageSize: 2 }, source)
 
   assert.deepEqual(await client.fetchQuery(options), page)
   assert.deepEqual(client.getQueryData(options.queryKey), page)
@@ -125,8 +125,8 @@ test('uses just the public gateway accept and decline routes', async () => {
   await source('post/id', { offerId: 'offer?id', action: 'accept' })
   await source('post/id', { offerId: 'offer?id', action: 'decline' })
   assert.deepEqual(paths, [
-    '/v1/posts/post%2Fid/offers/offer%3Fid/accept',
-    '/v1/posts/post%2Fid/offers/offer%3Fid/decline',
+    '/posts/post%2Fid/offers/offer%3Fid/accept',
+    '/posts/post%2Fid/offers/offer%3Fid/decline',
   ])
 })
 
@@ -134,11 +134,11 @@ test('blocks a second decision and refreshes active queries after confirmed acce
   const client = createQueryClient(t)
   const scenario = createMockOfferScenario()
   const postId = mockOfferPostIds.withOffers
-  const postKey = ['client', 'post', postId]
-  const postListKey = ['client', 'posts']
-  const paymentKey = ['client', 'payments']
-  const offers = postOffersOptions({ postId, page: 1, pageSize: 2 }, scenario.fetchOffers)
-  const sorted = postOffersOptions({ postId, page: 2, pageSize: 2, sort: 'avg_rating' }, scenario.fetchOffers)
+  const postKey = ['client', 'client-1', 'post', postId]
+  const postListKey = ['client', 'client-1', 'posts']
+  const paymentKey = ['client', 'client-1', 'payments']
+  const offers = postOffersOptions('client-1', { postId, page: 1, pageSize: 2 }, scenario.fetchOffers)
+  const sorted = postOffersOptions('client-1', { postId, page: 2, pageSize: 2, sort: 'avg_rating' }, scenario.fetchOffers)
   const post = { queryKey: postKey, queryFn: ({ signal }) => scenario.fetchPost(postId, signal) }
   const payments = { queryKey: paymentKey, queryFn: ({ signal }) => scenario.fetchPayments(signal) }
   await Promise.all([offers, sorted, post, payments].map((options) => client.fetchQuery(options)))
@@ -152,13 +152,13 @@ test('blocks a second decision and refreshes active queries after confirmed acce
     requests++
     await scenario.submit(...args)
   }
-  const options = offerActionOptions(client, postId, source, [postKey, postListKey, paymentKey])
+  const options = offerActionOptions(client, 'client-1', postId, source, [postKey, postListKey, paymentKey])
   const observer = new MutationObserver(client, options)
   let submitted
-  submitOfferAction(client, postId, (decision) => { submitted = observer.mutate(decision) }, {
+  submitOfferAction(client, 'client-1', postId, (decision) => { submitted = observer.mutate(decision) }, {
     offerId: 'offer-1', action: 'accept',
   })
-  submitOfferAction(client, postId, () => assert.fail('A second decision must be blocked'), {
+  submitOfferAction(client, 'client-1', postId, () => assert.fail('A second decision must be blocked'), {
     offerId: 'offer-2', action: 'decline',
   })
 
@@ -193,9 +193,9 @@ test('declines a single offer and refreshes after a stale decision fails', async
   assert.equal(post.status, 'open')
   assert.deepEqual(payments, [])
 
-  const offers = postOffersOptions(params, scenario.fetchOffers)
+  const offers = postOffersOptions('client-1', params, scenario.fetchOffers)
   await client.fetchQuery(offers)
-  const observer = new MutationObserver(client, offerActionOptions(client, postId, scenario.submit, []))
+  const observer = new MutationObserver(client, offerActionOptions(client, 'client-1', postId, scenario.submit, []))
   await assert.rejects(observer.mutate({ offerId: 'offer-1', action: 'accept' }), /no longer available/)
   assert.equal(client.getQueryState(offers.queryKey).isInvalidated, true)
   await assert.rejects(
