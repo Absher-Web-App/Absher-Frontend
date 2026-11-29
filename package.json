@@ -7,9 +7,15 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
+    "test:jobs": "node --test src/features/client/jobs/jobs.test.mjs",
+    "test:offers": "node --test src/features/client/offers/offers.test.mjs",
+    "test:payments": "node --test src/features/client/payments/payments.test.mjs",
+    "test:providers": "node --test src/features/client/providers/providers.test.mjs",
+    "test:reviews": "node --test src/features/client/reviews/reviews.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@tanstack/react-query": "^5.108.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

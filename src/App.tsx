@@ -1,11 +1,25 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import heroImg from './assets/hero.png'
 import reactLogo from './assets/react.svg'
 import viteLogo from './assets/vite.svg'
+import { getClientDemoRoute } from './clientDemo.routes.ts'
 import './App.css'
+
+const ClientDemo = import.meta.env.DEV ? lazy(() => import('./ClientDemo.tsx')) : null
 
 function App() {
   const [count, setCount] = useState(0)
+
+  if (ClientDemo) {
+    const route = getClientDemoRoute(window.location)
+    if (route) {
+      return (
+        <Suspense fallback={<p role="status">Loading demo…</p>}>
+          <ClientDemo initialRoute={route} />
+        </Suspense>
+      )
+    }
+  }
 
   return (
     <>
