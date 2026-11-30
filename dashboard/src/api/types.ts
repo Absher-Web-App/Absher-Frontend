@@ -1,0 +1,35 @@
+/**
+ * The only module that imports from the generated folder. If the generator ever
+ * renames a type, fix it here once. Generated with: npm run generate:api
+ */
+export type {
+  AccessTokenResponse,
+  AdminOverviewResponse,
+  AdminStatus,
+  AdminPostItemResponse,
+  AdminUserItemResponse,
+  AuthResponse,
+  CategoryResponse,
+  CreateCategoryRequest,
+  ListAdminPostsData,
+  ListAdminUsersData,
+  ListModerationItemsData,
+  ListProviderVerificationsData,
+  LoginRequest,
+  ModerationItemResponse,
+  PaginatedAdminPostsResponse,
+  PaginatedAdminUsersResponse,
+  PaginatedModerationResponse,
+  PaginatedProviderVerificationsResponse,
+  PostResponse,
+  PostStatus,
+  ProviderVerificationItemResponse,
+  ReviewProviderVerificationRequest,
+  SuspendUserRequest,
+  TimingType,
+  UpdateCategoryRequest,
+  UpdateModerationStatusRequest,
+  UserResponse,
+  UserRole,
+  VerificationStatus,
+} from './generated'
