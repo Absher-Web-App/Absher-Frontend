@@ -12,13 +12,16 @@ Use `queryKeys` from `src/shared/lib/queryKeys.ts`. Include filters, sort, or pa
 
 ## Authentication and categories
 
-To preview locally, set `VITE_USE_MOCK_API=true` in `.env.local` and restart Vite. Use any valid-looking email and password on the mock login form. The mock never saves the submitted form data. Optionally set `VITE_MOCK_SESSION` to `client`, `provider`, or `admin` to start a new browser tab with that role. The mock category list uses the five categories from the backend seed. Mock code is excluded from production builds.
+To preview locally, set `VITE_USE_MOCK_API=true` in `.env.local` and restart Vite. Use any valid-looking email and password on the mock login form. The mock password reset accepts any six-digit code. The mock never saves the submitted form data. Optionally set `VITE_MOCK_SESSION` to `client`, `provider`, or `admin` to start a new browser tab with that role. The mock category list uses the five categories from the backend seed. Mock code is excluded from production builds.
 
 The published backend auth and category controllers were stubs when this code was written. The adapters use these provisional success contracts, which need confirmation with the backend team before live integration.
 
 | Gateway endpoint | Frontend contract |
 |---|---|
-| `POST /v1/auth/register/client` | JSON `name`, `email`, `phone`, `city`, `password` and any successful response. The UI sends the user to login. |
+| `POST /v1/auth/register/client` | `multipart/form-data` with `name` (first and last name joined), `email`, `phone` in E.164 format, `password`, and the `idImage` file. Any successful response. The UI sends the user to login. |
+| `POST /v1/auth/password/forgot` | JSON `email` and any successful response. The gateway emails a six-digit code. It should succeed for unknown emails, so the response does not reveal which accounts exist. |
+| `POST /v1/auth/password/verify` | JSON `email` and `code`. Response contains a short-lived `resetToken`. HTTP 400, 401, or 410 means the code is wrong or expired. |
+| `POST /v1/auth/password/reset` | JSON `resetToken` and `password` and any successful response. HTTP 401 or 410 means the token expired. The UI sends the user to login. |
 | `POST /v1/auth/login` | JSON `email` and `password`. Response contains `accessToken` with JWT claims `sub`, `role`, and `exp`. |
 | `POST /v1/auth/refresh` | Browser sends the refresh cookie. Response contains a new `accessToken` and the server rotates the refresh cookie. |
 | `POST /v1/auth/logout` | Browser sends the refresh cookie and also sends the bearer token when available. Server revokes the refresh session and clears its cookie. |

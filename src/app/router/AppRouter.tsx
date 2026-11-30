@@ -3,9 +3,13 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { RequireClient } from './RequireClient'
 
 const ClientLayout = lazy(() => import('../../layouts/ClientLayout').then(m => ({ default: m.ClientLayout })))
+const AuthLayout = lazy(() => import('../../layouts/AuthLayout').then(m => ({ default: m.AuthLayout })))
 const PublicLayout = lazy(() => import('../../layouts/PublicLayout').then(m => ({ default: m.PublicLayout })))
 const ClientRegisterPage = lazy(() => import('../../pages/auth/ClientRegisterPage').then(m => ({ default: m.ClientRegisterPage })))
 const LoginPage = lazy(() => import('../../pages/auth/LoginPage').then(m => ({ default: m.LoginPage })))
+const ForgotPasswordPage = lazy(() => import('../../pages/auth/ForgotPasswordPage').then(m => ({ default: m.ForgotPasswordPage })))
+const VerifyResetCodePage = lazy(() => import('../../pages/auth/VerifyResetCodePage').then(m => ({ default: m.VerifyResetCodePage })))
+const ResetPasswordPage = lazy(() => import('../../pages/auth/ResetPasswordPage').then(m => ({ default: m.ResetPasswordPage })))
 const CreatePostPage = lazy(() => import('../../pages/client/CreatePostPage').then(m => ({ default: m.CreatePostPage })))
 const MyPostsPage = lazy(() => import('../../pages/client/MyPostsPage').then(m => ({ default: m.MyPostsPage })))
 const PaymentHistoryPage = lazy(() => import('../../pages/client/PaymentHistoryPage').then(m => ({ default: m.PaymentHistoryPage })))
@@ -25,10 +29,16 @@ export function AppRouter() {
     <BrowserRouter>
       <Suspense fallback={<main><p role="status">Loading page…</p></main>}>
         <Routes>
-          <Route element={<PublicLayout />}>
-            <Route index element={<LandingPage />} />
+          <Route element={<AuthLayout />}>
             <Route path="login" element={<LoginPage />} />
             <Route path="register/client" element={<ClientRegisterPage />} />
+            <Route path="forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="forgot-password/verify" element={<VerifyResetCodePage />} />
+            <Route path="reset-password" element={<ResetPasswordPage />} />
+          </Route>
+
+          <Route element={<PublicLayout />}>
+            <Route index element={<LandingPage />} />
             <Route path="access-denied" element={<AccessDeniedPage />} />
             {/* Temporary: PFE1-02 moves these under the guarded ProviderLayout. */}
             <Route path="provider" element={<ProviderDashboardPage />} />

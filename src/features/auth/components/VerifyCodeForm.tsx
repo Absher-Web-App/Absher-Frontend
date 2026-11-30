@@ -1,0 +1,145 @@
+import { useEffect, useId, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react'
+import { useNavigate } from 'react-router'
+import { requestPasswordReset, verifyPasswordResetCode } from '../auth.api'
+import { authErrorMessage, usePendingSubmit } from '../authForm'
+
+const codeLength = 6
+const resendCooldownSeconds = 60
+
+type VerifyCodeFormProps = {
+  email: string
+  returnTo?: string
+}
+
+export function VerifyCodeForm({ email, returnTo }: VerifyCodeFormProps) {
+  const navigate = useNavigate()
+  const id = useId()
+  const { pending, run } = usePendingSubmit()
+  const [digits, setDigits] = useState<string[]>(() => Array(codeLength).fill(''))
+  const [message, setMessage] = useState('')
+  const [notice, setNotice] = useState('')
+  const [cooldown, setCooldown] = useState(resendCooldownSeconds)
+  const [resending, setResending] = useState(false)
+  const inputs = useRef<(HTMLInputElement | null)[]>([])
+
+  useEffect(() => {
+    if (cooldown <= 0) return
+    const timer = window.setTimeout(() => setCooldown(current => current - 1), 1000)
+    return () => window.clearTimeout(timer)
+  }, [cooldown])
+
+  function fillFrom(index: number, value: string) {
+    const incoming = value.replace(/\D/g, '').slice(0, codeLength - index).split('')
+    if (!incoming.length) return
+    setDigits(current => current.map((digit, position) =>
+      position >= index && position < index + incoming.length ? incoming[position - index] : digit))
+    inputs.current[Math.min(index + incoming.length, codeLength - 1)]?.focus()
+  }
+
+  function handleChange(index: number, value: string) {
+    if (!value) {
+      setDigits(current => current.map((digit, position) => (position === index ? '' : digit)))
+      return
+    }
+    // Typing into a filled box appends to its old digit; keep only the new input.
+    // Longer values come from autofill and spread across the following boxes.
+    const previous = digits[index]
+    fillFrom(index, previous && value.length === 2 ? value.replace(previous, '') : value)
+  }
+
+  function handleKeyDown(index: number, event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === 'Backspace' && !digits[index] && index > 0) {
+      event.preventDefault()
+      setDigits(current => current.map((digit, position) => (position === index - 1 ? '' : digit)))
+      inputs.current[index - 1]?.focus()
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      // The code reads left to right even on the RTL page.
+      event.preventDefault()
+      inputs.current[index + (event.key === 'ArrowRight' ? 1 : -1)]?.focus()
+    }
+  }
+
+  function handlePaste(index: number, event: ClipboardEvent<HTMLInputElement>) {
+    event.preventDefault()
+    fillFrom(index, event.clipboardData.getData('text'))
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const code = digits.join('')
+    setNotice('')
+    if (code.length !== codeLength) {
+      setMessage('أدخل رمز التحقق المكوّن من 6 أرقام.')
+      inputs.current[digits.findIndex(digit => !digit)]?.focus()
+      return
+    }
+
+    setMessage('')
+    void run(async () => {
+      try {
+        const resetToken = await verifyPasswordResetCode({ email, code })
+        navigate('/reset-password', { replace: true, state: { resetToken, returnTo } })
+      } catch (error) {
+        setMessage(authErrorMessage(error, 'verify-code'))
+      }
+    })
+  }
+
+  async function resend() {
+    if (cooldown > 0 || resending) return
+    setResending(true)
+    setMessage('')
+    setNotice('')
+    try {
+      await requestPasswordReset(email)
+      setDigits(Array(codeLength).fill(''))
+      setCooldown(resendCooldownSeconds)
+      setNotice('أرسلنا رمز تحقق جديداً إلى بريدك الإلكتروني.')
+      inputs.current[0]?.focus()
+    } catch (error) {
+      setMessage(authErrorMessage(error, 'request-reset'))
+    } finally {
+      setResending(false)
+    }
+  }
+
+  return (
+    <form className="auth-form" onSubmit={submit} noValidate>
+      {message && <p className="auth-alert" role="alert">{message}</p>}
+      {notice && <p className="auth-notice" role="status">{notice}</p>}
+      <fieldset disabled={pending}>
+        <fieldset className="auth-group">
+          <legend className="auth-label" id={`${id}-legend`}>أدخل رمز التحقق :</legend>
+          <div className="auth-otp" dir="ltr">
+            {digits.map((digit, index) => (
+              <input
+                key={index}
+                ref={element => { inputs.current[index] = element }}
+                className="auth-otp-digit"
+                value={digit}
+                onChange={event => handleChange(index, event.target.value)}
+                onKeyDown={event => handleKeyDown(index, event)}
+                onPaste={event => handlePaste(index, event)}
+                onFocus={event => event.target.select()}
+                inputMode="numeric"
+                autoComplete={index === 0 ? 'one-time-code' : 'off'}
+                maxLength={codeLength}
+                aria-label={`الرقم ${index + 1} من ${codeLength}`}
+                aria-invalid={message ? true : undefined}
+                autoFocus={index === 0}
+              />
+            ))}
+          </div>
+        </fieldset>
+        <p className="auth-switch auth-resend">
+          لم يصلك الرمز بعد؟{' '}
+          <button type="button" className="auth-link-button" onClick={() => { void resend() }} disabled={cooldown > 0 || resending}>
+            إعادة الإرسال
+          </button>
+          {cooldown > 0 && <span className="auth-countdown"> ({cooldown} ث)</span>}
+        </p>
+        <button className="auth-submit" type="submit">{pending ? 'جارٍ التحقق…' : 'تحقق'}</button>
+      </fieldset>
+    </form>
+  )
+}

@@ -1,7 +1,14 @@
 import { appConfig } from '../../app/config'
 import { ApiError } from '../../shared/api/apiError'
 import { gatewayRequest } from '../../shared/api/httpClient'
-import { isRole, type AuthGrant, type ClientRegistration, type LoginInput } from './auth.types'
+import {
+  isRole,
+  type AuthGrant,
+  type ClientRegistration,
+  type LoginInput,
+  type PasswordResetCodeInput,
+  type PasswordResetInput,
+} from './auth.types'
 
 const authOptions = { method: 'POST', credentials: 'include' } as const
 
@@ -33,17 +40,62 @@ export function isAuthRejection(error: unknown): boolean {
 }
 
 export async function registerClient(input: ClientRegistration): Promise<void> {
-  const { name, email, phone, city, password } = input
   if (import.meta.env.DEV && appConfig.useMockApi) {
     const { mockAuth } = await import('../../mocks/auth')
     await mockAuth.register()
     return
   }
 
-  await gatewayRequest('/auth/register/client', {
-    ...authOptions,
+  const form = new FormData()
+  form.set('name', input.name.trim())
+  form.set('email', normalizeEmail(input.email))
+  form.set('phone', input.phone.trim())
+  form.set('password', input.password)
+  form.set('idImage', input.idImage)
+  await gatewayRequest('/auth/register/client', { ...authOptions, response: 'empty', form })
+}
+
+export async function requestPasswordReset(email: string): Promise<void> {
+  if (import.meta.env.DEV && appConfig.useMockApi) {
+    const { mockAuth } = await import('../../mocks/auth')
+    return mockAuth.requestPasswordReset()
+  }
+
+  await gatewayRequest('/auth/password/forgot', {
+    method: 'POST',
     response: 'empty',
-    json: { name: name.trim(), email: normalizeEmail(email), phone: phone.trim(), city: city.trim(), password },
+    json: { email: normalizeEmail(email) },
+  })
+}
+
+/** Exchanges the emailed code for a short-lived token that authorizes one password reset. */
+export async function verifyPasswordResetCode(input: PasswordResetCodeInput): Promise<string> {
+  if (import.meta.env.DEV && appConfig.useMockApi) {
+    const { mockAuth } = await import('../../mocks/auth')
+    return mockAuth.verifyPasswordResetCode()
+  }
+
+  const response = await gatewayRequest<unknown>('/auth/password/verify', {
+    method: 'POST',
+    json: { email: normalizeEmail(input.email), code: input.code },
+  })
+  const resetToken = (response as { resetToken?: unknown } | null)?.resetToken
+  if (typeof resetToken !== 'string' || !resetToken) {
+    throw new ApiError('The gateway returned an invalid reset token.', { kind: 'invalid-response' })
+  }
+  return resetToken
+}
+
+export async function resetPassword(input: PasswordResetInput): Promise<void> {
+  if (import.meta.env.DEV && appConfig.useMockApi) {
+    const { mockAuth } = await import('../../mocks/auth')
+    return mockAuth.resetPassword()
+  }
+
+  await gatewayRequest('/auth/password/reset', {
+    method: 'POST',
+    response: 'empty',
+    json: { resetToken: input.resetToken, password: input.password },
   })
 }
 

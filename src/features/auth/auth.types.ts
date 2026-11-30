@@ -21,8 +21,19 @@ export type LoginInput = {
 
 export type ClientRegistration = LoginInput & {
   name: string
+  /** E.164 phone number, such as +963939140550. */
   phone: string
-  city: string
+  idImage: File
+}
+
+export type PasswordResetCodeInput = {
+  email: string
+  code: string
+}
+
+export type PasswordResetInput = {
+  resetToken: string
+  password: string
 }
 
 export function isRole(value: unknown): value is Role {

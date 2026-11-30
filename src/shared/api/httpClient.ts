@@ -3,6 +3,8 @@ import { ApiError } from './apiError'
 
 type GatewayRequestOptions = Omit<RequestInit, 'body' | 'mode' | 'redirect'> & {
   json?: unknown
+  /** Multipart body. The browser sets the multipart Content-Type boundary. */
+  form?: FormData
   response?: 'json' | 'empty'
 }
 
@@ -41,13 +43,13 @@ async function readErrorBody(response: Response, signal: RequestInit['signal']):
 /** Pass endpoint paths relative to /v1. Use void for 204, 205, or HEAD responses. */
 export async function gatewayRequest<T = void>(
   path: `/${string}`,
-  { json, headers, response: responseType = 'json', ...options }: GatewayRequestOptions = {},
+  { json, form, headers, response: responseType = 'json', ...options }: GatewayRequestOptions = {},
 ): Promise<T> {
   const url = getGatewayUrl(path)
   const requestHeaders = new Headers(headers)
   requestHeaders.set('Accept', 'application/json')
-  const body = JSON.stringify(json)
-  if (body !== undefined) {
+  const body = form ?? JSON.stringify(json)
+  if (typeof body === 'string') {
     requestHeaders.set('Content-Type', 'application/json')
   }
 

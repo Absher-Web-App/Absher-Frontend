@@ -1,25 +1,17 @@
-import { Navigate, useLocation } from 'react-router'
+import { useLocation } from 'react-router'
 import { useSession } from '../../app/providers/session'
-import { AuthForm } from '../../features/auth/components/AuthForm'
+import { ClientRegisterForm } from '../../features/auth/components/ClientRegisterForm'
 import { getClientReturnTo } from '../../features/auth/returnTo'
+import { isSessionBusy } from '../../features/auth/session'
 
 export function ClientRegisterPage() {
   const session = useSession()
   const { state } = useLocation()
-  const returnTo = getClientReturnTo(state?.returnTo)
-
-  if (session.status === 'authenticated') {
-    return <Navigate to={session.user.role === 'client' ? returnTo ?? '/client' : '/access-denied'} replace />
-  }
 
   return (
     <>
-      <h1>Register as a client</h1>
-      <AuthForm
-        registering
-        returnTo={returnTo}
-        disabled={session.status === 'loading' || (session.status === 'guest' && session.logout === 'pending')}
-      />
+      <h1 className="auth-title">أهلاً بك في أبشر !</h1>
+      <ClientRegisterForm returnTo={getClientReturnTo(state?.returnTo)} disabled={isSessionBusy(session)} />
     </>
   )
 }
