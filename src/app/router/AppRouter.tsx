@@ -11,7 +11,12 @@ const MyPostsPage = lazy(() => import('../../pages/client/MyPostsPage').then(m =
 const PaymentHistoryPage = lazy(() => import('../../pages/client/PaymentHistoryPage').then(m => ({ default: m.PaymentHistoryPage })))
 const PostDetailsPage = lazy(() => import('../../pages/client/PostDetailsPage').then(m => ({ default: m.PostDetailsPage })))
 const ProviderProfilePage = lazy(() => import('../../pages/client/ProviderProfilePage').then(m => ({ default: m.ProviderProfilePage })))
-const AccessDeniedPage = lazy(() => import('../../pages/public/AccessDeniedPage').then(m => ({ default: m.AccessDeniedPage })))
+const ActiveJobsPage = lazy(() => import('../../pages/provider/ActiveJobsPage').then(m => ({ default: m.ActiveJobsPage })))
+const ActiveJobDetailsPage = lazy(() => import('../../pages/provider/ActiveJobDetailsPage').then(m => ({ default: m.ActiveJobDetailsPage })))
+const EarningsPage = lazy(() => import('../../pages/provider/EarningsPage').then(m => ({ default: m.EarningsPage })))
+const ProviderDashboardPage =lazy(() => import('../../pages/provider/ProviderDashboardPage').then(m => ({ default: m.ProviderDashboardPage })))
+const MyOffersPage =lazy(() => import('../../pages/provider/MyOffersPage').then(m => ({ default: m.MyOffersPage })))
+const AccessDeniedPage =lazy(() => import('../../pages/public/AccessDeniedPage').then(m => ({ default: m.AccessDeniedPage })))
 const LandingPage = lazy(() => import('../../pages/public/LandingPage').then(m => ({ default: m.LandingPage })))
 const NotFoundPage = lazy(() => import('../../pages/public/NotFoundPage').then(m => ({ default: m.NotFoundPage })))
 
@@ -25,6 +30,12 @@ export function AppRouter() {
             <Route path="login" element={<LoginPage />} />
             <Route path="register/client" element={<ClientRegisterPage />} />
             <Route path="access-denied" element={<AccessDeniedPage />} />
+            {/* Temporary: PFE1-02 moves these under the guarded ProviderLayout. */}
+            <Route path="provider" element={<ProviderDashboardPage />} />
+            <Route path="provider/offers" element={<MyOffersPage />} />
+            <Route path="provider/jobs" element={<ActiveJobsPage />} />
+            <Route path="provider/jobs/:postId" element={<ActiveJobDetailsPage />} />
+            <Route path="provider/earnings" element={<EarningsPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
 

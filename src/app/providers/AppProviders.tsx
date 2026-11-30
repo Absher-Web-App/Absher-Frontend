@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useEffect, useState, useSyncExternalStore, type PropsWithChildren } from 'react'
 import { getSession, restoreSession, subscribeSession } from '../../features/auth/session'
+import { installContactPrivacy } from '../../features/provider/jobs/contact-privacy'
 import { ApiError } from '../../shared/api/apiError'
 import { queryKeys } from '../../shared/lib/queryKeys'
 import { SessionContext } from './session'
@@ -26,6 +27,8 @@ export function AppProviders({ children }: PropsWithChildren) {
   }))
   const session = useSyncExternalStore(subscribeSession, getSession)
 
+  useEffect(() => installContactPrivacy(queryClient), [queryClient])
+
   useEffect(() => {
     let previous = getSession()
     const unsubscribe = subscribeSession(() => {
@@ -36,7 +39,7 @@ export function AppProviders({ children }: PropsWithChildren) {
         next.user.role !== previous.user.role
       )) {
         queryClient.removeQueries({ queryKey: queryKeys.clientRoot })
-        queryClient.removeQueries({ queryKey: ['provider'] })
+        queryClient.removeQueries({ queryKey: queryKeys.providerRoot })
         queryClient.getMutationCache().clear()
       }
       previous = next
