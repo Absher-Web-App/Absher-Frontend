@@ -19,6 +19,7 @@ The published backend auth and category controllers were stubs when this code wa
 | Gateway endpoint | Frontend contract |
 |---|---|
 | `POST /v1/auth/register/client` | `multipart/form-data` with `name` (first and last name joined), `email`, `phone` in E.164 format, `password`, and the `idImage` file. Any successful response. The UI sends the user to login. |
+| `POST /v1/auth/register/provider` | Same multipart fields as client registration. The role comes from the endpoint, never the body. Providers who log in go to `/provider`. |
 | `POST /v1/auth/password/forgot` | JSON `email` and any successful response. The gateway emails a six-digit code. It should succeed for unknown emails, so the response does not reveal which accounts exist. |
 | `POST /v1/auth/password/verify` | JSON `email` and `code`. Response contains a short-lived `resetToken`. HTTP 400, 401, or 410 means the code is wrong or expired. |
 | `POST /v1/auth/password/reset` | JSON `resetToken` and `password` and any successful response. HTTP 401 or 410 means the token expired. The UI sends the user to login. |

@@ -5,6 +5,7 @@ import { RequireClient } from './RequireClient'
 const ClientLayout = lazy(() => import('../../layouts/ClientLayout').then(m => ({ default: m.ClientLayout })))
 const AuthLayout = lazy(() => import('../../layouts/AuthLayout').then(m => ({ default: m.AuthLayout })))
 const PublicLayout = lazy(() => import('../../layouts/PublicLayout').then(m => ({ default: m.PublicLayout })))
+const ProviderRegisterPage = lazy(() => import('../../pages/auth/ProviderRegisterPage').then(m => ({ default: m.ProviderRegisterPage })))
 const ClientRegisterPage = lazy(() => import('../../pages/auth/ClientRegisterPage').then(m => ({ default: m.ClientRegisterPage })))
 const LoginPage = lazy(() => import('../../pages/auth/LoginPage').then(m => ({ default: m.LoginPage })))
 const ForgotPasswordPage = lazy(() => import('../../pages/auth/ForgotPasswordPage').then(m => ({ default: m.ForgotPasswordPage })))
@@ -32,13 +33,15 @@ export function AppRouter() {
           <Route element={<AuthLayout />}>
             <Route path="login" element={<LoginPage />} />
             <Route path="register/client" element={<ClientRegisterPage />} />
+            <Route path="register/provider" element={<ProviderRegisterPage />} />
             <Route path="forgot-password" element={<ForgotPasswordPage />} />
             <Route path="forgot-password/verify" element={<VerifyResetCodePage />} />
             <Route path="reset-password" element={<ResetPasswordPage />} />
           </Route>
 
+          <Route index element={<LandingPage />} />
+
           <Route element={<PublicLayout />}>
-            <Route index element={<LandingPage />} />
             <Route path="access-denied" element={<AccessDeniedPage />} />
             {/* Temporary: PFE1-02 moves these under the guarded ProviderLayout. */}
             <Route path="provider" element={<ProviderDashboardPage />} />

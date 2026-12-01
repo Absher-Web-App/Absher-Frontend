@@ -4,10 +4,11 @@ import { gatewayRequest } from '../../shared/api/httpClient'
 import {
   isRole,
   type AuthGrant,
-  type ClientRegistration,
+  type AccountRegistration,
   type LoginInput,
   type PasswordResetCodeInput,
   type PasswordResetInput,
+  type RegistrationRole,
 } from './auth.types'
 
 const authOptions = { method: 'POST', credentials: 'include' } as const
@@ -39,7 +40,8 @@ export function isAuthRejection(error: unknown): boolean {
     (error.details.status === 401 || error.details.status === 403)
 }
 
-export async function registerClient(input: ClientRegistration): Promise<void> {
+/** The role comes from the endpoint, never from the request body. */
+export async function registerAccount(role: RegistrationRole, input: AccountRegistration): Promise<void> {
   if (import.meta.env.DEV && appConfig.useMockApi) {
     const { mockAuth } = await import('../../mocks/auth')
     await mockAuth.register()
@@ -52,7 +54,7 @@ export async function registerClient(input: ClientRegistration): Promise<void> {
   form.set('phone', input.phone.trim())
   form.set('password', input.password)
   form.set('idImage', input.idImage)
-  await gatewayRequest('/auth/register/client', { ...authOptions, response: 'empty', form })
+  await gatewayRequest(`/auth/register/${role}`, { ...authOptions, response: 'empty', form })
 }
 
 export async function requestPasswordReset(email: string): Promise<void> {

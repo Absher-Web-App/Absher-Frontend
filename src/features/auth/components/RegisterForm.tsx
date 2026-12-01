@@ -1,6 +1,7 @@
 import { useId, useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { normalizeEmail, registerClient } from '../auth.api'
+import { normalizeEmail, registerAccount } from '../auth.api'
+import type { RegistrationRole } from '../auth.types'
 import {
   authErrorMessage,
   focusFirstInvalid,
@@ -20,12 +21,13 @@ const countryCodes = ['+963', '+966', '+971', '+962', '+961', '+20'] as const
 const maxIdImageBytes = 5 * 1024 * 1024
 const serverFields = ['name', 'email', 'phone', 'password', 'idImage'] as const
 
-type ClientRegisterFormProps = {
+type RegisterFormProps = {
+  role: RegistrationRole
   returnTo?: string
   disabled?: boolean
 }
 
-export function ClientRegisterForm({ returnTo, disabled }: ClientRegisterFormProps) {
+export function RegisterForm({ role, returnTo, disabled }: RegisterFormProps) {
   const navigate = useNavigate()
   const { pending, run } = usePendingSubmit()
   const [message, setMessage] = useState('')
@@ -67,7 +69,7 @@ export function ClientRegisterForm({ returnTo, disabled }: ClientRegisterFormPro
 
     void run(async () => {
       try {
-        await registerClient({
+        await registerAccount(role, {
           name: `${firstName} ${lastName}`,
           email,
           phone: `${read('countryCode')}${phoneDigits}`,

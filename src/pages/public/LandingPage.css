@@ -1,0 +1,658 @@
+/* Colors and sizes are taken from the landing page mockup (1440px wide). */
+.landing {
+  --landing-bg: #f7feff;
+  --landing-surface: #ffffff;
+  --landing-navy: #212d47;
+  --landing-navy-hover: #2e3d5e;
+  --landing-ink: #082543;
+  --landing-green: #8ac5a7;
+  --landing-green-hover: #78b897;
+  --landing-green-text: #3c5e3a;
+  --landing-title: #131511;
+  --landing-text: #2d302a;
+  --landing-muted: #5a5c57;
+  --landing-review-ink: #061257;
+  --landing-review-muted: #384179;
+  --landing-review-border: #e3eefc;
+  --landing-chip: #ececef;
+  --landing-star: #ff7f00;
+  --landing-footer: #082543;
+  --landing-footer-muted: #c8d2d9;
+  --landing-radius: 12px;
+  --landing-heading-font: 'Cairo', 'Alexandria', system-ui, sans-serif;
+
+  min-height: 100svh;
+  overflow-x: clip;
+  background: var(--landing-bg);
+  color: var(--landing-text);
+  font-family: 'Alexandria', system-ui, 'Segoe UI', Tahoma, sans-serif;
+  font-weight: 300;
+  scroll-behavior: smooth;
+}
+
+.landing *,
+.landing *::before,
+.landing *::after {
+  box-sizing: border-box;
+}
+
+/* :where() keeps the reset at zero specificity so component classes can set spacing. */
+.landing :where(h1, h2, h3, p, ul) {
+  margin: 0;
+}
+
+.landing :where(ul) {
+  padding: 0;
+  list-style: none;
+}
+
+.landing :where(img) {
+  display: block;
+  max-width: 100%;
+}
+
+.landing a:focus-visible,
+.landing button:focus-visible {
+  outline: 3px solid var(--landing-green);
+  outline-offset: 3px;
+}
+
+.landing-container {
+  width: min(100% - 32px, 1188px);
+  margin-inline: auto;
+}
+
+.landing-section {
+  padding-top: clamp(64px, 9vw, 120px);
+  scroll-margin-top: 16px;
+}
+
+.landing-title {
+  color: var(--landing-title);
+  font-family: var(--landing-heading-font);
+  font-size: clamp(1.6rem, 2.6vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.landing-subtitle {
+  margin-top: 4px;
+  color: var(--landing-muted);
+  font-size: clamp(1rem, 1.5vw, 1.25rem);
+}
+
+/* Buttons */
+
+.landing-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 8px;
+  font-family: var(--landing-heading-font);
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.15s;
+}
+
+.landing-button-lg {
+  min-width: 218px;
+}
+
+.landing-button-navy {
+  background: var(--landing-navy);
+  color: #ffffff;
+}
+
+.landing-button-navy:hover {
+  background: var(--landing-navy-hover);
+}
+
+.landing-button-green {
+  background: var(--landing-green);
+  color: #ffffff;
+}
+
+.landing-button-green:hover {
+  background: var(--landing-green-hover);
+}
+
+.landing-button-light {
+  background: #ffffff;
+  color: var(--landing-navy);
+}
+
+.landing-button-light:hover {
+  background: #eef3f7;
+}
+
+/* Header */
+
+.landing-header {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-height: 90px;
+}
+
+.landing-logo img {
+  width: 117px;
+  height: auto;
+}
+
+.landing-nav-panel {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.landing-nav {
+  display: flex;
+  gap: clamp(16px, 3vw, 36px);
+  margin-inline-start: clamp(16px, 6vw, 90px);
+}
+
+.landing-nav a {
+  display: block;
+  padding: 6px 10px;
+  border-bottom: 1px solid transparent;
+  color: var(--landing-ink);
+  font-size: 1.1rem;
+  text-decoration: none;
+}
+
+.landing-nav a:hover {
+  color: var(--landing-green-text);
+}
+
+.landing-nav a[aria-current] {
+  border-bottom-color: var(--landing-green);
+  color: var(--landing-green-text);
+}
+
+.landing-header-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.landing-menu-button {
+  display: none;
+  margin-inline-start: auto;
+  padding: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--landing-ink);
+  cursor: pointer;
+}
+
+/* Hero */
+
+.landing-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: clamp(480px, 45vw, 646px);
+  margin-top: 16px;
+  padding: 48px 24px;
+  border-radius: var(--landing-radius);
+  background-color: #2a3442;
+  background-position: center;
+  background-size: cover;
+  color: #ffffff;
+  text-align: center;
+}
+
+.landing-hero h1 {
+  font-family: var(--landing-heading-font);
+  font-size: clamp(1.75rem, 3.4vw, 2.6rem);
+  font-weight: 700;
+  line-height: 1.7;
+}
+
+.landing-hero > p {
+  max-width: 820px;
+  font-size: clamp(1rem, 1.5vw, 1.3rem);
+  font-weight: 300;
+  line-height: 1.6;
+}
+
+.landing-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 36px;
+  margin-top: 56px;
+}
+
+.landing-stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 28px;
+  margin-top: 36px;
+  font-size: 1.05rem;
+  font-weight: 300;
+}
+
+.landing-stats li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Services */
+
+.landing-services {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 52px;
+}
+
+.landing-service {
+  overflow: hidden;
+  border-radius: var(--landing-radius);
+  background: var(--landing-surface);
+  box-shadow: 0 4px 18px rgba(8, 37, 67, 0.09);
+}
+
+.landing-service img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+
+.landing-service div {
+  padding: 26px 16px 30px;
+}
+
+.landing-service h3 {
+  color: var(--landing-title);
+  font-family: var(--landing-heading-font);
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.landing-service p {
+  margin-top: 14px;
+  color: var(--landing-text);
+  font-size: 0.98rem;
+}
+
+/* Client and provider features */
+
+.landing-feature {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 30px;
+}
+
+.landing-feature-image {
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+}
+
+.landing-feature-image-square {
+  border-radius: 0;
+}
+
+/* The provider section puts the photo on the left (the end side in RTL). */
+.landing-feature-reverse .landing-feature-image {
+  order: 2;
+}
+
+.landing-feature-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.landing-feature-reverse .landing-feature-text {
+  align-items: flex-start;
+}
+
+.landing-feature-text .landing-title,
+.landing-feature-text p {
+  align-self: stretch;
+}
+
+.landing-feature-text .landing-title {
+  font-size: clamp(1.75rem, 2.9vw, 2.5rem);
+}
+
+.landing-feature-text p {
+  margin-top: 12px;
+  color: var(--landing-muted);
+  font-size: clamp(1rem, 1.5vw, 1.25rem);
+  line-height: 1.75;
+}
+
+.landing-feature-text .landing-button {
+  min-width: 206px;
+  margin-top: clamp(32px, 4.5vw, 64px);
+}
+
+/* Reviews */
+
+.landing-reviews {
+  display: grid;
+  gap: 26px;
+  margin-top: 36px;
+}
+
+.landing-marquee {
+  overflow: hidden;
+}
+
+.landing-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: landing-marquee 48s linear infinite;
+}
+
+.landing-marquee[data-reverse] .landing-marquee-track {
+  animation-direction: reverse;
+}
+
+.landing-marquee:hover .landing-marquee-track,
+.landing-marquee:focus-within .landing-marquee-track {
+  animation-play-state: paused;
+}
+
+/* The track holds two copies of the row. Moving it by half shows the copy in place of the original. */
+@keyframes landing-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(50%); }
+}
+
+.landing-review {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 40px;
+  width: min(386px, 80vw);
+  /* A margin instead of a flex gap keeps both halves of the track the same width. */
+  margin-inline-end: 36px;
+  padding: 26px 24px 22px;
+  border: 1px solid var(--landing-review-border);
+  border-radius: var(--landing-radius);
+  background: var(--landing-bg);
+}
+
+.landing-review-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.landing-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #4a5468, #7b8496);
+  color: #ffffff;
+  font-family: var(--landing-heading-font);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.landing-review-meta {
+  color: var(--landing-review-muted);
+  font-size: 1rem;
+}
+
+.landing-review-comment {
+  margin-top: 4px;
+  color: var(--landing-review-ink);
+  font-size: 1.05rem;
+  font-weight: 400;
+}
+
+.landing-review-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.landing-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--landing-chip);
+  color: var(--landing-review-ink);
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.landing-rating svg {
+  color: var(--landing-star);
+}
+
+.landing-price {
+  color: var(--landing-review-ink);
+  font-size: 1.2rem;
+  font-weight: 400;
+}
+
+.landing-reviews-cta {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 64px;
+}
+
+/* Footer */
+
+.landing-footer {
+  margin-top: clamp(80px, 9vw, 120px);
+  padding: clamp(64px, 8vw, 110px) 0;
+  background: var(--landing-footer);
+  color: #ffffff;
+}
+
+.landing-footer-inner {
+  display: grid;
+  grid-template-columns: 1.6fr repeat(3, minmax(0, 1fr));
+  gap: 40px;
+  width: min(100% - 32px, 1130px);
+}
+
+.landing-footer-brand img {
+  width: 200px;
+  height: auto;
+}
+
+.landing-footer-brand p {
+  margin-top: 6px;
+  color: var(--landing-footer-muted);
+  font-size: 1.3rem;
+}
+
+.landing-language {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 32px;
+  padding: 12px 12px;
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--landing-ink);
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.landing-social {
+  display: flex;
+  gap: 16px;
+  margin-top: 28px;
+}
+
+.landing-social a,
+.landing-social span {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid #ffffff;
+  border-radius: 50%;
+  color: #ffffff;
+}
+
+.landing-footer-column {
+  padding-top: 40px;
+}
+
+.landing-footer-column h2 {
+  font-family: var(--landing-heading-font);
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.landing-footer-column ul {
+  display: grid;
+  gap: 14px;
+  margin-top: 26px;
+}
+
+.landing-footer-column a,
+.landing-footer-column span {
+  color: #ffffff;
+  font-size: 1.1rem;
+  text-decoration: none;
+}
+
+.landing-footer-column a:hover {
+  color: var(--landing-green);
+}
+
+/* Tablet */
+
+@media (max-width: 1100px) {
+  .landing-menu-button {
+    display: block;
+  }
+
+  .landing-header {
+    position: relative;
+    flex-wrap: wrap;
+  }
+
+  .landing-nav-panel {
+    display: none;
+    flex-basis: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 8px 0 20px;
+  }
+
+  .landing-nav-panel[data-open] {
+    display: flex;
+  }
+
+  .landing-nav {
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+  }
+
+  .landing-header-actions .landing-button {
+    flex: 1;
+  }
+
+  .landing-services {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .landing-footer-inner {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .landing-footer-brand {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 820px) {
+  .landing-feature {
+    grid-template-columns: 1fr;
+  }
+
+  .landing-feature-reverse .landing-feature-image {
+    order: 0;
+  }
+
+  .landing-feature-text,
+  .landing-feature-reverse .landing-feature-text {
+    align-items: stretch;
+  }
+}
+
+/* Phone */
+
+@media (max-width: 560px) {
+  .landing-hero-actions {
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+  }
+
+  .landing-service div {
+    padding: 16px 12px 20px;
+  }
+
+  .landing-service h3 {
+    font-size: 1.1rem;
+  }
+
+  .landing-footer-inner {
+    grid-template-columns: 1fr;
+  }
+
+  .landing-footer-column {
+    padding-top: 0;
+  }
+
+  .landing-reviews-cta .landing-button {
+    flex: 1;
+  }
+}
+
+/* The service photos are 285px wide, so one column only on the narrowest phones. */
+@media (max-width: 400px) {
+  .landing-services {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing {
+    scroll-behavior: auto;
+  }
+
+  .landing-marquee {
+    overflow-x: auto;
+  }
+
+  .landing-marquee-track {
+    animation: none;
+  }
+
+  .landing-button {
+    transition: none;
+  }
+}

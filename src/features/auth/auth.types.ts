@@ -19,7 +19,10 @@ export type LoginInput = {
   password: string
 }
 
-export type ClientRegistration = LoginInput & {
+/** Roles that can sign up themselves. Admins are created by the backend. */
+export type RegistrationRole = 'client' | 'provider'
+
+export type AccountRegistration = LoginInput & {
   name: string
   /** E.164 phone number, such as +963939140550. */
   phone: string

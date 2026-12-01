@@ -71,6 +71,29 @@
 }
 
 
+.auth-back {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: fit-content;
+  margin-bottom: clamp(16px, 4vh, 48px);
+  color: var(--auth-navy);
+  font-size: 0.95rem;
+  font-weight: 400;
+  text-decoration: none;
+}
+
+.auth-back:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.auth-back:focus-visible {
+  outline: 3px solid var(--auth-focus);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
 .auth-logo {
   display: inline-block;
   margin-bottom: clamp(12px, 2.4vh, 36px);
