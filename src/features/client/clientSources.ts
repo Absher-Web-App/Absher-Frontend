@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { appConfig } from '../../app/config'
 import { authenticatedRequest, getSession } from '../auth/session'
 import { ApiError } from '../../shared/api/apiError'
+import { publicProviderProfileSchema as publicProvider } from '../../shared/model/publicProviderProfile'
 import { parseOwnedPost, unavailablePost } from './posts/posts.types'
 import { sanitizeJobDetails } from './jobs/jobs.contact'
 import type { JobDetailsSource, CancelAndReopenSource } from './jobs/jobs.types'
@@ -10,11 +11,6 @@ import type { PaymentHistorySource } from './payments/payments.types'
 import type { ProviderProfileSource } from './providers/providers.types'
 import type { CompleteAndRateSource } from './reviews/reviews.types'
 
-const publicProvider = z.object({
-  id: z.string().min(1), displayName: z.string(), city: z.string(), bio: z.string().nullable(),
-  photoUrl: z.string().nullable().refine(value => value === null || /^https?:\/\//i.test(value) || /^\/(?!\/)/.test(value)),
-  avgRating: z.number().min(0).max(5).nullable(), completedJobsCount: z.number().int().nonnegative(),
-})
 const offerProvider = publicProvider.pick({ id: true, displayName: true, avgRating: true, completedJobsCount: true })
 const offersPage = z.object({
   page: z.number().int().positive(), pageSize: z.number().int().positive(), total: z.number().int().nonnegative(),

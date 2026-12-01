@@ -1,7 +1,8 @@
 import { useRef, useState, type ComponentPropsWithoutRef, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { ApiError } from '../../../shared/api/apiError'
-import { normalizeEmail, registerClient } from '../auth.api'
+import { useRetryAfter } from '../../../shared/api/useRetryAfter'
+import { normalizeEmail, registerClient, registerProvider } from '../auth.api'
 import { signIn } from '../session'
 import './AuthForm.css'
 
@@ -41,22 +42,25 @@ function fieldErrors(error: unknown): FieldErrors {
 
 type AuthFormProps = {
   registering?: boolean
+  registrationRole?: 'client' | 'provider'
   initialEmail?: string
   returnTo?: string
   disabled?: boolean
 }
 
-export function AuthForm({ registering = false, initialEmail, returnTo, disabled }: AuthFormProps) {
+export function AuthForm({ registering = false, registrationRole = 'client', initialEmail, returnTo, disabled }: AuthFormProps) {
   const navigate = useNavigate()
   const submitting = useRef(false)
   const [pending, setPending] = useState(false)
   const [message, setMessage] = useState('')
+  const [failure, setFailure] = useState<unknown>(null)
+  const retry = useRetryAfter(failure)
   const [errors, setErrors] = useState<FieldErrors>({})
   const [visiblePasswords, setVisiblePasswords] = useState({ password: false, confirmPassword: false })
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (submitting.current || disabled) return
+    if (submitting.current || disabled || retry.blocked) return
 
     const values = new FormData(event.currentTarget)
     const read = (field: Field) => String(values.get(field) ?? '')
@@ -69,11 +73,13 @@ export function AuthForm({ registering = false, initialEmail, returnTo, disabled
     if (registering && !name) missing.name = 'Enter your name.'
     if (registering && !phone) missing.phone = 'Enter your phone number.'
     if (registering && !city) missing.city = 'Enter your city.'
+    if (registering && password.length < 8) missing.password = 'Use at least eight characters.'
     if (registering && read('confirmPassword') !== password) {
       missing.confirmPassword = 'Passwords do not match.'
     }
     setErrors(missing)
     setMessage('')
+    setFailure(null)
     if (Object.keys(missing).length) {
       const firstInvalid = event.currentTarget.elements.namedItem(Object.keys(missing)[0])
       if (firstInvalid instanceof HTMLElement) firstInvalid.focus()
@@ -84,12 +90,14 @@ export function AuthForm({ registering = false, initialEmail, returnTo, disabled
     setPending(true)
     try {
       if (registering) {
-        await registerClient({ name, email, phone, city, password })
+        const register = registrationRole === 'provider' ? registerProvider : registerClient
+        await register({ name, email, phone, city, password })
         navigate('/login', { replace: true, state: { registered: true, email, returnTo } })
       } else {
         await signIn({ email, password })
       }
     } catch (error) {
+      setFailure(error)
       setMessage(errorMessage(error, registering))
       setErrors(fieldErrors(error))
     } finally {
@@ -142,7 +150,8 @@ export function AuthForm({ registering = false, initialEmail, returnTo, disabled
   return (
     <form onSubmit={submit}>
       {message && <p role="alert">{message}</p>}
-      <fieldset disabled={pending || disabled}>
+      {retry.blocked && <p role="status">Try again in {retry.seconds} seconds.</p>}
+      <fieldset disabled={pending || disabled || retry.blocked}>
         <legend>{registering ? 'Account details' : 'Credentials'}</legend>
         {registering && field('name', 'Name', { autoComplete: 'name' })}
         {field('email', 'Email', { type: 'email', autoComplete: 'email', defaultValue: initialEmail })}

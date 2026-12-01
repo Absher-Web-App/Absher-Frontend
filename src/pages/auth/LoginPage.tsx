@@ -1,15 +1,15 @@
 import { Navigate, useLocation } from 'react-router'
 import { useSession } from '../../app/providers/session'
 import { AuthForm } from '../../features/auth/components/AuthForm'
-import { getClientReturnTo } from '../../features/auth/returnTo'
+import { getRoleHome, getRoleReturnTo } from '../../features/auth/returnTo'
 
 export function LoginPage() {
   const session = useSession()
   const { state } = useLocation()
-  const returnTo = getClientReturnTo(state?.returnTo)
 
   if (session.status === 'authenticated') {
-    return <Navigate to={session.user.role === 'client' ? returnTo ?? '/client' : '/access-denied'} replace />
+    const destination = getRoleReturnTo(state?.returnTo, session.user.role) ?? getRoleHome(session.user.role)
+    return <Navigate to={destination} replace />
   }
 
   return (

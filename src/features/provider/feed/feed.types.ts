@@ -1,0 +1,50 @@
+import { z } from 'zod'
+import { ApiError } from '../../../shared/api/apiError.ts'
+import { priceSchema, type FeedFilters } from './feedFilters.schema.ts'
+
+// Provisional public subset of the existing post DTO. Unknown/private fields are stripped.
+const publicPostSchema = z.object({
+  id: z.string().min(1),
+  category: z.object({ id: z.string().min(1), nameEn: z.string().min(1) }),
+  description: z.string(), city: z.string(), area: z.string(),
+  maxPrice: priceSchema,
+  timingType: z.enum(['asap', 'scheduled']),
+  expiresAt: z.iso.datetime({ offset: true }).nullable(),
+  scheduledAt: z.iso.datetime({ offset: true }).nullable(),
+  status: z.enum(['open', 'assigned', 'on_the_way', 'in_progress', 'completed', 'cancelled']),
+  isExpired: z.boolean().optional(),
+  offersCount: z.number().int().nonnegative(),
+}).refine(post => post.timingType === 'asap' ? post.expiresAt !== null : post.scheduledAt !== null)
+
+export type PublicPost = z.infer<typeof publicPostSchema>
+
+export function parsePublicPost(value: unknown, postId: string): PublicPost {
+  const result = publicPostSchema.safeParse(value)
+  if (!result.success || result.data.id !== postId) {
+    throw new ApiError('The gateway returned an invalid public post.', { kind: 'invalid-response' })
+  }
+  return result.data
+}
+const feedPageSchema = z.object({
+  items: z.array(publicPostSchema),
+  page: z.number().int().min(1).max(1_000_000),
+  pageSize: z.number().int().min(1).max(100),
+  total: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+})
+export type OpenPostsPage = z.infer<typeof feedPageSchema>
+
+export function isOpenPost(post: PublicPost, now = Date.now()) {
+  return post.status === 'open' && post.isExpired !== true &&
+    (post.timingType !== 'asap' || (post.expiresAt !== null && Date.parse(post.expiresAt) > now))
+}
+
+export function parseOpenPostsPage(value: unknown, filters: FeedFilters, now = Date.now()): OpenPostsPage {
+  const result = feedPageSchema.safeParse(value)
+  if (!result.success || result.data.page !== filters.page || result.data.pageSize !== filters.pageSize ||
+    result.data.items.length > filters.pageSize || result.data.items.length > result.data.total ||
+    new Set(result.data.items.map(post => post.id)).size !== result.data.items.length) {
+    throw new ApiError('The gateway returned an invalid open-post page.', { kind: 'invalid-response' })
+  }
+  // Preserve server pagination metadata; removing stale rows cannot determine a new total.
+  return { ...result.data, items: result.data.items.filter(post => isOpenPost(post, now)) }
+}

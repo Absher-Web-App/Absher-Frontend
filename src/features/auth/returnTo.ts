@@ -1,13 +1,30 @@
-export function getClientReturnTo(value: unknown): string | undefined {
+import type { Role } from './auth.types'
+
+export function getRoleHome(role: Role): string {
+  if (role === 'client') return '/client'
+  if (role === 'provider') return '/provider/posts'
+  return '/access-denied'
+}
+
+export function getRoleReturnTo(value: unknown, role: Role): string | undefined {
+  if (role !== 'client' && role !== 'provider') return undefined
   if (typeof value !== 'string' || !value.startsWith('/')) return undefined
 
   try {
     const origin = window.location.origin
     const url = new URL(value, origin)
-    if (url.origin === origin && /^\/client(?:\/|$)/i.test(url.pathname)) {
+    if (url.origin === origin && new RegExp(`^/${role}(?:/|$)`, 'i').test(url.pathname)) {
       return url.pathname + url.search + url.hash
     }
   } catch {
     return undefined
   }
+}
+
+export function getClientReturnTo(value: unknown): string | undefined {
+  return getRoleReturnTo(value, 'client')
+}
+
+export function getProviderReturnTo(value: unknown): string | undefined {
+  return getRoleReturnTo(value, 'provider')
 }

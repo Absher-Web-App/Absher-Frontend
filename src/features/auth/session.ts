@@ -15,6 +15,8 @@ export function getSession(): Session {
   return session
 }
 
+export function getSessionRevision() { return revision }
+
 export function subscribeSession(listener: () => void) {
   listeners.add(listener)
   return () => { listeners.delete(listener) }
@@ -41,6 +43,12 @@ function refreshSession(): Promise<AuthGrant | null> {
     if (changing || startedAt !== revision) return null
     setGrant(next)
     return next
+  }).catch(error => {
+    if (!changing && startedAt === revision) {
+      const invalid = error instanceof ApiError && error.details.kind === 'invalid-response'
+      setGrant(null, invalid ? { status: 'guest' } : { status: 'unavailable' })
+    }
+    throw error
   }).finally(() => { refreshing = undefined })
 
   return refreshing

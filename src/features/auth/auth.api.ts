@@ -1,7 +1,8 @@
 import { appConfig } from '../../app/config'
 import { ApiError } from '../../shared/api/apiError'
 import { gatewayRequest } from '../../shared/api/httpClient'
-import { isRole, type AuthGrant, type ClientRegistration, type LoginInput } from './auth.types'
+import { isRole, type AuthGrant, type ClientRegistration, type ProviderRegistration, type RegistrationInput, type LoginInput } from './auth.types'
+import { loginSchema, registrationSchema } from './auth.schema'
 
 const authOptions = { method: 'POST', credentials: 'include' } as const
 
@@ -32,22 +33,31 @@ export function isAuthRejection(error: unknown): boolean {
     (error.details.status === 401 || error.details.status === 403)
 }
 
-export async function registerClient(input: ClientRegistration): Promise<void> {
-  const { name, email, phone, city, password } = input
+async function registerAccount(accountType: 'client' | 'provider', input: RegistrationInput): Promise<void> {
+  const { name, email, phone, city, password } = registrationSchema.parse(input)
   if (import.meta.env.DEV && appConfig.useMockApi) {
     const { mockAuth } = await import('../../mocks/auth')
-    await mockAuth.register()
+    await mockAuth.register(accountType)
     return
   }
 
-  await gatewayRequest('/auth/register/client', {
+  await gatewayRequest(`/auth/register/${accountType}`, {
     ...authOptions,
     response: 'empty',
     json: { name: name.trim(), email: normalizeEmail(email), phone: phone.trim(), city: city.trim(), password },
   })
 }
 
+export function registerClient(input: ClientRegistration): Promise<void> {
+  return registerAccount('client', input)
+}
+
+export function registerProvider(input: ProviderRegistration): Promise<void> {
+  return registerAccount('provider', input)
+}
+
 export async function login(input: LoginInput): Promise<AuthGrant> {
+  const payload = loginSchema.parse(input)
   if (import.meta.env.DEV && appConfig.useMockApi) {
     const { mockAuth } = await import('../../mocks/auth')
     return mockAuth.login()
@@ -55,7 +65,7 @@ export async function login(input: LoginInput): Promise<AuthGrant> {
 
   return readGrant(await gatewayRequest<unknown>('/auth/login', {
     ...authOptions,
-    json: { email: normalizeEmail(input.email), password: input.password },
+    json: payload,
   }))
 }
 

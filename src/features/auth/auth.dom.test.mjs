@@ -1,0 +1,67 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { domHarness } from '../../test/domHarness.mjs'
+
+test('guest deep link redirects, validates registration, logs in, and survives router remount', async t => {
+  const h = await domHarness(t, { path: '/provider/jobs/job-1?view=details#contact' })
+  await h.session.restoreSession()
+  const { AppRouter } = await h.load('app/router/AppRouter.tsx')
+  await h.render(AppRouter)
+  await h.waitFor(() => h.dom.window.location.pathname === '/login' && h.find('form'))
+  await h.click('a[href="/register/provider"]')
+  await h.waitFor(() => h.find('#auth-name'))
+  for (const [field, value] of Object.entries({ name: ' ', email: 'provider@example.test', phone: '123', city: 'City', password: 'password1', confirmPassword: 'different1' })) await h.fill('#auth-' + field, value)
+  await h.submit()
+  assert.match(h.container.textContent, /Enter your name|Passwords do not match/)
+  assert.equal(h.dom.window.location.pathname, '/register/provider')
+  await h.fill('#auth-name', 'Provider')
+  await h.fill('#auth-confirmPassword', 'password1')
+  await h.submit()
+  await h.waitFor(() => h.dom.window.location.pathname === '/login' && h.container.textContent.includes('Account created'))
+  await h.fill('#auth-password', 'password1')
+  await h.submit()
+  await h.waitFor(() => h.dom.window.location.pathname === '/provider/jobs/job-1')
+  assert.equal(h.dom.window.location.search, '?view=details')
+  assert.equal(h.dom.window.location.hash, '#contact')
+  await h.render(() => null)
+  await h.render(AppRouter)
+  await h.waitFor(() => h.container.textContent.includes('Active job details'))
+  await h.act(async () => h.session.signOut())
+  await h.waitFor(() => h.dom.window.location.pathname === '/login')
+})
+
+test('client sessions navigate to access denied on Provider routes', async t => {
+  const h = await domHarness(t, { path: '/provider/profile' })
+  await h.session.signIn({ email: 'client@example.test', password: 'password1' })
+  const { AppRouter } = await h.load('app/router/AppRouter.tsx')
+  await h.render(AppRouter)
+  await h.waitFor(() => h.dom.window.location.pathname === '/access-denied')
+  await h.waitFor(() => h.container.textContent.includes('Access denied'))
+  assert.doesNotMatch(h.container.textContent, /Your provider profile/)
+})
+
+test('registration prevents double submission and honors Retry-After even after an error reset', async t => {
+  const h = await domHarness(t, { mock: false, path: '/register/provider' })
+  globalThis.fetch = async () => Response.json({}, { status: 401 })
+  await h.session.restoreSession()
+  const { AppRouter } = await h.load('app/router/AppRouter.tsx')
+  await h.render(AppRouter)
+  await h.waitFor(() => h.find('#auth-name'))
+  for (const [field, value] of Object.entries({ name: 'Provider', email: 'provider@example.test', phone: '123', city: 'City', password: 'password1', confirmPassword: 'password1' })) await h.fill('#auth-' + field, value)
+  let requests = 0, finish
+  globalThis.fetch = () => { requests++; return new Promise(resolve => { finish = resolve }) }
+  await h.submit()
+  await h.submit()
+  assert.equal(requests, 1)
+  assert.equal(h.find('fieldset').disabled, true)
+  await h.act(async () => finish(Response.json({}, { status: 429, headers: { 'Retry-After': '1' } })))
+  await h.waitFor(() => h.container.textContent.includes('Try again in'))
+  await h.submit()
+  assert.equal(requests, 1)
+  await h.waitFor(() => !h.find('fieldset').disabled)
+  globalThis.fetch = async () => { requests++; return new Response(null, { status: 204 }) }
+  await h.submit()
+  await h.waitFor(() => h.dom.window.location.pathname === '/login')
+  await h.waitFor(() => h.find('#auth-password'))
+  assert.equal(requests, 2)
+})

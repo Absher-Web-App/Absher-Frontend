@@ -19,11 +19,14 @@ export type LoginInput = {
   password: string
 }
 
-export type ClientRegistration = LoginInput & {
+export type RegistrationInput = LoginInput & {
   name: string
   phone: string
   city: string
 }
+
+export type ClientRegistration = RegistrationInput
+export type ProviderRegistration = RegistrationInput
 
 export function isRole(value: unknown): value is Role {
   return value === 'client' || value === 'provider' || value === 'admin'

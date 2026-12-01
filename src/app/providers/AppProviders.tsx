@@ -2,8 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useEffect, useState, useSyncExternalStore, type PropsWithChildren } from 'react'
 import { getSession, restoreSession, subscribeSession } from '../../features/auth/session'
 import { ApiError } from '../../shared/api/apiError'
-import { queryKeys } from '../../shared/lib/queryKeys'
 import { SessionContext } from './session'
+import { subscribeSessionCache } from './sessionCache'
 
 export function AppProviders({ children }: PropsWithChildren) {
   const [queryClient] = useState(() => new QueryClient({
@@ -27,20 +27,7 @@ export function AppProviders({ children }: PropsWithChildren) {
   const session = useSyncExternalStore(subscribeSession, getSession)
 
   useEffect(() => {
-    let previous = getSession()
-    const unsubscribe = subscribeSession(() => {
-      const next = getSession()
-      if (previous.status === 'authenticated' && (
-        next.status !== 'authenticated' ||
-        next.user.id !== previous.user.id ||
-        next.user.role !== previous.user.role
-      )) {
-        queryClient.removeQueries({ queryKey: queryKeys.clientRoot })
-        queryClient.removeQueries({ queryKey: ['provider'] })
-        queryClient.getMutationCache().clear()
-      }
-      previous = next
-    })
+    const unsubscribe = subscribeSessionCache(queryClient)
     void restoreSession()
     return unsubscribe
   }, [queryClient])
