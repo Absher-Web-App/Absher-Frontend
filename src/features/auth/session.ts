@@ -17,6 +17,11 @@ export function getSession(): Session {
 
 export function getSessionRevision() { return revision }
 
+/** True while the session cannot accept a sign-in, such as during restore or logout. */
+export function isSessionBusy(current: Session): boolean {
+  return current.status === 'loading' || (current.status === 'guest' && current.logout === 'pending')
+}
+
 export function subscribeSession(listener: () => void) {
   listeners.add(listener)
   return () => { listeners.delete(listener) }

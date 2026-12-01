@@ -26,7 +26,8 @@ export function submitOfferOptions(cache: QueryClient, accountId: string, post: 
         cache.invalidateQueries({ queryKey: publicPostKey(accountId, post.id), exact: true }),
         cache.invalidateQueries({ queryKey: offerEligibilityKey(accountId, post.id), exact: true }),
         cache.invalidateQueries({ queryKey: [...queryKeys.providerAccount(accountId), 'feed'] }),
-        cache.invalidateQueries({ queryKey: [...queryKeys.providerAccount(accountId), 'offers'] }),
+        cache.invalidateQueries({ queryKey: queryKeys.providerOffers(accountId) }),
+        cache.invalidateQueries({ queryKey: queryKeys.providerActiveJobs(accountId) }),
       ])
     },
   }

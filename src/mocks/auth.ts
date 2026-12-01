@@ -12,6 +12,15 @@ export const mockAuth = {
     // Simulate one account per tab. Save only its role, never form input.
     sessionStorage.setItem(accountRoleKey, role)
   },
+  requestPasswordReset() {
+    // The fixture acts as if a code was emailed. Any six-digit code is accepted.
+  },
+  verifyPasswordResetCode() {
+    return 'mock-reset-token'
+  },
+  resetPassword() {
+    // The fixture acts as a successful reset. It never saves the new password.
+  },
   login() {
     const configuredRole = sessionStorage.getItem(accountRoleKey) ?? import.meta.env.VITE_MOCK_SESSION
     const role = isRole(configuredRole) ? configuredRole : 'client'

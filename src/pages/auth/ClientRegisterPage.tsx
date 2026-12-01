@@ -1,5 +1,17 @@
-import { RegisterPage } from './RegisterPage'
+import { useLocation } from 'react-router'
+import { useSession } from '../../app/providers/session'
+import { RegisterForm } from '../../features/auth/components/RegisterForm'
+import { getClientReturnTo } from '../../features/auth/returnTo'
+import { isSessionBusy } from '../../features/auth/session'
 
 export function ClientRegisterPage() {
-  return <RegisterPage role="client" />
+  const session = useSession()
+  const { state } = useLocation()
+
+  return (
+    <>
+      <h1 className="auth-title">أهلاً بك في أبشر !</h1>
+      <RegisterForm role="client" returnTo={getClientReturnTo(state?.returnTo)} disabled={isSessionBusy(session)} />
+    </>
+  )
 }

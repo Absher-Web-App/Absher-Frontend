@@ -28,3 +28,7 @@ export function getClientReturnTo(value: unknown): string | undefined {
 export function getProviderReturnTo(value: unknown): string | undefined {
   return getRoleReturnTo(value, 'provider')
 }
+
+export function getAuthReturnTo(value: unknown): string | undefined {
+  return getProviderReturnTo(value) ?? getClientReturnTo(value)
+}

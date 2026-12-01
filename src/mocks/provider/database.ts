@@ -8,11 +8,16 @@ import { profileUpdateSchema, type ProfileUpdate } from '../../features/provider
 import { createOfferSchema, type SubmitOfferInput } from '../../features/provider/offers/offer.schema.ts'
 import { offerBlockReason } from '../../features/provider/offers/offer.rules.ts'
 import type { ProviderOfferSummary } from '../../features/provider/offers/offers.types.ts'
+import { createMockProviderStore, myOffersDemoScenarios, mockSplitOffers } from './myOffers.mock.ts'
+import type { MyOffersParams } from '../../features/provider/offers/offers.types.ts'
+import type { EarningsParams } from '../../features/provider/earnings/earnings.types.ts'
+import type { JobAction } from '../../features/provider/jobs/jobs.rules.ts'
 import { providerScenarios, type ProviderScenario } from './scenarios.ts'
 
 export function createProviderDatabase(profileId: string, now = Date.now()) {
   let disposed = false
-  const offers: ProviderOfferSummary[] = []
+  let store = createMockProviderStore()
+  let historyScenario: keyof typeof myOffersDemoScenarios = 'normal'
   let suspended = false
   let scenario: ProviderScenario = 'normal'
   let revision = 0
@@ -41,12 +46,15 @@ export function createProviderDatabase(profileId: string, now = Date.now()) {
   const initialPosts = structuredClone(posts)
   const initialProfile = { ...profile }
   function check() { if (disposed) throw new DOMException('The session changed.', 'AbortError') }
+  function checkRevision(started: number) {
+    check()
+    if (started !== revision) throw new DOMException('The scenario changed.', 'AbortError')
+  }
   async function wait(signal?: AbortSignal) {
     check()
     const started = revision
     await mockDelay(signal)
-    check()
-    if (started !== revision) throw new DOMException('The scenario changed.', 'AbortError')
+    checkRevision(started)
   }
   function failure(status: number): never {
     throw new ApiError('Development scenario request failed.', { kind: 'http', status, body: undefined, retryAfter: null })
@@ -57,24 +65,60 @@ export function createProviderDatabase(profileId: string, now = Date.now()) {
     return post
   }
   function eligibility(postId: string) {
-    const offer = offers.findLast(item => item.postId === postId)
-    return { suspended, existingOffer: offer ? { ...offer } : null }
+    const offer = store.findOffer(postId)
+    const existingOffer = offer ? { id: offer.id, postId, offeredPrice: offer.offeredPrice, status: offer.status } : null
+    return { suspended, existingOffer }
   }
 
   return {
     dispose() { disposed = true },
+    getScenario() { return scenario },
+    getHistoryScenario() { return historyScenario },
+    setHistoryScenario(next: keyof typeof myOffersDemoScenarios) {
+      this.setScenario('normal')
+      historyScenario = next
+      const config = myOffersDemoScenarios[next]
+      if ('offers' in config) store = createMockProviderStore(config.offers, mockSplitOffers, 'options' in config ? config.options : {})
+    },
+    async fetchOffers(params: MyOffersParams, signal: AbortSignal) {
+      const config = myOffersDemoScenarios[historyScenario]
+      const started = revision
+      const page = await ('source' in config ? config.source(params, signal) : store.fetchOffers(params, signal))
+      checkRevision(started)
+      return page
+    },
+    async fetchEarnings(params: EarningsParams, signal: AbortSignal) {
+      if (historyScenario === 'error') { await wait(signal); throw new ApiError('Could not reach the API gateway.', { kind: 'network' }) }
+      const started = revision
+      const page = await store.fetchEarnings(params, signal)
+      checkRevision(started)
+      return historyScenario === 'invalid' ? { invalid: page } : page
+    },
+    async performJobAction(postId: string, action: JobAction) {
+      check()
+      if ('source' in myOffersDemoScenarios[historyScenario]) {
+        await wait()
+        throw new ApiError('Could not reach the API gateway.', { kind: 'network' })
+      }
+      return store.performJobAction(postId, action, () => wait())
+    },
+    simulateAcceptance() { check(); return store.simulateAcceptance() },
+    simulateClientCancel(postId: string) { check(); return store.simulateClientCancel(postId) },
+    simulateClientComplete(postId: string) { check(); return store.simulateClientComplete(postId) },
+    settleQueuedReleases() { check(); return store.settleQueuedReleases() },
     setScenario(next: ProviderScenario) {
       check()
       if (!Object.hasOwn(providerScenarios, next)) throw new Error('Unknown Provider scenario.')
       revision++
       scenario = next
       posts.splice(0, posts.length, ...structuredClone(initialPosts))
-      offers.length = 0
+      historyScenario = 'normal'
+      store = createMockProviderStore()
       profile = { ...initialProfile }
       suspended = next === 'suspended'
       rateLimitUntil = 0
       if (['duplicate', 'cancelled', 'rejected'].includes(next)) {
-        offers.push({ id: 'scenario-offer', postId: 'open-post-1', offeredPrice: '25.00',
+        store.recordOffer({ id: 'scenario-offer', post: readPost('open-post-1'), createdAt: new Date().toISOString(), clientContact: null, offeredPrice: '25.00',
           status: next === 'duplicate' ? 'pending' : next === 'cancelled' ? 'cancelled' : 'rejected' })
         readPost('open-post-1').offersCount = 1
       }
@@ -104,7 +148,8 @@ export function createProviderDatabase(profileId: string, now = Date.now()) {
       if (reason) throw new ApiError(reason, { kind: 'http', status: suspended ? 403 : 409, body: undefined, retryAfter: null })
       const payload = createOfferSchema(post.maxPrice).parse(input)
       const offer: ProviderOfferSummary = { id: crypto.randomUUID(), postId, ...payload, status: 'pending' }
-      offers.push(offer)
+      store.recordOffer({ id: offer.id, offeredPrice: offer.offeredPrice, status: offer.status,
+        createdAt: new Date().toISOString(), post, clientContact: null })
       post.offersCount++
       if (scenario === 'lostResponse') throw new ApiError('The response was lost.', { kind: 'network' })
       return { ...offer, post: { ...post, category: { ...post.category } } }

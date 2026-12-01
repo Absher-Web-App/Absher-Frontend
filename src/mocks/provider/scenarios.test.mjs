@@ -88,6 +88,31 @@ test('development controls display profile failure and recover; rate limit block
   await h.waitFor(() => h.container.textContent.includes('Offer submitted.'))
 })
 
+test('one submitted Provider offer drives the feed, job, and settlement fixtures', async t => {
+  const h = await domHarness(t)
+  await h.providerLogin()
+  const accountId = h.session.getSession().user.id
+  const { getProviderDatabase } = await h.load('mocks/provider/runtime.ts')
+  const db = getProviderDatabase(accountId)
+  const signal = new AbortController().signal
+  const params = { page: 1, pageSize: 20 }
+  const bid = await db.submitOffer('open-post-1', { offeredPrice: '25.01' })
+  assert.equal((await db.fetchOffers(params, signal)).items[0].id, bid.id)
+  assert.equal((await db.fetchOffers(params, signal)).items[0].clientContact, null)
+  assert.equal(db.simulateAcceptance(), true)
+  assert.equal((await db.getPost(bid.postId, signal)).status, 'assigned')
+  assert.equal((await db.fetchEarnings(params, signal)).items.find(row => row.offerId === bid.id).status, 'held')
+  await db.performJobAction(bid.postId, 'depart')
+  await db.performJobAction(bid.postId, 'start')
+  assert.equal(db.simulateClientCancel(bid.postId), 'locked')
+  assert.equal(db.simulateClientComplete(bid.postId), true)
+  const finished = (await db.fetchOffers(params, signal)).items.find(row => row.id === bid.id)
+  assert.equal(finished.post.status, 'completed')
+  assert.equal(finished.clientContact, null)
+  assert.equal(db.settleQueuedReleases(), 1)
+  assert.equal((await db.fetchEarnings(params, signal)).items.find(row => row.offerId === bid.id).status, 'released')
+})
+
 test('logout during an offer write cannot mutate the next session, including the same account', async t => {
   const h = await domHarness(t)
   await h.providerLogin()

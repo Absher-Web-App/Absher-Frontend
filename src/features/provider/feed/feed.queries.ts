@@ -1,6 +1,6 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { queryKeys } from '../../../shared/lib/queryKeys'
-import { useProviderAccountId } from '../providerSession'
+import { useProviderAccountId } from '../useProviderAccountId'
 import { feedFiltersSchema, type FeedFilters } from './feedFilters.schema'
 import { getOpenPosts } from './feed.api'
 

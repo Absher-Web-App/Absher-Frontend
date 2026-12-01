@@ -1,0 +1,107 @@
+import { useCallback, useRef, useState, type FormEvent } from 'react'
+import { ApiError } from '../../shared/api/apiError'
+
+export type FieldErrors = Record<string, string | undefined>
+
+export type AuthAction = 'login' | 'register' | 'request-reset' | 'verify-code' | 'reset-password'
+
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+export const minPasswordLength = 8
+
+export function validateEmail(email: string): string | undefined {
+  if (!email) return 'أدخل البريد الإلكتروني.'
+  if (!emailPattern.test(email)) return 'أدخل بريداً إلكترونياً صالحاً.'
+}
+
+export function validateNewPassword(password: string, confirmPassword: string): FieldErrors {
+  return {
+    password: password.length < minPasswordLength
+      ? `يجب أن تتكون كلمة السر من ${minPasswordLength} أحرف على الأقل.`
+      : undefined,
+    confirmPassword: confirmPassword !== password ? 'كلمتا السر غير متطابقتين.' : undefined,
+  }
+}
+
+export function hasErrors(errors: FieldErrors): boolean {
+  return Object.values(errors).some(Boolean)
+}
+
+/** Moves focus to the first invalid control, following the form's DOM order. */
+export function focusFirstInvalid(form: HTMLFormElement, errors: FieldErrors) {
+  for (const element of Array.from(form.elements)) {
+    if (element instanceof HTMLElement && 'name' in element && errors[String(element.name)]) {
+      element.focus()
+      return
+    }
+  }
+}
+
+/** The reset token was rejected, so the user must request a new code. */
+export function isExpiredResetError(error: unknown): boolean {
+  return error instanceof ApiError && error.details.kind === 'http' &&
+    (error.details.status === 401 || error.details.status === 410)
+}
+
+export function authErrorMessage(error: unknown, action: AuthAction): string {
+  if (error instanceof ApiError && error.details.kind === 'network') {
+    return 'تعذّر الاتصال بالخادم. تحقق من اتصالك وحاول مرة أخرى.'
+  }
+  if (error instanceof ApiError && error.details.kind === 'http') {
+    const { status } = error.details
+    if (status === 429) return 'محاولات كثيرة. حاول مرة أخرى لاحقاً.'
+    if (action === 'login' && (status === 401 || status === 403)) return 'البريد الإلكتروني أو كلمة السر غير صحيحة.'
+    if (action === 'register' && status === 409) return 'يوجد حساب مسجّل بهذه البيانات.'
+    if (action === 'verify-code' && (status === 400 || status === 401 || status === 410)) {
+      return 'رمز التحقق غير صحيح أو منتهي الصلاحية.'
+    }
+    if (action === 'reset-password' && isExpiredResetError(error)) {
+      return 'انتهت صلاحية طلب إعادة التعيين. اطلب رمزاً جديداً.'
+    }
+    if (status === 400) return 'راجع البيانات المدخلة وحاول مرة أخرى.'
+  }
+  return 'الخدمة غير متاحة حالياً. حاول مرة أخرى لاحقاً.'
+}
+
+/** Reads `{ error: { details: [{ field, message }] } }` from a 400 response. */
+export function serverFieldErrors(error: unknown, fields: readonly string[]): FieldErrors {
+  if (!(error instanceof ApiError) || error.details.kind !== 'http' || error.details.status !== 400) {
+    return {}
+  }
+
+  const body = error.details.body as { error?: { details?: unknown } } | undefined
+  const details = body?.error?.details
+  if (!Array.isArray(details)) return {}
+
+  const errors: FieldErrors = {}
+  for (const detail of details) {
+    if (detail && fields.includes(detail.field) && typeof detail.message === 'string') {
+      errors[detail.field] = detail.message
+    }
+  }
+  return errors
+}
+
+/** Runs one submission at a time and exposes its pending state. */
+export function usePendingSubmit() {
+  const running = useRef(false)
+  const [pending, setPending] = useState(false)
+
+  const run = useCallback(async (task: () => Promise<void>) => {
+    if (running.current) return
+    running.current = true
+    setPending(true)
+    try {
+      await task()
+    } finally {
+      running.current = false
+      setPending(false)
+    }
+  }, [])
+
+  return { pending, run }
+}
+
+export function readForm(event: FormEvent<HTMLFormElement>) {
+  const values = new FormData(event.currentTarget)
+  return (name: string) => String(values.get(name) ?? '')
+}

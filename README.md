@@ -4,7 +4,7 @@ Run `npm ci`, then `npm run dev`. Run `npm test`, `npm run typecheck`, `npm run 
 
 Provider access tasks PFE1-01, PFE1-02, and PFE1-03 are documented in [Provider access handoff](docs/frontend/provider-access.md). Provider requests reuse `authenticatedRequest`, and private Provider query keys start with `queryKeys.providerAccount(accountId)`; both role caches are cleared on logout or account changes.
 
-PFE1-04–09 provide the unstyled Provider profile/bio editor, shared categories, paginated feed, public post details and fixed-price submission with development scenarios. See [Provider profile and feed](docs/frontend/provider-profile-feed.md), [details and offers handoff](docs/frontend/provider-details-offers.md), and [Provider progress](PROVIDER_DEVELOPER_1_PROGRESS.md). Live own-profile lookup awaits a confirmed identity source; live detail/eligibility/submission adapters remain disabled pending confirmed backend contracts. Dashboard, My Offers, jobs and earnings remain placeholders.
+PFE1-04–09 provide the unstyled Provider profile/bio editor, shared categories, paginated feed, public post details and fixed-price submission with development scenarios. See [Provider profile and feed](docs/frontend/provider-profile-feed.md), [details and offers handoff](docs/frontend/provider-details-offers.md), and [Provider progress](PROVIDER_DEVELOPER_1_PROGRESS.md). Live own-profile lookup awaits a confirmed identity source; live detail/eligibility/submission adapters remain disabled pending confirmed backend contracts. Dashboard, My Offers, jobs and earnings share the Provider layout and guard.
 
 ## Gateway and query conventions
 
@@ -22,8 +22,11 @@ The published backend auth and category controllers were stubs when this code wa
 
 | Gateway endpoint | Frontend contract |
 |---|---|
-| `POST /v1/auth/register/client` | JSON `name`, `email`, `phone`, `city`, `password` and any successful response. The UI sends the user to login. |
-| `POST /v1/auth/register/provider` | Same registration fields, without a role field. The UI sends the user to shared login. |
+| `POST /v1/auth/register/client` | Multipart `name`, `email`, E.164 `phone`, `password` and `idImage`. The UI sends the user to login. |
+| `POST /v1/auth/register/provider` | JSON `name`, `email`, `phone`, `city` and `password`. The UI sends the user to shared login. |
+| `POST /v1/auth/password/forgot` | JSON `email` and any successful response. The gateway emails a six-digit code. It should succeed for unknown emails, so the response does not reveal which accounts exist. |
+| `POST /v1/auth/password/verify` | JSON `email` and `code`. Response contains a short-lived `resetToken`. HTTP 400, 401, or 410 means the code is wrong or expired. |
+| `POST /v1/auth/password/reset` | JSON `resetToken` and `password` and any successful response. HTTP 401 or 410 means the token expired. The UI sends the user to login. |
 | `POST /v1/auth/login` | JSON `email` and `password`. Response contains `accessToken` with JWT claims `sub`, `role`, and `exp`. |
 | `POST /v1/auth/refresh` | Browser sends the refresh cookie. Response contains a new `accessToken` and the server rotates the refresh cookie. |
 | `POST /v1/auth/logout` | Browser sends the refresh cookie and also sends the bearer token when available. Server revokes the refresh session and clears its cookie. |

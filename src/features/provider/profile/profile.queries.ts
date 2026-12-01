@@ -1,6 +1,6 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { queryKeys } from '../../../shared/lib/queryKeys'
-import { useProviderAccountId } from '../providerSession'
+import { useProviderAccountId } from '../useProviderAccountId'
 import { getProviderProfile, resolveOwnProfileId } from './profile.api'
 
 export const ownProfileKey = (accountId: string, profileId: string | null) =>

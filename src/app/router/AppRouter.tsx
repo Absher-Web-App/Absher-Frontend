@@ -5,7 +5,6 @@ import { RequireRole } from './RequireRole'
 
 const ClientLayout = lazy(() => import('../../layouts/ClientLayout').then(m => ({ default: m.ClientLayout })))
 const ProviderLayout = lazy(() => import('../../layouts/ProviderLayout').then(m => ({ default: m.ProviderLayout })))
-const ProviderPlaceholderPage = lazy(() => import('../../pages/provider/ProviderPlaceholderPage').then(m => ({ default: m.ProviderPlaceholderPage })))
 const ProviderRegisterPage = lazy(() => import('../../pages/auth/ProviderRegisterPage').then(m => ({ default: m.ProviderRegisterPage })))
 const PostFeedPage = lazy(() => import('../../pages/provider/PostFeedPage').then(m => ({ default: m.PostFeedPage })))
 const PublicPostDetailsPage = lazy(() => import('../../pages/provider/PostDetailsPage').then(m => ({ default: m.PostDetailsPage })))
@@ -22,6 +21,16 @@ const AccessDeniedPage = lazy(() => import('../../pages/public/AccessDeniedPage'
 const LandingPage = lazy(() => import('../../pages/public/LandingPage').then(m => ({ default: m.LandingPage })))
 const NotFoundPage = lazy(() => import('../../pages/public/NotFoundPage').then(m => ({ default: m.NotFoundPage })))
 
+const AuthLayout = lazy(() => import('../../layouts/AuthLayout').then(m => ({ default: m.AuthLayout })))
+const ForgotPasswordPage = lazy(() => import('../../pages/auth/ForgotPasswordPage').then(m => ({ default: m.ForgotPasswordPage })))
+const VerifyResetCodePage = lazy(() => import('../../pages/auth/VerifyResetCodePage').then(m => ({ default: m.VerifyResetCodePage })))
+const ResetPasswordPage = lazy(() => import('../../pages/auth/ResetPasswordPage').then(m => ({ default: m.ResetPasswordPage })))
+const ActiveJobsPage = lazy(() => import('../../pages/provider/ActiveJobsPage').then(m => ({ default: m.ActiveJobsPage })))
+const ActiveJobDetailsPage = lazy(() => import('../../pages/provider/ActiveJobDetailsPage').then(m => ({ default: m.ActiveJobDetailsPage })))
+const EarningsPage = lazy(() => import('../../pages/provider/EarningsPage').then(m => ({ default: m.EarningsPage })))
+const ProviderDashboardPage = lazy(() => import('../../pages/provider/ProviderDashboardPage').then(m => ({ default: m.ProviderDashboardPage })))
+const MyOffersPage = lazy(() => import('../../pages/provider/MyOffersPage').then(m => ({ default: m.MyOffersPage })))
+
 export function AppRouter() {
   return <BrowserRouter><AppRoutes /></BrowserRouter>
 }
@@ -30,25 +39,30 @@ export function AppRoutes() {
   return (
     <Suspense fallback={<main><p role="status">Loading page…</p></main>}>
       <Routes>
-        <Route element={<PublicLayout />}>
-          <Route index element={<LandingPage />} />
+        <Route index element={<LandingPage />} />
+        <Route element={<AuthLayout />}>
           <Route path="login" element={<LoginPage />} />
           <Route path="register/client" element={<ClientRegisterPage />} />
           <Route path="register/provider" element={<ProviderRegisterPage />} />
+          <Route path="forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="forgot-password/verify" element={<VerifyResetCodePage />} />
+          <Route path="reset-password" element={<ResetPasswordPage />} />
+        </Route>
+        <Route element={<PublicLayout />}>
           <Route path="access-denied" element={<AccessDeniedPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
 
         <Route path="provider" element={<RequireRole role="provider" />}>
           <Route element={<ProviderLayout />}>
-            <Route index element={<ProviderPlaceholderPage title="Provider dashboard" />} />
+            <Route index element={<ProviderDashboardPage />} />
             <Route path="posts" element={<PostFeedPage />} />
             <Route path="posts/:postId" element={<PublicPostDetailsPage />} />
-            <Route path="offers" element={<ProviderPlaceholderPage title="My offers" />} />
-            <Route path="jobs" element={<ProviderPlaceholderPage title="Active jobs" />} />
-            <Route path="jobs/:postId" element={<ProviderPlaceholderPage title="Active job details" />} />
+            <Route path="offers" element={<MyOffersPage />} />
+            <Route path="jobs" element={<ActiveJobsPage />} />
+            <Route path="jobs/:postId" element={<ActiveJobDetailsPage />} />
             <Route path="profile" element={<OwnProviderProfilePage />} />
-            <Route path="earnings" element={<ProviderPlaceholderPage title="Earnings" />} />
+            <Route path="earnings" element={<EarningsPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Route>

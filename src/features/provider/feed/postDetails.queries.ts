@@ -1,6 +1,6 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { queryKeys } from '../../../shared/lib/queryKeys'
-import { useProviderAccountId } from '../providerSession'
+import { useProviderAccountId } from '../useProviderAccountId'
 import { canReadProviderPost, getPublicPost, validPostId } from './postDetails.api'
 
 export const publicPostKey = (accountId: string, postId: string) => [...queryKeys.providerAccount(accountId), 'post', postId] as const

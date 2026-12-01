@@ -1,8 +1,16 @@
 import { appConfig } from '../../app/config'
 import { ApiError } from '../../shared/api/apiError'
 import { gatewayRequest } from '../../shared/api/httpClient'
-import { isRole, type AuthGrant, type ClientRegistration, type ProviderRegistration, type RegistrationInput, type LoginInput } from './auth.types'
-import { loginSchema, registrationSchema } from './auth.schema'
+import {
+  isRole,
+  type AuthGrant,
+  type ClientRegistration,
+  type ProviderRegistration,
+  type LoginInput,
+  type PasswordResetCodeInput,
+  type PasswordResetInput,
+} from './auth.types'
+import { clientRegistrationSchema, loginSchema, registrationSchema } from './auth.schema'
 
 const authOptions = { method: 'POST', credentials: 'include' } as const
 
@@ -33,27 +41,75 @@ export function isAuthRejection(error: unknown): boolean {
     (error.details.status === 401 || error.details.status === 403)
 }
 
-async function registerAccount(accountType: 'client' | 'provider', input: RegistrationInput): Promise<void> {
-  const { name, email, phone, city, password } = registrationSchema.parse(input)
+/** The role comes from the endpoint, never from the request body. */
+export async function registerClient(input: ClientRegistration): Promise<void> {
+  const payload = clientRegistrationSchema.parse(input)
   if (import.meta.env.DEV && appConfig.useMockApi) {
     const { mockAuth } = await import('../../mocks/auth')
-    await mockAuth.register(accountType)
+    await mockAuth.register('client')
     return
   }
 
-  await gatewayRequest(`/auth/register/${accountType}`, {
-    ...authOptions,
+  const form = new FormData()
+  form.set('name', payload.name)
+  form.set('email', payload.email)
+  form.set('phone', payload.phone)
+  form.set('password', payload.password)
+  form.set('idImage', payload.idImage)
+  await gatewayRequest('/auth/register/client', { ...authOptions, response: 'empty', form })
+}
+
+export async function registerProvider(input: ProviderRegistration): Promise<void> {
+  const json = registrationSchema.parse(input)
+  if (import.meta.env.DEV && appConfig.useMockApi) {
+    const { mockAuth } = await import('../../mocks/auth')
+    return mockAuth.register('provider')
+  }
+  await gatewayRequest('/auth/register/provider', { ...authOptions, response: 'empty', json })
+}
+
+export async function requestPasswordReset(email: string): Promise<void> {
+  if (import.meta.env.DEV && appConfig.useMockApi) {
+    const { mockAuth } = await import('../../mocks/auth')
+    return mockAuth.requestPasswordReset()
+  }
+
+  await gatewayRequest('/auth/password/forgot', {
+    method: 'POST',
     response: 'empty',
-    json: { name: name.trim(), email: normalizeEmail(email), phone: phone.trim(), city: city.trim(), password },
+    json: { email: normalizeEmail(email) },
   })
 }
 
-export function registerClient(input: ClientRegistration): Promise<void> {
-  return registerAccount('client', input)
+/** Exchanges the emailed code for a short-lived token that authorizes one password reset. */
+export async function verifyPasswordResetCode(input: PasswordResetCodeInput): Promise<string> {
+  if (import.meta.env.DEV && appConfig.useMockApi) {
+    const { mockAuth } = await import('../../mocks/auth')
+    return mockAuth.verifyPasswordResetCode()
+  }
+
+  const response = await gatewayRequest<unknown>('/auth/password/verify', {
+    method: 'POST',
+    json: { email: normalizeEmail(input.email), code: input.code },
+  })
+  const resetToken = (response as { resetToken?: unknown } | null)?.resetToken
+  if (typeof resetToken !== 'string' || !resetToken) {
+    throw new ApiError('The gateway returned an invalid reset token.', { kind: 'invalid-response' })
+  }
+  return resetToken
 }
 
-export function registerProvider(input: ProviderRegistration): Promise<void> {
-  return registerAccount('provider', input)
+export async function resetPassword(input: PasswordResetInput): Promise<void> {
+  if (import.meta.env.DEV && appConfig.useMockApi) {
+    const { mockAuth } = await import('../../mocks/auth')
+    return mockAuth.resetPassword()
+  }
+
+  await gatewayRequest('/auth/password/reset', {
+    method: 'POST',
+    response: 'empty',
+    json: { resetToken: input.resetToken, password: input.password },
+  })
 }
 
 export async function login(input: LoginInput): Promise<AuthGrant> {

@@ -3,7 +3,10 @@ import { ApiError } from '../../../shared/api/apiError.ts'
 import { priceSchema, type FeedFilters } from './feedFilters.schema.ts'
 
 // Provisional public subset of the existing post DTO. Unknown/private fields are stripped.
-const publicPostSchema = z.object({
+export const offerPostStatuses = ['open', 'assigned', 'on_the_way', 'in_progress', 'completed', 'cancelled', 'expired'] as const
+export type OfferPostStatus = (typeof offerPostStatuses)[number]
+
+export const publicPostFields = z.object({
   id: z.string().min(1),
   category: z.object({ id: z.string().min(1), nameEn: z.string().min(1) }),
   description: z.string(), city: z.string(), area: z.string(),
@@ -11,10 +14,12 @@ const publicPostSchema = z.object({
   timingType: z.enum(['asap', 'scheduled']),
   expiresAt: z.iso.datetime({ offset: true }).nullable(),
   scheduledAt: z.iso.datetime({ offset: true }).nullable(),
-  status: z.enum(['open', 'assigned', 'on_the_way', 'in_progress', 'completed', 'cancelled']),
+  status: z.enum(offerPostStatuses),
   isExpired: z.boolean().optional(),
   offersCount: z.number().int().nonnegative(),
-}).refine(post => post.timingType === 'asap' ? post.expiresAt !== null : post.scheduledAt !== null)
+})
+
+const publicPostSchema = publicPostFields.refine(post => post.timingType === 'asap' ? post.expiresAt !== null : post.scheduledAt !== null)
 
 export type PublicPost = z.infer<typeof publicPostSchema>
 
@@ -33,9 +38,13 @@ const feedPageSchema = z.object({
 })
 export type OpenPostsPage = z.infer<typeof feedPageSchema>
 
-export function isOpenPost(post: PublicPost, now = Date.now()) {
-  return post.status === 'open' && post.isExpired !== true &&
-    (post.timingType !== 'asap' || (post.expiresAt !== null && Date.parse(post.expiresAt) > now))
+export function isPostExpired(post: Pick<PublicPost, 'status' | 'isExpired' | 'timingType' | 'expiresAt'>, now: number) {
+  return post.status === 'expired' || post.isExpired === true ||
+    (post.status === 'open' && post.timingType === 'asap' && (post.expiresAt === null || Date.parse(post.expiresAt) <= now))
+}
+
+export function isOpenPost(post: Parameters<typeof isPostExpired>[0], now = Date.now()) {
+  return post.status === 'open' && !isPostExpired(post, now)
 }
 
 export function parseOpenPostsPage(value: unknown, filters: FeedFilters, now = Date.now()): OpenPostsPage {

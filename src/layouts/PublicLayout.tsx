@@ -1,12 +1,12 @@
 import { Link, Outlet, useLocation } from 'react-router'
 import { useSession } from '../app/providers/session'
 import { SignOutButton } from '../features/auth/components/SignOutButton'
-import { getClientReturnTo, getProviderReturnTo, getRoleHome } from '../features/auth/returnTo'
+import { getAuthReturnTo, getRoleHome } from '../features/auth/returnTo'
 
 export function PublicLayout() {
   const session = useSession()
   const { state } = useLocation()
-  const authState = { returnTo: getClientReturnTo(state?.returnTo) ?? getProviderReturnTo(state?.returnTo) }
+  const authState = { returnTo: getAuthReturnTo(state?.returnTo) }
 
   return (
     <>

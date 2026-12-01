@@ -1,5 +1,5 @@
 import type { PublicPost } from '../feed/feed.types'
-import { useProviderAccountId } from '../providerSession'
+import { useProviderAccountId } from '../useProviderAccountId'
 import { ProviderQueryError } from '../components/ProviderQueryError'
 import { canSubmitProviderOffer } from './submit-offer.api'
 import { useOfferEligibility } from './submit-offer.mutations'
