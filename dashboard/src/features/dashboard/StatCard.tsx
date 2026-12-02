@@ -1,4 +1,4 @@
-import { Box, Card, CardActionArea, CardContent, Typography } from '@mui/material'
+import {  Card, CardActionArea, CardContent, Typography } from '@mui/material'
 import { Link as RouterLink } from 'react-router-dom'
 import { formatNumber } from '../../utils/format'
 
@@ -36,11 +36,7 @@ export function StatCard({ label, value, caption, to, highlight = false }: StatC
           {caption}
         </Typography>
       ) : null}
-      {to ? (
-        <Box component="span" sx={{ display: 'inline-block', mt: 1.5, color: 'primary.main', fontWeight: 700 }}>
-          عرض
-        </Box>
-      ) : null}
+
     </CardContent>
   )
 

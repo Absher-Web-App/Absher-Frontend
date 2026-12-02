@@ -11,6 +11,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { label: 'المستخدمون', path: '/admin/users' },
   { label: 'طلبات الخدمة', path: '/admin/posts' },
   { label: 'توثيق هويات المزوّدين', path: '/admin/verifications' },
-  { label: 'صندوق الإشراف', path: '/admin/moderation' },
+  { label: 'ملاحظات العملاء والإلغاءات', path: '/admin/moderation' },
   { label: 'فئات الخدمات', path: '/admin/categories' },
 ]

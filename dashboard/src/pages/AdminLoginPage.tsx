@@ -23,7 +23,7 @@ import { BRAND_PALETTE, UI_COLORS } from '../theme/brand'
 const RATE_LIMIT_COOLDOWN_MS = 10_000
 
 /** Share of the screen taken by the promo image (md and up). Raise it for a bigger image, lower it for a smaller one. */
-const PROMO_PANEL_WIDTH = '40%'
+const PROMO_PANEL_WIDTH = '44%'
 
 interface LocationState {
   from?: string
