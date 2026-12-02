@@ -1,0 +1,117 @@
+import { Link } from 'react-router'
+import { getRoleHome } from '../../features/auth/returnTo'
+import { useSession } from '../../app/providers/session'
+import clientImage from '../../assets/landing/client-at-home.webp'
+import heroImage from '../../assets/landing/hero.webp'
+import providerImage from '../../assets/landing/provider-delivery.webp'
+import { LandingFooter } from '../../features/landing/components/LandingFooter'
+import { LandingHeader } from '../../features/landing/components/LandingHeader'
+import { ArrowIcon, ShieldIcon, StarIcon, UsersIcon } from '../../features/landing/components/LandingIcons'
+import { ReviewsMarquee } from '../../features/landing/components/ReviewsMarquee'
+import { heroStats, landingLinks, reviewRows, services } from '../../features/landing/landingContent'
+import './LandingPage.css'
+import { useCategories } from '../../features/categories/categories.queries'
+
+const statIcons = { star: <StarIcon />, shield: <ShieldIcon />, users: <UsersIcon /> }
+
+export function LandingPage() {
+  const session = useSession()
+  const categories = useCategories()
+  const dashboard = session.status === 'authenticated'
+    ? getRoleHome(session.user.role)
+    : null
+
+  return (
+    <div className="landing" dir="rtl" lang="ar" id="top">
+      <LandingHeader />
+
+      <main>
+        <section className="landing-container" aria-labelledby="landing-hero-title">
+          <div className="landing-hero" style={{ backgroundImage: `url(${heroImage})` }}>
+            <h1 id="landing-hero-title">مهامك اليومية تُنجز بضغطة زر..<br />وأبشر بالباقي</h1>
+            <p>منصة تجمعك بمزودي خدمات موثوقين لإنجاز مشاويرك وطلباتك اليومية بسرعة وأمان</p>
+            <div className="landing-hero-actions">
+              {dashboard ? (
+                <Link className="landing-button landing-button-navy landing-button-lg" to={dashboard}>
+                  الذهاب إلى حسابي
+                  <ArrowIcon />
+                </Link>
+              ) : (
+                <>
+                  <Link className="landing-button landing-button-navy landing-button-lg" to={landingLinks.login + '?role=client'}>
+                    تسجيل الدخول كعميل
+                    <ArrowIcon />
+                  </Link>
+                  <Link className="landing-button landing-button-light landing-button-lg" to={landingLinks.login + '?role=provider'}>
+                    تسجيل الدخول كمزود
+                  </Link>
+                </>
+              )}
+            </div>
+            <ul className="landing-stats">
+              {heroStats.map(stat => (
+                <li key={stat.label}>{statIcons[stat.icon]}{stat.label}</li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section id="services" className="landing-section landing-container" aria-labelledby="services-title">
+          <h2 id="services-title" className="landing-title">خدماتنا اليومية</h2>
+          <p className="landing-subtitle">اختر المهمة التي تشغلك، ودع مزودي الخدمات الموثوقين ينجزونها عنك</p>
+          {categories.isPending && <p role="status">جارٍ تحميل الخدمات…</p>}
+          {categories.isError && <p role="alert">تعذّر تحميل الخدمات. <button disabled={categories.isFetching} onClick={() => { void categories.refetch() }}>إعادة المحاولة</button></p>}
+          {categories.isSuccess && categories.data.length === 0 && <p>لا توجد خدمات متاحة حالياً.</p>}
+          <ul className="landing-services">
+            {!categories.isError && categories.data?.map(category => {
+              const service = services.find(item => item.slugs.includes(category.slug))
+              return <li key={category.id} className="landing-service">
+                {service && <img src={service.image} alt="" width={285} height={190} loading="lazy" />}
+                <div>
+                  <h3>{category.nameAr || category.nameEn}</h3>
+                  {service && <p>{service.description}</p>}
+                </div>
+              </li>
+            })}
+          </ul>
+        </section>
+
+        <section id="clients" className="landing-section landing-container landing-feature" aria-labelledby="clients-title">
+          <img className="landing-feature-image" src={clientImage} alt="" width={575} height={518} loading="lazy" />
+          <div className="landing-feature-text">
+            <h2 id="clients-title" className="landing-title">أنجز مشاويرك ومهامك دون أن تغادر مكانك</h2>
+            <p>
+              حدد الخدمة التي تحتاجها، صف تفاصيل مهمتك، وضع السعر الأقصى الذي يناسبك. قارن بين عروض مزودي
+              الخدمات الموثوقين واختر الأنسب لك، مع بقاء مبلغك محفوظاً بأمان حتى تؤكد استلام المهمة.
+            </p>
+            <Link className="landing-button landing-button-navy" to={landingLinks.requestService}>اطلب خدمة الآن</Link>
+          </div>
+        </section>
+
+        <section id="providers" className="landing-section landing-container landing-feature landing-feature-reverse" aria-labelledby="providers-title">
+          <img className="landing-feature-image landing-feature-image-square" src={providerImage} alt="" width={575} height={383} loading="lazy" />
+          <div className="landing-feature-text">
+            <h2 id="providers-title" className="landing-title">استثمر وقتك وحقّق دخلاً إضافياً بكل مرونة</h2>
+            <p>
+              تصفح الطلبات المتاحة في مدينتك، وقدّم عرض سعرك الثابت على المهام التي تناسب وقتك ومهاراتك. أنجز
+              المهام بثقة، وتابع أرباحك المضمونة مباشرة في حسابك بعد كل مهمة مكتملة.
+            </p>
+            <Link className="landing-button landing-button-navy" to={landingLinks.joinAsProvider}>انضم كمزود خدمة</Link>
+          </div>
+        </section>
+
+        <section id="reviews" className="landing-section" aria-labelledby="reviews-title">
+          <h2 id="reviews-title" className="landing-title landing-container">آراء عملائنا وتجاربهم</h2>
+          <div className="landing-reviews">
+            {reviewRows.map((row, index) => <ReviewsMarquee key={index} reviews={row} reverse={index % 2 === 1} />)}
+          </div>
+          <div className="landing-container landing-reviews-cta">
+            <Link className="landing-button landing-button-navy" to={landingLinks.registerClient}>جرّب أبشر الآن</Link>
+          </div>
+        </section>
+      </main>
+
+      <LandingFooter />
+    </div>
+  )
+}

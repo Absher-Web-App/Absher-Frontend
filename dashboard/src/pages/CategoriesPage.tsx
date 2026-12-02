@@ -67,7 +67,6 @@ export default function CategoriesPage() {
 
   const categories = categoriesQuery.data ?? []
 
-
   const openToggle = (category: CategoryResponse) => {
     setToggleError(null)
     setToggleTarget(category)

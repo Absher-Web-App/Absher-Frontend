@@ -1,0 +1,456 @@
+.auth-shell {
+  /* Colors sampled from the design mockups. */
+  --auth-navy: #0b2240;
+  --auth-navy-hover: #173459;
+  --auth-bg: #f7feff;
+  --auth-surface: #f7feff;
+  --auth-text: #000000;
+  --auth-muted: #595c57;
+  --auth-placeholder: #81857e;
+  --auth-border: #e9e9e9;
+  --auth-shadow: 0 2px 5px rgba(0, 30, 40, 0.06);
+  --auth-focus: rgba(11, 34, 64, 0.12);
+  --auth-danger: #b42318;
+  --auth-danger-bg: #fef3f2;
+  --auth-success: #16390d;
+  --auth-success-bg: #eaf8dc;
+  --auth-radius: 10px;
+  /* Sizes shrink with the viewport height so each page fits on one screen. */
+  --auth-control-height: clamp(40px, 5vh, 54px);
+  --auth-field-gap: clamp(8px, 1.6vh, 18px);
+  --auth-label-gap: clamp(4px, 0.8vh, 8px);
+
+  display: grid;
+  /* The form takes the space the hero photo leaves. */
+  grid-template-columns: minmax(0, 1fr) auto;
+  height: 100svh;
+  overflow: hidden;
+  background: var(--auth-bg);
+  color: var(--auth-text);
+  font-family: 'Alexandria', system-ui, 'Segoe UI', Tahoma, sans-serif;
+  font-weight: 300;
+}
+
+.auth-shell *,
+.auth-shell *::before,
+.auth-shell *::after {
+  box-sizing: border-box;
+}
+
+/* Layout */
+
+.auth-panel {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  /* Scrolls only on screens too short for the form. */
+  overflow-y: auto;
+  padding: clamp(16px, 3vh, 40px) 24px;
+}
+
+.auth-card {
+  width: min(100%, 404px);
+  /* Centers vertically, but lets the top stay reachable when the panel scrolls. */
+  margin-block: auto;
+}
+
+.auth-hero {
+  /* Matches the 730×1024 photo, as in the mockups, so it shows uncropped at any screen height. */
+  width: min(calc(100svh * 730 / 1024), 55vw);
+  height: 100%;
+  overflow: hidden;
+  background: #123a73;
+}
+
+.auth-hero img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+
+
+.auth-back {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: fit-content;
+  margin-bottom: clamp(16px, 4vh, 48px);
+  color: var(--auth-navy);
+  font-size: 0.95rem;
+  font-weight: 400;
+  text-decoration: none;
+}
+
+.auth-back:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.auth-back:focus-visible {
+  outline: 3px solid var(--auth-focus);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.auth-logo {
+  display: inline-block;
+  margin-bottom: clamp(12px, 2.4vh, 36px);
+}
+
+.auth-logo img {
+  display: block;
+  width: auto;
+  height: clamp(44px, 5vh, 67px);
+}
+
+.auth-title {
+  margin: 0 0 clamp(10px, 2vh, 28px);
+  font-size: clamp(1.6rem, 3.6vh, 2.5rem);
+  font-weight: 300;
+  line-height: 1.3;
+}
+
+/* Form */
+
+.auth-form fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.auth-field {
+  margin-bottom: var(--auth-field-gap);
+}
+
+.auth-label {
+  display: block;
+  margin: 0 0 var(--auth-label-gap);
+  padding: 0;
+  color: var(--auth-muted);
+  font-size: 0.875rem;
+}
+
+.auth-group {
+  margin-bottom: var(--auth-field-gap) !important;
+}
+
+.auth-group .auth-field {
+  margin-bottom: 0;
+}
+
+.auth-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.auth-row > * {
+  min-width: 0;
+}
+
+.auth-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: var(--auth-control-height);
+  padding-inline: 18px;
+  border: 1px solid var(--auth-border);
+  border-radius: var(--auth-radius);
+  background: var(--auth-surface);
+  box-shadow: var(--auth-shadow);
+  color: var(--auth-placeholder);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.auth-control:focus-within {
+  border-color: var(--auth-navy);
+  box-shadow: 0 0 0 3px var(--auth-focus);
+}
+
+.auth-control[data-invalid] {
+  border-color: var(--auth-danger);
+}
+
+.auth-control input,
+.auth-control select {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--auth-text);
+  font: inherit;
+  font-size: 0.95rem;
+}
+
+.auth-control input::placeholder {
+  color: var(--auth-placeholder);
+  opacity: 1;
+}
+
+/* Emails read left to right once typed; the Arabic placeholder stays right-aligned. */
+.auth-control input[type='email']:not(:placeholder-shown) {
+  direction: ltr;
+  text-align: right;
+}
+
+.auth-icon {
+  flex: none;
+}
+
+.auth-icon-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-inline-end: -6px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--auth-placeholder);
+  cursor: pointer;
+}
+
+.auth-icon-button:hover {
+  color: var(--auth-navy);
+}
+
+.auth-icon-button:focus-visible {
+  outline: 2px solid var(--auth-navy);
+}
+
+/* Phone number with country code. The code sits on the left in RTL. */
+
+.auth-phone {
+  display: grid;
+  grid-template-columns: 1fr 84px;
+  gap: 8px;
+}
+
+.auth-country {
+  padding-inline: 12px;
+}
+
+.auth-country select {
+  cursor: pointer;
+  text-align: center;
+}
+
+/* ID image picker */
+
+.auth-file {
+  cursor: pointer;
+}
+
+.auth-file-name,
+.auth-placeholder {
+  overflow: hidden;
+  font-size: 0.95rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.auth-file-name {
+  color: var(--auth-text);
+}
+
+/* Verification code. Digits read left to right. */
+
+.auth-otp {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+}
+
+.auth-otp-digit {
+  width: 100%;
+  min-width: 0;
+  max-width: min(66px, calc(var(--auth-control-height) + 12px));
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid var(--auth-border);
+  border-radius: var(--auth-radius);
+  outline: 0;
+  background: var(--auth-surface);
+  box-shadow: var(--auth-shadow);
+  color: var(--auth-text);
+  font: inherit;
+  font-size: 1.5rem;
+  font-weight: 400;
+  text-align: center;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.auth-otp-digit:focus {
+  border-color: var(--auth-navy);
+  box-shadow: 0 0 0 3px var(--auth-focus);
+}
+
+.auth-otp-digit[aria-invalid='true'] {
+  border-color: var(--auth-danger);
+}
+
+/* Actions and links */
+
+.auth-submit {
+  width: 100%;
+  height: clamp(40px, 4.6vh, 48px);
+  margin-top: clamp(0px, 0.6vh, 6px);
+  border: 0;
+  border-radius: var(--auth-radius);
+  background: var(--auth-navy);
+  color: #ffffff;
+  font: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.auth-submit:hover {
+  background: var(--auth-navy-hover);
+}
+
+.auth-submit:focus-visible {
+  outline: 3px solid var(--auth-focus);
+  outline-offset: 2px;
+}
+
+.auth-submit-spaced {
+  margin-top: 12px;
+}
+
+.auth-form fieldset:disabled .auth-submit {
+  opacity: 0.65;
+  cursor: progress;
+}
+
+.auth-forgot {
+  display: block;
+  width: fit-content;
+  /* Sits at the inline end, which is the left edge in RTL. */
+  margin: -4px 0 clamp(14px, 2.6vh, 28px);
+  margin-inline-start: auto;
+  color: var(--auth-navy);
+  font-size: 0.95rem;
+  text-decoration: none;
+}
+
+.auth-forgot:hover {
+  text-decoration: underline;
+}
+
+.auth-switch {
+  margin: clamp(10px, 1.8vh, 20px) 0 0;
+  color: var(--auth-muted);
+  font-size: 0.95rem;
+  text-align: center;
+}
+
+.auth-switch a,
+.auth-link-button,
+.auth-alert a {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--auth-navy);
+  font: inherit;
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.auth-link-button:disabled {
+  color: var(--auth-placeholder);
+  cursor: default;
+}
+
+.auth-resend {
+  margin: clamp(12px, 2vh, 20px) 0 clamp(16px, 3.4vh, 36px);
+}
+
+.auth-countdown {
+  color: var(--auth-placeholder);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Messages */
+
+.auth-error {
+  margin: 6px 0 0;
+  color: var(--auth-danger);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.auth-alert,
+.auth-notice {
+  margin: 0 0 20px;
+  padding: 12px 14px;
+  border-radius: var(--auth-radius);
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+.auth-alert {
+  background: var(--auth-danger-bg);
+  color: var(--auth-danger);
+}
+
+.auth-notice {
+  background: var(--auth-success-bg);
+  color: var(--auth-success);
+}
+
+.auth-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Small screens drop the illustration and keep the form. */
+
+@media (max-width: 900px) {
+  .auth-shell {
+    grid-template-columns: 1fr;
+    height: auto;
+    min-height: 100svh;
+    overflow: visible;
+  }
+
+  .auth-hero {
+    display: none;
+  }
+
+  .auth-panel {
+    padding: 32px 16px;
+  }
+
+}
+
+@media (max-width: 380px) {
+  .auth-otp {
+    gap: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-control,
+  .auth-otp-digit,
+  .auth-submit {
+    transition: none;
+  }
+}
