@@ -4,8 +4,8 @@ import { PagePlaceholder } from '../components/PagePlaceholder'
 export default function AnalyticsPage() {
   return (
     <>
-      <PageHeader title="Analytics & Reports" description="Platform activity and performance indicators." />
-      <PagePlaceholder stage="Stage 4" summary="Charts for services, cities, completion rate, ratings and growth will appear here." />
+      <PageHeader title="التحليلات والتقارير" description="مؤشرات نشاط المنصة وأدائها." />
+      <PagePlaceholder stage="المرحلة 4" summary="ستظهر هنا رسوم بيانية للخدمات والمدن ومعدل الإكمال والتقييمات والنمو." />
     </>
   )
 }

@@ -27,8 +27,8 @@ export function ConfirmDialog({
   open,
   title,
   message,
-  confirmLabel = 'Confirm',
-  cancelLabel = 'Cancel',
+  confirmLabel = 'تأكيد',
+  cancelLabel = 'إلغاء',
   confirmColor = 'primary',
   loading = false,
   onConfirm,
@@ -67,7 +67,7 @@ export function ConfirmDialog({
           variant="contained"
           autoFocus
         >
-          {loading ? 'Please wait…' : confirmLabel}
+          {loading ? 'يرجى الانتظار…' : confirmLabel}
         </Button>
       </DialogActions>
     </Dialog>

@@ -1,7 +1,7 @@
 import { Box, Card, Typography } from '@mui/material'
-import { useTheme } from '@mui/material/styles'
 import { PieChart } from '@mui/x-charts/PieChart'
 import type { AdminOverviewResponse } from '../../api/types'
+import { CHART_COLORS, FONT_FAMILY } from '../../theme/brand'
 
 interface Slice {
   id: string
@@ -20,11 +20,12 @@ function DonutCard({ title, slices }: { title: string; slices: Slice[] }) {
       {hasData ? (
         <PieChart
           height={260}
+          sx={{ '& text': { fontFamily: FONT_FAMILY } }}
           series={[{ data: slices, innerRadius: 55, outerRadius: 100, paddingAngle: 2, cornerRadius: 4 }]}
         />
       ) : (
         <Box sx={{ minHeight: 160, display: 'grid', placeItems: 'center' }}>
-          <Typography color="text.secondary">No data yet.</Typography>
+          <Typography color="text.secondary">لا توجد بيانات بعد.</Typography>
         </Box>
       )}
     </Card>
@@ -33,23 +34,21 @@ function DonutCard({ title, slices }: { title: string; slices: Slice[] }) {
 
 /** Both charts live here so the heavy chart library loads as one lazy chunk. */
 export default function OverviewCharts({ overview }: { overview: AdminOverviewResponse }) {
-  const { palette } = useTheme()
-
   const postSlices: Slice[] = [
-    { id: 'open', label: 'Open', value: overview.openPostsCount, color: palette.info.main },
-    { id: 'active', label: 'Active', value: overview.activePostsCount, color: palette.primary.main },
-    { id: 'completed', label: 'Completed', value: overview.completedPostsCount, color: palette.success.main },
-    { id: 'cancelled', label: 'Cancelled', value: overview.cancelledPostsCount, color: palette.error.main },
+    { id: 'open', label: 'مفتوح', value: overview.openPostsCount, color: CHART_COLORS.open },
+    { id: 'active', label: 'جارٍ', value: overview.activePostsCount, color: CHART_COLORS.active },
+    { id: 'completed', label: 'مكتمل', value: overview.completedPostsCount, color: CHART_COLORS.completed },
+    { id: 'cancelled', label: 'ملغى', value: overview.cancelledPostsCount, color: CHART_COLORS.cancelled },
   ]
   const userSlices: Slice[] = [
-    { id: 'clients', label: 'Clients', value: overview.clientsCount, color: palette.info.main },
-    { id: 'providers', label: 'Providers', value: overview.providersCount, color: palette.primary.main },
+    { id: 'clients', label: 'العملاء', value: overview.clientsCount, color: CHART_COLORS.clients },
+    { id: 'providers', label: 'مزوّدو الخدمة', value: overview.providersCount, color: CHART_COLORS.providers },
   ]
 
   return (
     <Box sx={{ display: 'grid', gap: 2.5, gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))' } }}>
-      <DonutCard title="Posts by status" slices={postSlices} />
-      <DonutCard title="Users by role" slices={userSlices} />
+      <DonutCard title="الطلبات حسب الحالة" slices={postSlices} />
+      <DonutCard title="المستخدمون حسب الدور" slices={userSlices} />
     </Box>
   )
 }

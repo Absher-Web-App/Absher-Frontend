@@ -59,7 +59,7 @@ export function IdReviewDialog({ item, onClose, onDecision }: IdReviewDialogProp
   function handleReject() {
     setError(null)
     if (trimmedReason.length < REASON_MIN_LENGTH) {
-      setReasonError(`Enter at least ${REASON_MIN_LENGTH} characters explaining the rejection.`)
+      setReasonError(`أدخل ${REASON_MIN_LENGTH} أحرف على الأقل لتوضيح سبب الرفض.`)
       return
     }
     setReasonError(null)
@@ -91,7 +91,7 @@ export function IdReviewDialog({ item, onClose, onDecision }: IdReviewDialogProp
         fullScreen={fullScreen}
         aria-labelledby={titleId}
       >
-        <DialogTitle id={titleId}>Review ID document</DialogTitle>
+        <DialogTitle id={titleId}>مراجعة مستند الهوية</DialogTitle>
         <DialogContent>
           {error ? (
             <Alert severity="error" sx={{ mb: 2 }}>
@@ -119,7 +119,7 @@ export function IdReviewDialog({ item, onClose, onDecision }: IdReviewDialogProp
                     height={280}
                     role="status"
                     aria-busy="true"
-                    aria-label="Loading ID image"
+                    aria-label="جارٍ تحميل صورة الهوية"
                   />
                 ) : image.status === 'error' ? (
                   <Box sx={{ p: 2, width: '100%' }}>
@@ -127,7 +127,7 @@ export function IdReviewDialog({ item, onClose, onDecision }: IdReviewDialogProp
                       severity="error"
                       action={
                         <Button color="inherit" size="small" onClick={retry}>
-                          Retry
+                          إعادة المحاولة
                         </Button>
                       }
                     >
@@ -138,14 +138,14 @@ export function IdReviewDialog({ item, onClose, onDecision }: IdReviewDialogProp
                   <Box
                     component="img"
                     src={image.url}
-                    alt={`ID document of ${item.fullName}`}
+                    alt={`مستند هوية ${item.fullName}`}
                     sx={{ display: 'block', maxWidth: '100%', maxHeight: { xs: '50vh', md: '65vh' }, objectFit: 'contain' }}
                   />
                 )}
               </Box>
               {image.status === 'ready' ? (
                 <Link href={image.url} target="_blank" rel="noopener noreferrer" sx={{ display: 'inline-block', mt: 1 }}>
-                  Open full size
+                  فتح بالحجم الكامل
                 </Link>
               ) : null}
             </Box>
@@ -164,10 +164,10 @@ export function IdReviewDialog({ item, onClose, onDecision }: IdReviewDialogProp
                 />
               </Box>
               <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
-                {item.email} · <span dir="ltr">{item.phone}</span> · {item.city}
+                <span dir="ltr">{item.email}</span> · <span dir="ltr">{item.phone}</span> · {item.city}
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                Last updated {formatDateTime(item.updatedAt)}
+                آخر تحديث: {formatDateTime(item.updatedAt)}
               </Typography>
               {item.bio ? (
                 <Typography dir="auto" sx={{ overflowWrap: 'anywhere' }}>
@@ -176,12 +176,12 @@ export function IdReviewDialog({ item, onClose, onDecision }: IdReviewDialogProp
               ) : null}
               {item.verificationRejectionReason ? (
                 <Alert severity="warning" icon={false}>
-                  Previously rejected: {item.verificationRejectionReason}
+                  سبق رفضها، والسبب: {item.verificationRejectionReason}
                 </Alert>
               ) : null}
 
               <TextField
-                label="Rejection reason"
+                label="سبب الرفض"
                 value={reason}
                 onChange={(event) => {
                   setReason(event.target.value)
@@ -194,7 +194,7 @@ export function IdReviewDialog({ item, onClose, onDecision }: IdReviewDialogProp
                 error={Boolean(reasonError)}
                 helperText={
                   reasonError ??
-                  `Required to reject (at least ${REASON_MIN_LENGTH} characters). The provider sees this and can re-upload. ${reason.length}/${REASON_MAX_LENGTH}`
+                  `مطلوب عند الرفض (${REASON_MIN_LENGTH} أحرف على الأقل). يظهر السبب للمزوّد ويمكنه رفع هوية جديدة. ${reason.length}/${REASON_MAX_LENGTH}`
                 }
                 slotProps={{ htmlInput: { maxLength: REASON_MAX_LENGTH } }}
               />
@@ -203,10 +203,10 @@ export function IdReviewDialog({ item, onClose, onDecision }: IdReviewDialogProp
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2.5, gap: 1, flexWrap: 'wrap' }}>
           <Button onClick={onClose} disabled={saving} color="inherit">
-            Close
+            إغلاق
           </Button>
           <Button onClick={handleReject} disabled={saving || !imageReady} variant="outlined" color="error">
-            Reject
+            رفض
           </Button>
           <Button
             onClick={handleApprove}
@@ -214,20 +214,20 @@ export function IdReviewDialog({ item, onClose, onDecision }: IdReviewDialogProp
             variant="contained"
             color="success"
           >
-            Approve
+            اعتماد
           </Button>
         </DialogActions>
       </Dialog>
 
       <ConfirmDialog
         open={decision !== null}
-        title={decision === 'rejected' ? 'Reject this ID?' : 'Approve this ID?'}
+        title={decision === 'rejected' ? 'رفض هذه الهوية؟' : 'اعتماد هذه الهوية؟'}
         message={
           decision === 'rejected'
-            ? `${item.fullName}'s ID will be rejected. The provider will see this reason and can upload a new ID: “${trimmedReason}”`
-            : `${item.fullName} will be marked as verified.`
+            ? `سيتم رفض هوية ${item.fullName}. سيظهر السبب للمزوّد ويمكنه رفع هوية جديدة: «${trimmedReason}»`
+            : `سيتم اعتبار ${item.fullName} موثّقًا.`
         }
-        confirmLabel={decision === 'rejected' ? 'Reject' : 'Approve'}
+        confirmLabel={decision === 'rejected' ? 'رفض' : 'اعتماد'}
         confirmColor={decision === 'rejected' ? 'error' : 'success'}
         loading={saving}
         onConfirm={() => void handleConfirm()}

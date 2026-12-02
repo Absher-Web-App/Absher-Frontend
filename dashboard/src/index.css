@@ -1,12 +1,43 @@
-/* Global resets only. Colors, typography and spacing live in src/theme/theme.ts. */
+/*
+ * Global resets and font registration only.
+ * Brand colors are published as CSS variables on :root by applyBrandCssVariables() (src/theme/brand.ts)
+ * and read by the MUI theme (src/theme/theme.ts).
+ */
+
+/* Cairo: the Absher brand typeface. One variable file covers every weight (200-1000), so the browser
+   never has to synthesize bold. `block` keeps the layout from shifting when the font arrives. */
+@font-face {
+  font-family: 'Cairo';
+  font-style: normal;
+  font-weight: 200 1000;
+  font-display: block;
+  src: url('./assets/fonts/Cairo-VariableFont_wght.ttf') format('truetype');
+}
+
 :root {
   color-scheme: light;
+  font-family: var(--absher-font-family, Cairo, sans-serif);
 }
 
 html {
   -webkit-text-size-adjust: 100%;
+  font-synthesis: none;
+}
+
+body {
+  margin: 0;
+  font-family: inherit;
+  overflow-x: hidden;
 }
 
 #root {
   min-height: 100vh;
+}
+
+/* Form controls do not inherit the font by default. */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
 }

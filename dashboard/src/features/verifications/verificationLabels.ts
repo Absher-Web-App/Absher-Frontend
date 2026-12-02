@@ -1,10 +1,10 @@
 import type { VerificationStatus } from '../../api/types'
 
 export const VERIFICATION_LABELS: Record<VerificationStatus, string> = {
-  unverified: 'Unverified',
-  pending: 'Pending',
-  verified: 'Verified',
-  rejected: 'Rejected',
+  unverified: 'غير موثّق',
+  pending: 'قيد المراجعة',
+  verified: 'موثّق',
+  rejected: 'مرفوض',
 }
 
 export const VERIFICATION_COLORS: Record<VerificationStatus, 'default' | 'warning' | 'success' | 'error'> = {

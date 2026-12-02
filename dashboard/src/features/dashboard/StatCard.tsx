@@ -38,7 +38,7 @@ export function StatCard({ label, value, caption, to, highlight = false }: StatC
       ) : null}
       {to ? (
         <Box component="span" sx={{ display: 'inline-block', mt: 1.5, color: 'primary.main', fontWeight: 700 }}>
-          View
+          عرض
         </Box>
       ) : null}
     </CardContent>
@@ -47,7 +47,7 @@ export function StatCard({ label, value, caption, to, highlight = false }: StatC
   return (
     <Card sx={highlight ? { outline: '2px solid', outlineColor: 'warning.main' } : undefined}>
       {to ? (
-        <CardActionArea component={RouterLink} to={to} aria-label={`${label}: ${formatNumber(value)}. View`}>
+        <CardActionArea component={RouterLink} to={to} aria-label={`${label}: ${formatNumber(value)}. عرض`}>
           {content}
         </CardActionArea>
       ) : (

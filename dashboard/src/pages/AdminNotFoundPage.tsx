@@ -5,11 +5,11 @@ import { PageHeader } from '../components/PageHeader'
 export default function AdminNotFoundPage() {
   return (
     <PageHeader
-      title="Page not found"
-      description="The page you are looking for does not exist."
+      title="الصفحة غير موجودة"
+      description="الصفحة التي تبحث عنها غير موجودة."
       actions={
         <Button component={Link} to="/admin" variant="contained">
-          Back to Overview
+          العودة إلى نظرة عامة
         </Button>
       }
     />

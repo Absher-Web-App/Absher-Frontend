@@ -89,7 +89,7 @@ export default function VerificationsPage() {
     if (!target) return
     await reviewMutation.mutateAsync({ item: target, body })
     setNotice(
-      body.status === 'verified' ? `${target.fullName} was approved.` : `${target.fullName} was rejected.`,
+      body.status === 'verified' ? `تم اعتماد هوية ${target.fullName}.` : `تم رفض هوية ${target.fullName}.`,
     )
     setTarget(null)
   }
@@ -98,13 +98,13 @@ export default function VerificationsPage() {
 
   return (
     <>
-      <PageHeader title="Provider ID Verifications" description="Review provider identity documents." />
+      <PageHeader title="توثيق هويات المزوّدين" description="مراجعة مستندات هوية مزوّدي الخدمة." />
 
       <Card sx={{ mb: 2.5 }}>
         <Tabs
           value={filters.status}
           onChange={(_event, value: StatusFilter) => updateFilters({ status: value })}
-          aria-label="Filter by verification status"
+          aria-label="تصفية حسب حالة التوثيق"
           variant="scrollable"
           allowScrollButtonsMobile
           sx={{ px: 2 }}
@@ -119,7 +119,7 @@ export default function VerificationsPage() {
         <Box
           role="status"
           aria-busy="true"
-          aria-label="Loading verifications"
+          aria-label="جارٍ تحميل طلبات التوثيق"
           sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))' }}
         >
           {Array.from({ length: 6 }, (_, i) => (
@@ -131,25 +131,25 @@ export default function VerificationsPage() {
           severity="error"
           action={
             <Button color="inherit" size="small" onClick={() => void verificationsQuery.refetch()}>
-              Retry
+              إعادة المحاولة
             </Button>
           }
         >
-          {getErrorMessage(verificationsQuery.error, 'Could not load verifications.')}
+          {getErrorMessage(verificationsQuery.error, 'تعذّر تحميل طلبات التوثيق.')}
         </Alert>
       ) : items.length === 0 ? (
         <Card sx={{ p: 5, textAlign: 'center' }}>
           <Typography variant="h3" component="h2" gutterBottom>
-            {filters.status === 'pending' ? 'No pending verifications' : 'No providers in this list'}
+            {filters.status === 'pending' ? 'لا توجد طلبات توثيق معلّقة' : 'لا يوجد مزوّدون في هذه القائمة'}
           </Typography>
           <Typography color="text.secondary" sx={{ mb: filters.status === 'all' ? 0 : 2 }}>
             {filters.status === 'pending'
-              ? 'Providers who upload an ID will appear here for review.'
-              : `There are no providers with the “${activeTab?.label ?? ''}” status.`}
+              ? 'سيظهر هنا المزوّدون الذين يرفعون هوية للمراجعة.'
+              : `لا يوجد مزوّدون بحالة «${activeTab?.label ?? ''}».`}
           </Typography>
           {filters.status !== 'all' ? (
             <Button variant="outlined" onClick={() => updateFilters({ status: 'all' })}>
-              Show all
+              عرض الكل
             </Button>
           ) : null}
         </Card>

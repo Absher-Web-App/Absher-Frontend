@@ -1,24 +1,61 @@
-import { Alert, Box, Button, Card, CardContent, TextField, Typography } from '@mui/material'
+import {
+  Alert,
+  Box,
+  Button,
+  CircularProgress,
+
+  IconButton,
+  InputAdornment,
+
+  TextField,
+  Typography,
+} from '@mui/material'
+import { Eye, EyeOff, Lock, Mail } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { isApiError } from '../api/errors'
-import { BrandMark } from '../components/BrandMark'
+import loginPromoImage from '../assets/brand/absher-login-promo.png'
 import { useAuth } from '../auth/useAuth'
-import { SIDEBAR_BG } from '../theme/theme'
+import { BrandMark } from '../components/BrandMark'
+import { BRAND_PALETTE, UI_COLORS } from '../theme/brand'
 
 const RATE_LIMIT_COOLDOWN_MS = 10_000
 
-/**
- * Optional photo for the left panel. Put an image in src/assets, import it here and
- * assign it (e.g. import loginImage from '../assets/login.jpg'). While null, the
- * panel shows the brand gradient.
- */
-const PANEL_IMAGE_URL: string | null = null
+/** Share of the screen taken by the promo image (md and up). Raise it for a bigger image, lower it for a smaller one. */
+const PROMO_PANEL_WIDTH = '40%'
 
 interface LocationState {
   from?: string
 }
+
+/** Input look: soft field with a hairline border and small label above it. Hover and focus states come from the theme. */
+const fieldSx = {
+  '& .MuiOutlinedInput-root': {
+    borderRadius: '10px',
+    bgcolor: UI_COLORS.card,
+    '& input': { py: 1.25, fontSize: '0.875rem' },
+    // Browser autofill paints its own light-blue box inside the field; make it match the white field instead.
+    '& input:-webkit-autofill': {
+      WebkitBoxShadow: `0 0 0 100px ${UI_COLORS.card} inset`,
+      WebkitTextFillColor: UI_COLORS.text,
+      caretColor: UI_COLORS.text,
+      borderRadius: 'inherit',
+    },
+     '& .MuiOutlinedInput-notchedOutline': { borderColor: UI_COLORS.divider },
+  
+    '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: BRAND_PALETTE.primary.blueLight },
+
+    '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+      borderColor: BRAND_PALETTE.primary.blueLight,
+      borderWidth: 2,
+    },
+    '&.Mui-error .MuiOutlinedInput-notchedOutline': { borderColor: UI_COLORS.error },
+  },
+  '& .MuiInputAdornment-root': { color: UI_COLORS.textLabel },
+} as const
+
+const labelSx = { display: 'block', mb: 0.75, fontSize: '0.8125rem', fontWeight: 600, color: UI_COLORS.textMuted } as const
 
 export default function AdminLoginPage() {
   const { status, user, signIn } = useAuth()
@@ -28,6 +65,8 @@ export default function AdminLoginPage() {
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+
   const [submitting, setSubmitting] = useState(false)
   const [coolingDown, setCoolingDown] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
@@ -55,7 +94,7 @@ export default function AdminLoginPage() {
       if (isApiError(error)) {
         if (error.status === 429) {
           setCoolingDown(true)
-          setFormError('Too many attempts, please wait a moment.')
+          setFormError('محاولات كثيرة جدًا، يرجى الانتظار قليلًا ثم المحاولة مجددًا.')
         } else if (error.status === 400 && error.details.length > 0) {
           const next: Record<string, string> = {}
           for (const detail of error.details) {
@@ -67,7 +106,7 @@ export default function AdminLoginPage() {
           setFormError(error.message)
         }
       } else {
-        setFormError('Something went wrong. Please try again.')
+        setFormError('حدث خطأ غير متوقع، يرجى المحاولة مرة أخرى.')
       }
     } finally {
       setSubmitting(false)
@@ -75,83 +114,29 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <Box
-      component="main"
-      sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', p: { xs: 2, md: 4 }, bgcolor: 'background.default' }}
-    >
-      <Card
+    <Box component="main" sx={{ minHeight: '100vh', display: 'flex', bgcolor: UI_COLORS.card }}>
+      {/* Form column (right in RTL) */}
+      <Box
         sx={{
-          width: '100%',
-          maxWidth: 960,
-          display: 'grid',
-          gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' },
-          overflow: 'hidden',
-          borderRadius: 6,
+          flex: 1,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          px: { xs: 3, sm: 6 },
+          py: 5,
         }}
       >
-        {/* Image / brand section (hidden on small screens) */}
-        <Box
-          sx={{
-            display: { xs: 'none', md: 'flex' },
-            position: 'relative',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            minHeight: 520,
-            p: 5,
-            color: '#FFFFFF',
-            overflow: 'hidden',
-            background: PANEL_IMAGE_URL
-              ? `linear-gradient(rgba(71, 72, 154, 0.55), rgba(71, 72, 154, 0.85)), url(${PANEL_IMAGE_URL}) center / cover`
-              : `linear-gradient(160deg, #6A6DBB 0%, ${SIDEBAR_BG} 60%, #3A3B84 100%)`,
-          }}
-        >
-          <Box
-            aria-hidden="true"
-            sx={{
-              position: 'absolute',
-              width: 320,
-              height: 320,
-              borderRadius: '50%',
-              right: -110,
-              top: -90,
-              bgcolor: 'rgba(255, 255, 255, 0.1)',
-            }}
-          />
-          <Box
-            aria-hidden="true"
-            sx={{
-              position: 'absolute',
-              width: 220,
-              height: 220,
-              borderRadius: '50%',
-              left: -70,
-              bottom: -60,
-              bgcolor: 'rgba(255, 255, 255, 0.08)',
-            }}
-          />
-          <Box sx={{ position: 'relative' }}>
-            <BrandMark inverted />
+        <Box sx={{ width: '100%', maxWidth: 420 }}>
+          <Box sx={{ mb: 3 }}>
+            {/* The logo file is 141 x 67 px, so it is shown at that native size to stay sharp. */}
+            <BrandMark height={67} />
           </Box>
-          <Box sx={{ position: 'relative' }}>
-            <Typography variant="h2" component="p" sx={{ color: 'inherit', mb: 1 }}>
-              Absher Admin
-            </Typography>
-            <Typography sx={{ color: 'rgba(255, 255, 255, 0.82)', maxWidth: 320 }}>
-           
-            </Typography>
-          </Box>
-        </Box>
 
-        {/* Form section */}
-        <CardContent sx={{ p: { xs: 3, sm: 5 }, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-          <Box sx={{ mb: 3, display: { xs: 'block', md: 'none' } }}>
-            <BrandMark />
-          </Box>
-          <Typography variant="h2" component="h1" gutterBottom>
-            Admin sign in
+          <Typography variant="h1" component="h1" sx={{ fontSize: { xs: '1.5rem', sm: '1.75rem' }, mb: 1 }}>
+            أهلاً بعودتك !
           </Typography>
-          <Typography color="text.secondary" sx={{ mb: 3 }}>
-            Sign in with your administrator account.
+          <Typography color="text.secondary" sx={{ mb: 3.5 }}>
+            سجّل الدخول بحساب المسؤول للوصول إلى لوحة التحكم.
           </Typography>
 
           {formError ? (
@@ -160,42 +145,139 @@ export default function AdminLoginPage() {
             </Alert>
           ) : null}
 
-          <Box component="form" onSubmit={handleSubmit} noValidate sx={{ display: 'grid', gap: 2 }}>
-            <TextField
-              label="Email"
-              type="email"
-              name="email"
-              autoComplete="username"
-              autoFocus
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              error={Boolean(fieldErrors.email)}
-              helperText={fieldErrors.email}
-              slotProps={{ htmlInput: { dir: 'ltr' } }}
-            />
-            <TextField
-              label="Password"
-              type="password"
-              name="password"
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              error={Boolean(fieldErrors.password)}
-              helperText={fieldErrors.password}
-            />
+          <Box component="form" onSubmit={handleSubmit} noValidate sx={{ display: 'grid', gap: 2.25 }}>
+            <Box>
+              <Typography component="label" htmlFor="login-email" sx={labelSx}>
+                البريد الإلكتروني
+              </Typography>
+              <TextField
+                id="login-email"
+                placeholder="البريد الإلكتروني"
+                type="email"
+                name="email"
+                autoComplete="username"
+                autoFocus
+                required
+                fullWidth
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                error={Boolean(fieldErrors.email)}
+                helperText={fieldErrors.email}
+                sx={fieldSx}
+                slotProps={{
+                  // Addresses are typed left-to-right, but the text hugs the icon on the right.
+                  htmlInput: { dir: 'ltr', style: { textAlign: 'right' }, 'aria-label': 'البريد الإلكتروني' },
+                  input: {
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <Mail size={18} aria-hidden="true" />
+                      </InputAdornment>
+                    ),
+                  },
+                }}
+              />
+            </Box>
+
+            <Box>
+              <Typography component="label" htmlFor="login-password" sx={labelSx}>
+                كلمة السر
+              </Typography>
+              <TextField
+                id="login-password"
+                placeholder="كلمة السر"
+                type={showPassword ? 'text' : 'password'}
+                name="password"
+                autoComplete="current-password"
+                required
+                fullWidth
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                error={Boolean(fieldErrors.password)}
+                helperText={fieldErrors.password}
+                sx={fieldSx}
+                slotProps={{
+                  htmlInput: { 'aria-label': 'كلمة السر' },
+                  input: {
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <Lock size={18} aria-hidden="true" />
+                      </InputAdornment>
+                    ),
+                    endAdornment: (
+                      <InputAdornment position="end">
+                        <IconButton
+                          edge="end"
+                          size="small"
+                          onClick={() => setShowPassword((visible) => !visible)}
+                          aria-label={showPassword ? 'إخفاء كلمة السر' : 'إظهار كلمة السر'}
+                          aria-pressed={showPassword}
+                        >
+                          {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+                        </IconButton>
+                      </InputAdornment>
+                    ),
+                  },
+                }}
+              />
+            </Box>
+
+            
+
             <Button
               type="submit"
               variant="contained"
               size="large"
+              fullWidth
               disabled={submitting || coolingDown || !email.trim() || !password}
+              startIcon={submitting ? <CircularProgress size={18} color="inherit" aria-hidden="true" /> : undefined}
+              sx={{
+  minHeight: 48,
+  fontSize: '0.9375rem',
+  mt: 4,
+  transition: 'background-color 0.2s ease',
+  '&&.MuiButton-contained.MuiButton-colorPrimary': {
+    bgcolor: BRAND_PALETTE.primary.ink,
+    '&:hover, &:active, &.Mui-focusVisible': { bgcolor: BRAND_PALETTE.primary.blue },
+    '&.Mui-disabled': { bgcolor: BRAND_PALETTE.primary.ink, color: UI_COLORS.card },
+  },
+}}
             >
-              {submitting ? 'Signing in…' : 'Sign in'}
+              {submitting ? 'جارٍ تسجيل الدخول…' : 'تسجيل الدخول'}
             </Button>
           </Box>
-        </CardContent>
-      </Card>
+        </Box>
+      </Box>
+
+      {/* Promotional image panel (left in RTL). Its width is a share of the screen (PROMO_PANEL_WIDTH), and the image
+          fills the whole panel; the bottom of the artwork is cropped when the panel is wider than the image. */}
+      <Box
+        sx={{
+          display: { xs: 'none', md: 'block' },
+          position: 'relative',
+          flex: `0 0 ${PROMO_PANEL_WIDTH}`,
+          overflow: 'hidden',
+          bgcolor: UI_COLORS.card,
+          borderInlineStart: `4px solid ${BRAND_PALETTE.primary.blueLight}`,
+        }}
+      >
+        <Box
+          component="img"
+          src={loginPromoImage}
+          alt="أبشر: مشاويرك علينا، ووقتك إليك"
+          width={730}
+          height={1024}
+          sx={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+            objectPosition: 'center top',
+          }}
+        />
+      </Box>
+
+      
     </Box>
   )
 }

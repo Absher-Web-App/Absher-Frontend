@@ -14,6 +14,7 @@ import {
   TableRow,
   Typography,
 } from '@mui/material'
+import { UI_COLORS } from '../theme/brand'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pencil, Plus } from 'lucide-react'
 import { useState } from 'react'
@@ -43,7 +44,7 @@ export default function CategoriesPage() {
     onSuccess: async (_saved, submit) => {
       await queryClient.invalidateQueries({ queryKey: CATEGORIES_QUERY_KEY })
       setForm({ open: false })
-      setNotice(submit.mode === 'create' ? 'Category created.' : 'Category updated.')
+      setNotice(submit.mode === 'create' ? 'تم إنشاء الفئة.' : 'تم تحديث الفئة.')
     },
   })
 
@@ -52,7 +53,7 @@ export default function CategoriesPage() {
     onSuccess: async (saved) => {
       await queryClient.invalidateQueries({ queryKey: CATEGORIES_QUERY_KEY })
       setToggleTarget(null)
-      setNotice(saved.isActive ? 'Category activated.' : 'Category deactivated.')
+      setNotice(saved.isActive ? 'تم تفعيل الفئة.' : 'تم تعطيل الفئة.')
     },
     onError: (error) => {
       setToggleError(getErrorMessage(error))
@@ -81,15 +82,15 @@ export default function CategoriesPage() {
   return (
     <>
       <PageHeader
-        title="Service Categories"
-        description="Service categories available on the platform."
+        title="فئات الخدمات"
+        description="فئات الخدمات المتاحة على المنصة."
         actions={
           <Button
             variant="contained"
             startIcon={<Plus size={18} />}
             onClick={() => setForm({ open: true, category: null })}
           >
-            Add category
+            إضافة فئة
           </Button>
         }
       />
@@ -100,16 +101,11 @@ export default function CategoriesPage() {
         </Alert>
       ) : null}
 
-      {categoriesQuery.isSuccess && categories.length > 0 && !hasInactive ? (
-        <Alert severity="info" sx={{ mb: 2 }}>
-          Only active categories are shown. The API contract describes GET /categories as listing active categories
-          only, so a deactivated category disappears from this list until the backend exposes inactive ones.
-        </Alert>
-      ) : null}
+     
 
       <Card>
         {categoriesQuery.isPending ? (
-          <Box sx={{ p: 2 }} aria-busy="true" aria-label="Loading categories">
+          <Box sx={{ p: 2 }} aria-busy="true" aria-label="جارٍ تحميل الفئات">
             {Array.from({ length: 5 }, (_, i) => (
               <Skeleton key={i} variant="rounded" height={44} sx={{ mb: 1.5 }} />
             ))}
@@ -120,83 +116,211 @@ export default function CategoriesPage() {
               severity="error"
               action={
                 <Button color="inherit" size="small" onClick={() => void categoriesQuery.refetch()}>
-                  Retry
+                  إعادة المحاولة
                 </Button>
               }
             >
-              {getErrorMessage(categoriesQuery.error, 'Could not load categories.')}
+              {getErrorMessage(categoriesQuery.error, 'تعذّر تحميل الفئات.')}
             </Alert>
           </Box>
         ) : categories.length === 0 ? (
           <Box sx={{ p: 5, textAlign: 'center' }}>
             <Typography variant="h3" component="h2" gutterBottom>
-              No categories yet
+              لا توجد فئات بعد
             </Typography>
             <Typography color="text.secondary" sx={{ mb: 2 }}>
-              Add the first service category to get started.
+              أضف أول فئة خدمة للبدء.
             </Typography>
             <Button variant="contained" onClick={() => setForm({ open: true, category: null })}>
-              Add category
+              إضافة فئة
             </Button>
           </Box>
         ) : (
-          <TableContainer>
-            <Table aria-label="Service categories">
-              <TableHead>
-                <TableRow>
-                  <TableCell>Name (Arabic)</TableCell>
-                  <TableCell>Name (English)</TableCell>
-                  <TableCell>Slug</TableCell>
-                  <TableCell>Icon</TableCell>
-                  <TableCell>Status</TableCell>
-                  <TableCell align="right">Actions</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {categories.map((category) => (
-                  <TableRow key={category.id} hover>
-                    <TableCell dir="rtl" sx={{ textAlign: 'left', fontWeight: 700 }}>
-                      {category.nameAr}
-                    </TableCell>
-                    <TableCell>{category.nameEn}</TableCell>
-                    <TableCell>
-                      <Box component="code">{category.slug}</Box>
-                    </TableCell>
-                    <TableCell>{category.iconName}</TableCell>
-                    <TableCell>
-                      <Chip
-                        size="small"
-                        label={category.isActive ? 'Active' : 'Inactive'}
-                        color={category.isActive ? 'success' : 'default'}
-                        variant={category.isActive ? 'filled' : 'outlined'}
-                      />
-                    </TableCell>
-                    <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                      <Button
-                        size="small"
-                        color="inherit"
-                        startIcon={<Pencil size={15} />}
-                        onClick={() => setForm({ open: true, category })}
-                        aria-label={`Edit ${category.nameEn}`}
-                        sx={{ mr: 1 }}
-                      >
-                        Edit
-                      </Button>
-                      <Button
-                        size="small"
-                        variant="outlined"
-                        color={category.isActive ? 'error' : 'success'}
-                        onClick={() => openToggle(category)}
-                        aria-label={`${category.isActive ? 'Deactivate' : 'Activate'} ${category.nameEn}`}
-                      >
-                        {category.isActive ? 'Deactivate' : 'Activate'}
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
+<TableContainer
+  sx={{
+    width: '100%',
+    minWidth: 0,
+    overflowX: 'hidden',
+  }}
+>
+  <Table
+    aria-label="فئات الخدمات"
+    sx={{
+      width: '100%',
+      tableLayout: 'fixed',
+
+      '& th, & td': {
+        px: { xs: 1, sm: 1.5, md: 2 },
+        py: 2,
+        fontSize: { xs: '0.7rem', sm: '0.8125rem', md: '0.875rem' },
+        whiteSpace: 'normal',
+        overflowWrap: 'anywhere',
+        verticalAlign: 'middle',
+      },
+
+      '& th': {
+        fontWeight: 700,
+        lineHeight: 1.5,
+        color: 'text.secondary',
+      },
+    }}
+  >
+    <TableHead>
+      <TableRow>
+        <TableCell sx={{ width: { xs: '30%', md: '19%' } }}>
+          الاسم بالعربية
+        </TableCell>
+
+        <TableCell
+          sx={{
+            display: { xs: 'none', md: 'table-cell' },
+            width: '19%',
+          }}
+        >
+          الاسم بالإنجليزية
+        </TableCell>
+
+        <TableCell
+          sx={{
+            display: { xs: 'none', sm: 'table-cell' },
+            width: '17%',
+          }}
+        >
+          المعرّف النصي
+        </TableCell>
+
+        <TableCell
+          sx={{
+            width: { xs: '17%', sm: '15%', md: '13%' },
+          }}
+        >
+          الأيقونة
+        </TableCell>
+
+        <TableCell
+          sx={{
+            width: { xs: '23%', md: '14%' },
+          }}
+        >
+          الحالة
+        </TableCell>
+
+        <TableCell
+          align="center"
+          sx={{
+            width: { xs: '30%', md: '18%' },
+          }}
+        >
+          الإجراءات
+        </TableCell>
+      </TableRow>
+    </TableHead>
+
+    <TableBody>
+      {categories.map((category) => (
+        <TableRow key={category.id} hover>
+          <TableCell dir="rtl" sx={{ fontWeight: 700 }}>
+            {category.nameAr}
+          </TableCell>
+
+          <TableCell
+            dir="ltr"
+            sx={{
+              display: { xs: 'none', md: 'table-cell' },
+              textAlign: 'right',
+            }}
+          >
+            {category.nameEn}
+          </TableCell>
+
+          <TableCell
+            sx={{
+              display: { xs: 'none', sm: 'table-cell' },
+            }}
+          >
+            <Box
+              component="code"
+              dir="ltr"
+              sx={{ fontSize: '0.8rem' }}
+            >
+              {category.slug}
+            </Box>
+          </TableCell>
+
+          <TableCell>
+            {category.iconName}
+          </TableCell>
+
+          <TableCell>
+            <Chip
+              size="small"
+              label={category.isActive ? 'مفعّلة' : 'معطّلة'}
+              color={category.isActive ? 'success' : 'default'}
+              variant={category.isActive ? 'filled' : 'outlined'}
+              sx={{
+                maxWidth: '100%',
+                '& .MuiChip-label': {
+                  px: 1,
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                },
+              }}
+            />
+          </TableCell>
+
+          <TableCell align="center">
+            <Box
+              sx={{
+                display: 'flex',
+                flexDirection: { xs: 'column', sm: 'row' },
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 0.75,
+              }}
+            >
+              <Button
+                size="small"
+                color="inherit"
+                startIcon={<Pencil size={14} />}
+                onClick={() => setForm({ open: true, category })}
+                aria-label={`تعديل ${category.nameAr}`}
+                 sx={{
+                 minWidth: 0,
+                   px: { xs: 0.75, sm: 1.25 },
+                    fontSize: { xs: '0.65rem', sm: '0.75rem' },
+                      whiteSpace: 'nowrap',
+                       bgcolor: UI_COLORS.softAccent,
+                        color: UI_COLORS.primary,
+                            '&:hover': {
+                      bgcolor: UI_COLORS.badge,
+                    },
+                    }}
+              >
+                تعديل
+              </Button>
+
+              <Button
+                size="small"
+                variant="outlined"
+                color={category.isActive ? 'error' : 'success'}
+                onClick={() => openToggle(category)}
+                aria-label={`${category.isActive ? 'تعطيل' : 'تفعيل'} ${category.nameAr}`}
+                sx={{
+                  minWidth: 0,
+                  px: { xs: 0.75, sm: 1 },
+                  fontSize: { xs: '0.65rem', sm: '0.75rem' },
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {category.isActive ? 'تعطيل' : 'تفعيل'}
+              </Button>
+            </Box>
+          </TableCell>
+        </TableRow>
+      ))}
+    </TableBody>
+  </Table>
+</TableContainer>
         )}
       </Card>
 
@@ -214,15 +338,15 @@ export default function CategoriesPage() {
 
       <ConfirmDialog
         open={toggleTarget !== null}
-        title={activating ? 'Activate category?' : 'Deactivate category?'}
+        title={activating ? 'تفعيل الفئة؟' : 'تعطيل الفئة؟'}
         message={
           toggleTarget
             ? activating
-              ? `“${toggleTarget.nameEn}” will become active again and available for new service requests.`
-              : `“${toggleTarget.nameEn}” will be deactivated and will no longer be available for new service requests.`
+              ? `ستصبح الفئة «${toggleTarget.nameAr}» مفعّلة مجددًا ومتاحة لطلبات الخدمة الجديدة.`
+              : `سيتم تعطيل الفئة «${toggleTarget.nameAr}» ولن تكون متاحة لطلبات الخدمة الجديدة.`
             : ''
         }
-        confirmLabel={activating ? 'Activate' : 'Deactivate'}
+        confirmLabel={activating ? 'تفعيل' : 'تعطيل'}
         confirmColor={activating ? 'success' : 'error'}
         loading={toggleMutation.isPending}
         onConfirm={confirmToggle}

@@ -22,7 +22,7 @@ function SectionTitle({ children }: { children: string }) {
 
 function OverviewSkeleton() {
   return (
-    <Box role="status" aria-busy="true" aria-label="Loading overview">
+    <Box role="status" aria-busy="true" aria-label="جارٍ تحميل نظرة عامة">
       <Skeleton variant="text" width={160} sx={{ fontSize: '1.25rem', mb: 1 }} />
       <Box sx={{ display: 'grid', gap: 2.5, gridTemplateColumns: GRID_COLUMNS }}>
         {Array.from({ length: 8 }, (_, i) => (
@@ -48,15 +48,15 @@ export default function DashboardPage() {
   return (
     <>
       <PageHeader
-        title="Overview"
-        description="Live platform statistics."
+        title="نظرة عامة"
+        description="إحصائيات المنصة المباشرة."
         actions={
           <Button
             variant="outlined"
             onClick={() => void overviewQuery.refetch()}
             disabled={overviewQuery.isFetching}
           >
-            {overviewQuery.isFetching && !overviewQuery.isPending ? 'Refreshing…' : 'Refresh'}
+            {overviewQuery.isFetching && !overviewQuery.isPending ? 'جارٍ التحديث…' : 'تحديث'}
           </Button>
         }
       />
@@ -68,80 +68,80 @@ export default function DashboardPage() {
           severity="error"
           action={
             <Button color="inherit" size="small" onClick={() => void overviewQuery.refetch()}>
-              Retry
+              إعادة المحاولة
             </Button>
           }
         >
-          {getErrorMessage(overviewQuery.error, 'Could not load the overview.')}
+          {getErrorMessage(overviewQuery.error, 'تعذّر تحميل النظرة العامة.')}
         </Alert>
       ) : overview ? (
         <>
           {/* Refreshing in the background keeps the old numbers visible. */}
           {overviewQuery.isRefetchError ? (
             <Alert severity="warning" sx={{ mb: 2 }}>
-              Could not refresh. Showing the last loaded numbers.
+              تعذّر التحديث. يتم عرض آخر الأرقام التي جرى تحميلها.
             </Alert>
           ) : null}
 
-          <SectionTitle>Needs attention</SectionTitle>
+          <SectionTitle>يحتاج إلى اهتمام</SectionTitle>
           <Box sx={{ display: 'grid', gap: 2.5, gridTemplateColumns: GRID_COLUMNS }}>
             <StatCard
-              label="Pending ID verifications"
+              label="هويات بانتظار التوثيق"
               value={overview.pendingVerificationsCount}
-              caption="Providers awaiting manual ID verification"
+              caption="مزوّدو خدمة بانتظار التحقق اليدوي من الهوية"
               to="/admin/verifications"
               highlight={overview.pendingVerificationsCount > 0}
             />
             <StatCard
-              label="Unread moderation items"
+              label="عناصر إشراف غير مقروءة"
               value={overview.unreadModerationCount}
-              caption="Unread private notes and cancellations"
+              caption="ملاحظات خاصة وإلغاءات لم تُقرأ بعد"
               to="/admin/moderation?adminStatus=unread"
               highlight={overview.unreadModerationCount > 0}
             />
             <StatCard
-              label="Suspended providers"
+              label="مزوّدون موقوفون"
               value={overview.suspendedProvidersCount}
-              caption="Providers currently suspended"
+              caption="مزوّدو الخدمة الموقوفون حاليًا"
               to="/admin/users?role=provider&isSuspended=true"
             />
           </Box>
 
-          <SectionTitle>Platform</SectionTitle>
+          <SectionTitle>المنصة</SectionTitle>
           <Box sx={{ display: 'grid', gap: 2.5, gridTemplateColumns: GRID_COLUMNS }}>
             <StatCard
-              label="Total users"
+              label="إجمالي المستخدمين"
               value={overview.totalUsers}
-              caption={`${formatNumber(overview.clientsCount)} clients · ${formatNumber(overview.providersCount)} providers`}
+              caption={`${formatNumber(overview.clientsCount)} عميل · ${formatNumber(overview.providersCount)} مزوّد خدمة`}
             />
-            <StatCard label="Open posts" value={overview.openPostsCount} />
+            <StatCard label="الطلبات المفتوحة" value={overview.openPostsCount} />
             <StatCard
-              label="Active posts"
+              label="الطلبات الجارية"
               value={overview.activePostsCount}
-              caption="Assigned, on the way or in progress"
+              caption="مُسنَدة أو في الطريق أو قيد التنفيذ"
             />
-            <StatCard label="Completed posts" value={overview.completedPostsCount} />
-            <StatCard label="Cancelled posts" value={overview.cancelledPostsCount} />
+            <StatCard label="الطلبات المكتملة" value={overview.completedPostsCount} />
+            <StatCard label="الطلبات الملغاة" value={overview.cancelledPostsCount} />
           </Box>
 
-          <SectionTitle>Breakdown</SectionTitle>
+          <SectionTitle>التوزيع</SectionTitle>
           {isEmpty ? (
             <Card sx={{ p: 4, textAlign: 'center' }}>
               <Typography variant="h3" component="h3" gutterBottom>
-                No platform activity yet
+                لا يوجد نشاط على المنصة بعد
               </Typography>
               <Typography color="text.secondary">
-                Charts will appear once users register and posts are created.
+                ستظهر الرسوم البيانية بعد تسجيل المستخدمين وإنشاء الطلبات.
               </Typography>
             </Card>
           ) : (
-            <Suspense fallback={<Skeleton variant="rounded" height={340} aria-label="Loading charts" />}>
+            <Suspense fallback={<Skeleton variant="rounded" height={340} aria-label="جارٍ تحميل الرسوم البيانية" />}>
               <OverviewCharts overview={overview} />
             </Suspense>
           )}
 
           <Typography variant="body2" color="text.secondary" sx={{ mt: 3 }}>
-            Last updated {formatDateTime(new Date(overviewQuery.dataUpdatedAt).toISOString())}
+            آخر تحديث: {formatDateTime(new Date(overviewQuery.dataUpdatedAt).toISOString())}
           </Typography>
         </>
       ) : null}

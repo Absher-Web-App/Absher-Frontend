@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 import { getErrorMessage, isApiError } from '../../api/errors'
 import { POST_DETAIL_QUERY_KEY, getPostById } from '../../api/requestsApi'
 import type { AdminPostItemResponse } from '../../api/types'
-import { formatDateTime } from '../../utils/format'
+import { formatDateTime, formatNumber } from '../../utils/format'
 import { TIMING_LABELS } from './requestLabels'
 import { StatusChips } from './StatusChips'
 
@@ -68,9 +68,9 @@ export function RequestDetailsDrawer({ request, onClose }: RequestDetailsDrawerP
       <Box sx={{ p: { xs: 2, sm: 3 } }}>
         <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1 }}>
           <Typography id="request-details-title" variant="h2" component="h2">
-            Request details
+            تفاصيل الطلب
           </Typography>
-          <IconButton onClick={onClose} aria-label="Close details" edge="end">
+          <IconButton onClick={onClose} aria-label="إغلاق التفاصيل" edge="end">
             <X size={20} />
           </IconButton>
         </Box>
@@ -82,7 +82,7 @@ export function RequestDetailsDrawer({ request, onClose }: RequestDetailsDrawerP
         ) : null}
 
         {detailQuery.isPending && request ? (
-          <Box sx={{ mt: 3 }} role="status" aria-busy="true" aria-label="Loading request details">
+          <Box sx={{ mt: 3 }} role="status" aria-busy="true" aria-label="جارٍ تحميل تفاصيل الطلب">
             {Array.from({ length: 8 }, (_, i) => (
               <Skeleton key={i} variant="rounded" height={32} sx={{ mb: 1.25 }} />
             ))}
@@ -94,65 +94,65 @@ export function RequestDetailsDrawer({ request, onClose }: RequestDetailsDrawerP
             action={
               isApiError(detailQuery.error) && detailQuery.error.status === 404 ? undefined : (
                 <Button color="inherit" size="small" onClick={() => void detailQuery.refetch()}>
-                  Retry
+                  إعادة المحاولة
                 </Button>
               )
             }
           >
             {isApiError(detailQuery.error) && detailQuery.error.status === 404
-              ? 'This request was not found.'
-              : getErrorMessage(detailQuery.error, 'Could not load request details.')}
+              ? 'لم يتم العثور على هذا الطلب.'
+              : getErrorMessage(detailQuery.error, 'تعذّر تحميل تفاصيل الطلب.')}
           </Alert>
         ) : post && request ? (
           <>
-            <Section title="Request">
-              <Field label="ID">{post.id}</Field>
-              <Field label="Category">
-                {post.category.nameEn} / <span dir="rtl">{post.category.nameAr}</span>
+            <Section title="الطلب">
+              <Field label="المعرّف">{post.id}</Field>
+              <Field label="الفئة">
+                {post.category.nameAr} / <span dir="ltr">{post.category.nameEn}</span>
               </Field>
-              <Field label="Category slug">{post.category.slug}</Field>
-              <Field label="Category icon">{post.category.iconName}</Field>
-              <Field label="Category active">{post.category.isActive ? 'Yes' : 'No'}</Field>
-              <Field label="Description">{post.description}</Field>
-              <Field label="Max price">{post.maxPrice.toLocaleString('en-US')}</Field>
-              <Field label="Timing">{TIMING_LABELS[post.timingType]}</Field>
-              <Field label="Offers">{post.offersCount}</Field>
-              <Field label="Expired">{post.isExpired ? 'Yes' : 'No'}</Field>
+              <Field label="المعرّف النصي للفئة">{post.category.slug}</Field>
+              <Field label="أيقونة الفئة">{post.category.iconName}</Field>
+              <Field label="الفئة مفعّلة">{post.category.isActive ? 'نعم' : 'لا'}</Field>
+              <Field label="الوصف">{post.description}</Field>
+              <Field label="الحد الأقصى للسعر">{formatNumber(post.maxPrice)}</Field>
+              <Field label="التوقيت">{TIMING_LABELS[post.timingType]}</Field>
+              <Field label="العروض">{post.offersCount}</Field>
+              <Field label="منتهي">{post.isExpired ? 'نعم' : 'لا'}</Field>
             </Section>
 
-            <Section title="People">
-              <Field label="Client">{request.clientName}</Field>
-              <Field label="Client ID">{post.clientId}</Field>
-              <Field label="Assigned provider">{dash(request.assignedProviderName)}</Field>
-              <Field label="Provider ID">{dash(post.assignedProviderId)}</Field>
-              <Field label="Counterparty phone" note="Only returned to the post owner or the assigned provider while the job is active.">
+            <Section title="الأطراف">
+              <Field label="العميل">{request.clientName}</Field>
+              <Field label="معرّف العميل">{post.clientId}</Field>
+              <Field label="المزوّد المُسنَد">{dash(request.assignedProviderName)}</Field>
+              <Field label="معرّف المزوّد">{dash(post.assignedProviderId)}</Field>
+              <Field label="جوال الطرف الآخر" note="للمالك أو المزوّد المُسنَد فقط أثناء تنفيذ العمل.">
                 {dash(post.counterpartyPhone)}
               </Field>
             </Section>
 
-            <Section title="Location">
-              <Field label="City">{post.city}</Field>
-              <Field label="Area">{post.area}</Field>
-              <Field label="Exact address" note="Only returned to the post owner or the assigned provider while the job is active.">
+            <Section title="الموقع">
+              <Field label="المدينة">{post.city}</Field>
+              <Field label="الحي">{post.area}</Field>
+              <Field label="العنوان الدقيق" note="للمالك أو المزوّد المُسنَد فقط أثناء تنفيذ العمل.">
                 {dash(post.exactAddress)}
               </Field>
-              <Field label="Latitude" note="Only returned to the post owner or the assigned provider while the job is active.">
+              <Field label="خط العرض" note="للمالك أو المزوّد المُسنَد فقط أثناء تنفيذ العمل.">
                 {dash(post.latitude)}
               </Field>
-              <Field label="Longitude" note="Only returned to the post owner or the assigned provider while the job is active.">
+              <Field label="خط الطول" note="للمالك أو المزوّد المُسنَد فقط أثناء تنفيذ العمل.">
                 {dash(post.longitude)}
               </Field>
             </Section>
 
-            <Section title="Timeline">
-              <Field label="Created">{formatDateTime(post.createdAt)}</Field>
-              <Field label="Scheduled for">{formatDateTime(post.scheduledAt)}</Field>
-              <Field label="Expires">{formatDateTime(post.expiresAt)}</Field>
-              <Field label="Assigned">{formatDateTime(post.assignedAt)}</Field>
-              <Field label="Departed">{formatDateTime(post.departedAt)}</Field>
-              <Field label="Started">{formatDateTime(post.startedAt)}</Field>
-              <Field label="Completed">{formatDateTime(post.completedAt)}</Field>
-              <Field label="Cancelled">{formatDateTime(post.cancelledAt)}</Field>
+            <Section title="الجدول الزمني">
+              <Field label="تاريخ الإنشاء">{formatDateTime(post.createdAt)}</Field>
+              <Field label="موعد التنفيذ">{formatDateTime(post.scheduledAt)}</Field>
+              <Field label="تاريخ الانتهاء">{formatDateTime(post.expiresAt)}</Field>
+              <Field label="تاريخ الإسناد">{formatDateTime(post.assignedAt)}</Field>
+              <Field label="وقت الانطلاق">{formatDateTime(post.departedAt)}</Field>
+              <Field label="وقت البدء">{formatDateTime(post.startedAt)}</Field>
+              <Field label="وقت الإكمال">{formatDateTime(post.completedAt)}</Field>
+              <Field label="وقت الإلغاء">{formatDateTime(post.cancelledAt)}</Field>
             </Section>
           </>
         ) : null}

@@ -7,12 +7,17 @@ import {
   DialogContent,
   DialogTitle,
   TextField,
+  Typography,
 } from '@mui/material'
+import { alpha } from '@mui/material/styles'
 import { useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import { isApiError } from '../../api/errors'
 import type { CategoryResponse, CreateCategoryRequest, UpdateCategoryRequest } from '../../api/types'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
+import { CategoryIcon } from './CategoryIcon'
+import { DEFAULT_CATEGORY_ICON_ID } from './categoryIcons'
+import { IconPicker } from './IconPicker'
 
 type FieldName = 'nameAr' | 'nameEn' | 'slug' | 'iconName'
 type FormValues = Record<FieldName, string>
@@ -39,13 +44,13 @@ interface CategoryFormDialogProps {
 
 function validate(values: FormValues, isEdit: boolean): FieldErrors {
   const errors: FieldErrors = {}
-  if (!values.nameAr.trim()) errors.nameAr = 'Arabic name is required.'
-  if (!values.nameEn.trim()) errors.nameEn = 'English name is required.'
-  if (!values.iconName.trim()) errors.iconName = 'Icon name is required.'
+  if (!values.nameAr.trim()) errors.nameAr = 'الاسم بالعربية مطلوب.'
+  if (!values.nameEn.trim()) errors.nameEn = 'الاسم بالإنجليزية مطلوب.'
+  if (!values.iconName.trim()) errors.iconName = 'يرجى اختيار أيقونة للفئة.'
   if (!isEdit) {
     const slug = values.slug.trim()
-    if (!slug) errors.slug = 'Slug is required.'
-    else if (!SLUG_PATTERN.test(slug)) errors.slug = 'Use lowercase letters, numbers and hyphens only (e.g. car-wash).'
+    if (!slug) errors.slug = 'المعرّف النصي (slug) مطلوب.'
+    else if (!SLUG_PATTERN.test(slug)) errors.slug = 'استخدم أحرفًا إنجليزية صغيرة وأرقامًا وشرطات فقط (مثال: car-wash).'
   }
   return errors
 }
@@ -65,7 +70,8 @@ export function CategoryFormDialog({ category, onClose, onSubmit }: CategoryForm
     nameAr: category?.nameAr ?? '',
     nameEn: category?.nameEn ?? '',
     slug: category?.slug ?? '',
-    iconName: category?.iconName ?? '',
+    // New categories start with a sensible default so the required icon is never left empty by accident.
+    iconName: category?.iconName ?? DEFAULT_CATEGORY_ICON_ID,
   })
   const [errors, setErrors] = useState<FieldErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
@@ -78,13 +84,19 @@ export function CategoryFormDialog({ category, onClose, onSubmit }: CategoryForm
     setFormError(null)
   }
 
+  const handleIconChange = (iconId: string) => {
+    setValues((prev) => ({ ...prev, iconName: iconId }))
+    setErrors((prev) => ({ ...prev, iconName: undefined }))
+    setFormError(null)
+  }
+
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
     const found = validate(values, isEdit)
     setErrors(found)
     if (Object.keys(found).length > 0) return
     if (category && Object.keys(buildUpdateBody(values, category)).length === 0) {
-      setFormError('No changes to save.')
+      setFormError('لا توجد تغييرات للحفظ.')
       return
     }
     setFormError(null)
@@ -119,14 +131,15 @@ export function CategoryFormDialog({ category, onClose, onSubmit }: CategoryForm
         setErrors(mapped)
         if (Object.keys(mapped).length === 0) setFormError(error.message)
       } else {
-        setFormError('Something went wrong. Please try again.')
+        setFormError('حدث خطأ غير متوقع، يرجى المحاولة مرة أخرى.')
       }
     } finally {
       setSubmitting(false)
     }
   }
 
-  const title = isEdit ? 'Edit category' : 'Add category'
+  const title = isEdit ? 'تعديل الفئة' : 'إضافة فئة'
+  const subtitle = isEdit ? 'عدّل بيانات الفئة أو أيقونتها.' : 'أدخل بيانات الفئة واختر أيقونة تمثّلها.'
 
   return (
     <>
@@ -138,65 +151,112 @@ export function CategoryFormDialog({ category, onClose, onSubmit }: CategoryForm
         aria-labelledby="category-form-title"
         slotProps={{ paper: { sx: { borderRadius: 3, m: 2, width: 'calc(100% - 32px)' } } }}
       >
-        <Box component="form" onSubmit={handleSubmit} noValidate>
-          <DialogTitle id="category-form-title" sx={{ fontWeight: 800 }}>
-            {title}
+        <Box
+          component="form"
+          onSubmit={handleSubmit}
+          noValidate
+          sx={{ display: 'flex', flexDirection: 'column', flex: '1 1 auto', minHeight: 0 }}
+        >
+          <DialogTitle
+            id="category-form-title"
+            component="div"
+            sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 3, pt: 3, pb: 2 }}
+          >
+            <Box
+              sx={(theme) => ({
+                width: 44,
+                height: 44,
+                flexShrink: 0,
+                display: 'grid',
+                placeItems: 'center',
+                borderRadius: 2,
+                bgcolor: alpha(theme.palette.primary.main, 0.1),
+                color: theme.palette.primary.main,
+              })}
+            >
+              <CategoryIcon name={values.iconName} size={24} />
+            </Box>
+            <Box sx={{ minWidth: 0 }}>
+              <Typography component="h2" variant="h6" sx={{ fontWeight: 800, lineHeight: 1.3 }}>
+                {title}
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                {subtitle}
+              </Typography>
+            </Box>
           </DialogTitle>
-          <DialogContent>
-            <Box sx={{ display: 'grid', gap: 2, pt: 1 }}>
+
+          <DialogContent dividers sx={{ px: 3, py: 2.5 }}>
+            <Box sx={{ display: 'grid', gap: 3 }}>
               {formError ? <Alert severity="error">{formError}</Alert> : null}
-              <TextField
-                label="Name (Arabic)"
-                value={values.nameAr}
-                onChange={handleChange('nameAr')}
-                error={Boolean(errors.nameAr)}
-                helperText={errors.nameAr}
-                required
-                autoFocus
-                fullWidth
-                slotProps={{ htmlInput: { dir: 'rtl' } }}
-              />
-              <TextField
-                label="Name (English)"
-                value={values.nameEn}
-                onChange={handleChange('nameEn')}
-                error={Boolean(errors.nameEn)}
-                helperText={errors.nameEn}
-                required
-                fullWidth
-              />
-              <TextField
-                label="Slug"
-                value={values.slug}
-                onChange={handleChange('slug')}
-                error={Boolean(errors.slug)}
-                helperText={
-                  errors.slug ??
-                  (isEdit
-                    ? 'The slug cannot be changed: the API does not accept it when updating a category.'
-                    : 'Lowercase kebab-case, e.g. car-wash. It cannot be changed after creation.')
-                }
-                required={!isEdit}
-                disabled={isEdit}
-                fullWidth
-              />
-              <TextField
-                label="Icon name"
-                value={values.iconName}
-                onChange={handleChange('iconName')}
-                error={Boolean(errors.iconName)}
-                helperText={errors.iconName}
-                required
-                fullWidth
-              />
+
+              <Box component="section" sx={{ display: 'grid', gap: 2 }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 800 }} color="primary">
+                  بيانات الفئة
+                </Typography>
+                <Box
+                  sx={{
+                    display: 'grid',
+                    gap: 2,
+                    gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' },
+                    alignItems: 'start',
+                  }}
+                >
+                  <TextField
+                    label="الاسم (بالعربية)"
+                    value={values.nameAr}
+                    onChange={handleChange('nameAr')}
+                    error={Boolean(errors.nameAr)}
+                    helperText={errors.nameAr}
+                    required
+                    autoFocus
+                    fullWidth
+                    slotProps={{ htmlInput: { dir: 'rtl' } }}
+                  />
+                  <TextField
+                    label="الاسم (بالإنجليزية)"
+                    value={values.nameEn}
+                    onChange={handleChange('nameEn')}
+                    error={Boolean(errors.nameEn)}
+                    helperText={errors.nameEn}
+                    required
+                    fullWidth
+                    slotProps={{ htmlInput: { dir: 'ltr', style: { textAlign: 'right' } } }}
+                  />
+                </Box>
+                <TextField
+                  label="المعرّف النصي (Slug)"
+                  value={values.slug}
+                  onChange={handleChange('slug')}
+                  error={Boolean(errors.slug)}
+                  helperText={
+                    errors.slug ??
+                    (isEdit
+                      ? 'لا يمكن تغيير المعرّف النصي لأن واجهة البرمجة لا تقبله عند تحديث الفئة.'
+                      : 'أحرف إنجليزية صغيرة تفصلها شرطات، مثل car-wash. لا يمكن تغييره بعد الإنشاء.')
+                  }
+                  required={!isEdit}
+                  disabled={isEdit}
+                  fullWidth
+                  slotProps={{ htmlInput: { dir: 'ltr', style: { textAlign: 'right' } } }}
+                />
+              </Box>
+
+              <Box component="section" sx={{ display: 'grid', gap: 1.5 }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 800 }} color="primary">
+                  الأيقونة
+                </Typography>
+                <IconPicker value={values.iconName} onChange={handleIconChange} error={errors.iconName} />
+              </Box>
             </Box>
           </DialogContent>
-          <DialogActions sx={{ px: 3, pb: 2.5, gap: 1, flexWrap: 'wrap' }}>
+
+          <DialogActions sx={{ px: 3, py: 2, gap: 1, flexWrap: 'wrap' }}>
             <Button onClick={onClose} disabled={submitting} color="inherit">
-              Cancel
+              إلغاء
             </Button>
             <Button type="submit" variant="contained" disabled={submitting}>
-              {isEdit ? 'Save changes' : 'Create category'}
+              {isEdit ? 'حفظ التغييرات' : 'إنشاء الفئة'}
             </Button>
           </DialogActions>
         </Box>
@@ -204,13 +264,13 @@ export function CategoryFormDialog({ category, onClose, onSubmit }: CategoryForm
 
       <ConfirmDialog
         open={confirmOpen}
-        title={isEdit ? 'Save changes?' : 'Create category?'}
+        title={isEdit ? 'حفظ التغييرات؟' : 'إنشاء الفئة؟'}
         message={
           isEdit
-            ? `The changes will be applied to “${category.nameEn}” right away.`
-            : `A new category “${values.nameEn.trim()}” (${values.slug.trim()}) will be created.`
+            ? `سيتم تطبيق التغييرات على الفئة «${category.nameAr}» فورًا.`
+            : `سيتم إنشاء فئة جديدة «${values.nameAr.trim()}» (${values.slug.trim()}).`
         }
-        confirmLabel={isEdit ? 'Save' : 'Create'}
+        confirmLabel={isEdit ? 'حفظ' : 'إنشاء'}
         loading={submitting}
         onConfirm={() => void handleConfirm()}
         onCancel={() => setConfirmOpen(false)}

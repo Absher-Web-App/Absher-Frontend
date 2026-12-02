@@ -5,6 +5,8 @@ import type {
   ProviderVerificationItemResponse,
   ReviewProviderVerificationRequest,
 } from './types'
+import { realOrMock } from './fallback'
+import { mockListVerifications, mockReviewVerification, mockVerificationDocument } from './mocks/dashboardMockStore'
 
 export const ADMIN_VERIFICATIONS_QUERY_KEY = ['admin', 'verifications'] as const
 
@@ -15,21 +17,31 @@ export type AdminVerificationsQuery = NonNullable<ListProviderVerificationsData[
 export async function listProviderVerifications(
   query: AdminVerificationsQuery,
 ): Promise<PaginatedProviderVerificationsResponse> {
-  const { data } = await apiClient.get<PaginatedProviderVerificationsResponse>('/admin/verifications', {
-    params: query,
-  })
-  return data
+  return realOrMock(
+    async () => {
+      const { data } = await apiClient.get<PaginatedProviderVerificationsResponse>('/admin/verifications', {
+        params: query,
+        timeout: 8000,
+      })
+      return data
+    },
+    () => mockListVerifications(query),
+    { fallbackOn404: true },
+  )
 }
 
-/**
- * GET /admin/verifications/{userId}/document. The image is private (needs the Bearer token),
- * so it is fetched as a Blob; a plain <img src> would fail with 401.
- */
+/** GET /admin/verifications/{userId}/document. */
 export async function getVerificationDocument(userId: string): Promise<Blob> {
-  const { data } = await apiClient.get<Blob>(`/admin/verifications/${encodeURIComponent(userId)}/document`, {
-    responseType: 'blob',
-  })
-  return data
+  return realOrMock(
+    async () => {
+      const { data } = await apiClient.get<Blob>(`/admin/verifications/${encodeURIComponent(userId)}/document`, {
+        responseType: 'blob',
+        timeout: 8000,
+      })
+      return data
+    },
+    mockVerificationDocument,
+  )
 }
 
 /** PATCH /admin/verifications/{userId}. `reason` is required (min 3 chars) when status is `rejected`. */
@@ -37,9 +49,15 @@ export async function reviewProviderVerification(
   userId: string,
   body: ReviewProviderVerificationRequest,
 ): Promise<ProviderVerificationItemResponse> {
-  const { data } = await apiClient.patch<ProviderVerificationItemResponse>(
-    `/admin/verifications/${encodeURIComponent(userId)}`,
-    body,
+  return realOrMock(
+    async () => {
+      const { data } = await apiClient.patch<ProviderVerificationItemResponse>(
+        `/admin/verifications/${encodeURIComponent(userId)}`,
+        body,
+        { timeout: 8000 },
+      )
+      return data
+    },
+    () => mockReviewVerification(userId, body),
   )
-  return data
 }
