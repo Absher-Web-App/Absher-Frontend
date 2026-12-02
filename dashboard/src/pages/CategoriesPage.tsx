@@ -66,7 +66,7 @@ export default function CategoriesPage() {
   })
 
   const categories = categoriesQuery.data ?? []
-  const hasInactive = categories.some((c) => !c.isActive)
+
 
   const openToggle = (category: CategoryResponse) => {
     setToggleError(null)
