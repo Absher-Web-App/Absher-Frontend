@@ -111,7 +111,7 @@ export async function login(input: LoginInput): Promise<AuthGrant> {
   const payload = loginSchema.parse(input)
   if (import.meta.env.DEV && appConfig.useMockApi) {
     const { mockAuth } = await import('../../mocks/auth')
-    return mockAuth.login()
+    return mockAuth.login(payload.email)
   }
 
   return readGrant(await gatewayRequest<unknown>('/auth/login', {

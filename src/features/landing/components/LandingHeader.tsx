@@ -44,7 +44,7 @@ export function LandingHeader({ sectionBase = '' }: { sectionBase?: string }) {
         </nav>
         <div className="landing-header-actions">
           <Link className="landing-button landing-button-navy" to={landingLinks.requestService}>اطلب خدمة</Link>
-          <Link className="landing-button landing-button-green" to={landingLinks.joinAsProvider}>انضم كمزود خدمة</Link>
+          <Link className="landing-button landing-button-green landing-join-provider" to={landingLinks.joinAsProvider}>انضم كمزود خدمة</Link>
         </div>
       </div>
     </header>

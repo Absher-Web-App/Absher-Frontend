@@ -1,6 +1,7 @@
 import { type CSSProperties } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import bannerImage from '../../assets/landing/services-banner.webp'
+import { HeroStats } from '../../features/landing/components/HeroStats'
 import { LandingFooter } from '../../features/landing/components/LandingFooter'
 import { ProviderHeader } from '../../features/provider/components/ProviderHeader'
 import { feedSearchParams, parseFeedSearch } from '../../features/provider/feed/feedFilters.schema'
@@ -50,6 +51,7 @@ export function PostFeedPage() {
               تابع عروضي
               <span aria-hidden="true">←</span>
             </Link>
+            <HeroStats />
           </div>
         </section>
 

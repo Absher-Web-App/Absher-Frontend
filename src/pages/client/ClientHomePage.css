@@ -75,12 +75,18 @@
 .client-hero-cta {
   margin-top: 40px;
   min-height: 56px;
+  background: #ace676;
   font-size: 1.2rem;
 }
 
 .client-hero-stats {
-  justify-content: flex-start;
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  justify-content: start;
+  gap: 14px 40px;
   margin-top: 64px;
+  font-weight: 500;
+  text-shadow: 0 1px 8px rgba(5, 22, 40, 0.9);
 }
 
 .client-hero-stats svg {
@@ -161,13 +167,39 @@
   font-weight: 700;
 }
 
+.client-request-head h3 {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.client-request-badges {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
 .client-badge {
   flex: none;
-  padding: 1px 18px;
+  padding: 1px 16px;
   border: 1px solid;
   border-radius: 999px;
   font-size: 0.75rem;
   font-weight: 400;
+}
+
+.client-badge-timing {
+  border-color: transparent;
+  color: #ffffff;
+}
+
+.client-badge-timing[data-tone='scheduled'] {
+  background: #5e8f3c;
+}
+
+.client-badge-timing[data-tone='asap'] {
+  background: var(--brand-teal);
 }
 
 .client-badge[data-tone='active'] {
@@ -183,9 +215,9 @@
 }
 
 .client-badge[data-tone='completed'] {
-  border-color: #4f8fd1;
-  background: #e5f0fc;
-  color: #154b84;
+  border-color: #7fa6e0;
+  background: #dde9fb;
+  color: #2f5f9e;
 }
 
 .client-badge[data-tone='cancelled'] {
@@ -207,7 +239,7 @@
   padding-inline: 6px;
   overflow: hidden;
   color: var(--landing-muted);
-  font-size: 1.05rem;
+  font-size: 0.98rem;
   line-height: 1.75;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -251,9 +283,11 @@
 
 .client-request-button {
   margin-top: 20px;
-  min-height: 42px;
-  font-size: 1rem;
-  font-weight: 600;
+  min-height: 34px;
+  padding-block: 4px;
+  border-radius: 999px;
+  font-size: 0.95rem;
+  font-weight: 500;
 }
 
 .client-requests-state {
@@ -272,7 +306,7 @@
 
 /* The footer itself is shared with the landing page; only its spacing differs here. */
 .client-home .landing-footer {
-  margin-top: 40px;
+  margin-top: clamp(56px, 8vw, 110px);
 }
 
 /* Responsive */
@@ -307,7 +341,7 @@
   }
 
   .client-hero-stats {
-    flex-direction: column;
+    grid-template-columns: 1fr;
     gap: 10px;
   }
 }

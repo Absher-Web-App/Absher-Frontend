@@ -93,7 +93,7 @@ export function RegisterForm({ role, returnTo, disabled }: RegisterFormProps) {
       email: validateEmail(email),
       phone: /^\+[1-9]\d{6,14}$/.test(phone) ? undefined : 'أدخل رقم هاتف صالحاً.',
       city: !city ? 'أدخل المدينة.' : undefined,
-      ...validateNewPassword(password, read('confirmPassword')),
+      ...validateNewPassword(password),
       idImage: client ? undefined : validateIdImage(file),
     }
     setErrors(nextErrors)
@@ -195,15 +195,6 @@ export function RegisterForm({ role, returnTo, disabled }: RegisterFormProps) {
           minLength={minPasswordLength}
           icon={<LockIcon />}
           error={errors.password}
-        />
-        <AuthField
-          name="confirmPassword"
-          label="تأكيد كلمة السر :"
-          placeholder="تأكيد كلمة السر"
-          type="password"
-          autoComplete="new-password"
-          icon={<LockIcon />}
-          error={errors.confirmPassword}
         />
         </fieldset>
 

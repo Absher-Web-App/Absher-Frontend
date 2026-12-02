@@ -123,6 +123,10 @@
   background: var(--landing-green-hover);
 }
 
+.landing-join-provider {
+  background: #ace676;
+}
+
 .landing-button-light {
   background: #ffffff;
   color: var(--landing-navy);

@@ -8,13 +8,11 @@ import { matchesFilter, requestFilters, type RequestFilter } from '../../feature
 import { useMyPosts } from '../../features/client/posts/posts.queries'
 import { usePostExpiry } from '../../features/client/posts/usePostExpiry'
 import { LandingFooter } from '../../features/landing/components/LandingFooter'
-import { ArrowIcon, ShieldIcon, StarIcon, UsersIcon } from '../../features/landing/components/LandingIcons'
-import { heroStats } from '../../features/landing/landingContent'
+import { HeroStats } from '../../features/landing/components/HeroStats'
+import { ArrowIcon } from '../../features/landing/components/LandingIcons'
 import { Skeleton, SkeletonStatus } from '../../shared/ui/Skeleton'
 import '../public/LandingPage.css'
 import './ClientHomePage.css'
-
-const statIcons = { star: <StarIcon />, shield: <ShieldIcon />, users: <UsersIcon /> }
 
 const emptyMessages: Record<RequestFilter, string> = {
   all: 'لا توجد لديك طلبات بعد.',
@@ -53,9 +51,7 @@ export function ClientHomePage() {
               اطلب خدمة جديدة
               <ArrowIcon />
             </Link>
-            <ul className="landing-stats client-hero-stats">
-              {heroStats.map(stat => <li key={stat.label}>{statIcons[stat.icon]}{stat.label}</li>)}
-            </ul>
+            <HeroStats />
           </div>
         </section>
 

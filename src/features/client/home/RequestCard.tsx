@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { ArrowIcon } from '../../landing/components/LandingIcons'
 import type { OwnedPostSummary } from '../posts/posts.types'
-import { requestBadge, requestLocation, requestTiming } from './requestFilters'
+import { requestBadge, requestLocation, requestTiming, timingBadge } from './requestFilters'
 
 const CalendarIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
@@ -20,12 +20,16 @@ const price = new Intl.NumberFormat('en', { maximumFractionDigits: 2 })
 
 export function RequestCard({ post, title, now }: { post: OwnedPostSummary; title: string; now: number }) {
   const badge = requestBadge(post, now)
+  const timing = timingBadge(post)
   const location = requestLocation(post)
   return (
     <li className="client-request">
       <div className="client-request-head">
         <h3>{title}</h3>
-        <span className="client-badge" data-tone={badge.tone}>{badge.label}</span>
+        <div className="client-request-badges">
+          <span className="client-badge client-badge-timing" data-tone={timing.tone}>{timing.label}</span>
+          <span className="client-badge" data-tone={badge.tone}>{badge.label}</span>
+        </div>
       </div>
       <p className="client-request-description">{post.description}</p>
 

@@ -40,6 +40,10 @@ export function matchesFilter(post: StatusFields, filter: RequestFilter, now: nu
   return filter === tone
 }
 
+export function timingBadge(post: Pick<OwnedPostSummary, 'timingType'>): { tone: 'scheduled' | 'asap'; label: string } {
+  return post.timingType === 'scheduled' ? { tone: 'scheduled', label: 'مجدول' } : { tone: 'asap', label: 'فوري' }
+}
+
 const relative = new Intl.RelativeTimeFormat('ar', { numeric: 'auto' })
 
 /** Arabic relative time, e.g. "خلال ساعتين" or "قبل 5 دقائق". */

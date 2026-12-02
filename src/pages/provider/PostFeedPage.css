@@ -11,6 +11,13 @@
   padding-block: clamp(40px, 6vw, 96px) 40px;
 }
 
+/* The banner's photo cards reach further right than the client hero's, so the stats are a little tighter. */
+.provider-feed-hero .client-hero-stats {
+  column-gap: 28px;
+  margin-top: 48px;
+  font-size: 0.95rem;
+}
+
 .provider-feed-hero h1 {
   font-size: clamp(2.25rem, 3.6vw, 3rem);
 }
