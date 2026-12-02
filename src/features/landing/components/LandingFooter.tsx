@@ -12,12 +12,13 @@ const socialLinks = [
   { label: 'إنستغرام', icon: <InstagramIcon />, href: undefined },
 ] satisfies { label: string; icon: ReactNode; href?: string }[]
 
-export function LandingFooter() {
+/** `sectionBase` prefixes the in-page section links when the footer sits on another page, e.g. "/". */
+export function LandingFooter({ sectionBase = '' }: { sectionBase?: string }) {
   return (
     <footer className="landing-footer">
       <div className="landing-container landing-footer-inner">
         <div className="landing-footer-brand">
-          <img src={logoLightImage} alt="أبشر" width={200} height={95} />
+          <img src={logoLightImage} alt="أبشر" width={200} height={95} loading="lazy" decoding="async" />
           <p>مهامك علينا، ووقتك لك</p>
           <span className="landing-language">
             <GlobeIcon />
@@ -45,7 +46,7 @@ export function LandingFooter() {
                   {!link.href ? (
                     <span>{link.label}</span>
                   ) : link.href.startsWith('#') ? (
-                    <a href={link.href}>{link.label}</a>
+                    <a href={sectionBase + link.href}>{link.label}</a>
                   ) : (
                     <Link to={link.href}>{link.label}</Link>
                   )}

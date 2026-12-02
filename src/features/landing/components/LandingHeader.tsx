@@ -4,13 +4,14 @@ import logoImage from '../../../assets/auth/logo.png'
 import { landingLinks, navSections } from '../landingContent'
 import { MenuIcon } from './LandingIcons'
 
-export function LandingHeader() {
+/** `sectionBase` prefixes the section links when the header sits on another page, e.g. "/". */
+export function LandingHeader({ sectionBase = '' }: { sectionBase?: string }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const closeMenu = () => setMenuOpen(false)
 
   return (
     <header className="landing-header landing-container">
-      <a className="landing-logo" href="#top" aria-label="أبشر - الرئيسية">
+      <a className="landing-logo" href={sectionBase ? '/' : '#top'} aria-label="أبشر - الرئيسية">
         <img src={logoImage} alt="" width={117} height={56} />
       </a>
 
@@ -31,8 +32,8 @@ export function LandingHeader() {
             {navSections.map((section, index) => (
               <li key={section.id}>
                 <a
-                  href={`#${section.id}`}
-                  aria-current={index === 0 ? 'location' : undefined}
+                  href={`${sectionBase}#${section.id}`}
+                  aria-current={index === 0 && !sectionBase ? 'location' : undefined}
                   onClick={closeMenu}
                 >
                   {section.label}

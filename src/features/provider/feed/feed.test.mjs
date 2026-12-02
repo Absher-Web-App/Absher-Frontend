@@ -68,12 +68,12 @@ test('feed rejects malformed and mismatched responses before caching', () => {
 test('mock feed filters eligibility before pagination and supports every filter', async () => {
   const db = createProviderDatabase('profile-1')
   const signal = new AbortController().signal
-  const first = await db.getPosts(feedFiltersSchema.parse({ pageSize: 10 }), signal)
-  const second = await db.getPosts(feedFiltersSchema.parse({ page: 2, pageSize: 10 }), signal)
-  assert.equal(first.total, 28)
-  assert.equal(first.items.length, 10)
-  assert.equal(second.items.length, 10)
-  assert.equal(new Set([...first.items, ...second.items].map(item => item.id)).size, 20)
+  const first = await db.getPosts(feedFiltersSchema.parse({ pageSize: 2 }), signal)
+  const second = await db.getPosts(feedFiltersSchema.parse({ page: 2, pageSize: 2 }), signal)
+  assert.equal(first.total, 3)
+  assert.equal(first.items.length, 2)
+  assert.equal(second.items.length, 1)
+  assert.equal(new Set([...first.items, ...second.items].map(item => item.id)).size, 3)
   const target = first.items[0]
   const selected = await db.getPosts(feedFiltersSchema.parse({ categoryId: target.category.id, city: target.city,
     area: target.area, timingType: target.timingType, maxPrice: target.maxPrice }), signal)
@@ -82,7 +82,7 @@ test('mock feed filters eligibility before pagination and supports every filter'
   assert.deepEqual(empty.items, [])
   assert.equal(empty.total, 0)
   const asap = await db.getPosts(feedFiltersSchema.parse({ timingType: 'asap' }), signal)
-  assert.equal(asap.total, 2)
+  assert.equal(asap.total, 1)
   assert.ok(asap.items.every(item => isOpenPost(item)))
   db.dispose()
 })

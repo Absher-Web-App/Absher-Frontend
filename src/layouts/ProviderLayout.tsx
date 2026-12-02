@@ -21,7 +21,7 @@ export function ProviderLayout() {
         </ul>
       </nav>
       <main>
-        {MockProviderControls && appConfig.useMockApi && <Suspense fallback={null}><MockProviderControls /></Suspense>}
+        {MockProviderControls && appConfig.showDevTools && <Suspense fallback={null}><MockProviderControls /></Suspense>}
         <Outlet />
       </main>
     </>

@@ -26,21 +26,39 @@ export function createProviderDatabase(profileId: string, now = Date.now()) {
     id: profileId, displayName: 'Demo provider', city: 'Riyadh', photoUrl: null,
     bio: 'Available for local service requests.', avgRating: null, completedJobsCount: 0,
   }
-  const posts: PublicPost[] = Array.from({ length: 28 }, (_, index) => {
-    const category = mockCategories[index % mockCategories.length]
-    const asap = index >= 26
-    return {
-      id: `open-post-${index + 1}`, category: { id: category.id, nameEn: category.nameEn },
-      description: 'Development sample service request.', city: index % 2 ? 'Jeddah' : 'Riyadh',
-      area: index % 3 ? 'Central' : 'North', maxPrice: `${50 + index * 5}.00`,
-      timingType: asap ? 'asap' : 'scheduled',
-      expiresAt: asap ? new Date(now + 60 * 60 * 1000).toISOString() : null,
-      scheduledAt: asap ? null : new Date(now + 24 * 60 * 60 * 1000).toISOString(),
-      status: 'open', offersCount: index % 4,
-    }
-  })
+  // Three example client requests, one card each, matching the feed design. Each is a
+  // client's request that providers bid on, not a category.
+  const category = (slug: string) => {
+    const found = mockCategories.find(item => item.slug === slug) ?? mockCategories[0]
+    return { id: found.id, nameEn: found.nameEn }
+  }
+  const inHours = (hours: number) => new Date(now + hours * 60 * 60 * 1000).toISOString()
+  const posts: PublicPost[] = [
+    {
+      id: 'open-post-1', category: category('delivery'),
+      description: 'توصيل طرد صغير من مكتب الشحن إلى البيت. الطرد جاهز للاستلام ومدفوع مسبقاً.',
+      city: 'دمشق', area: 'المزة', maxPrice: '30.00',
+      timingType: 'scheduled', expiresAt: null, scheduledAt: inHours(2),
+      status: 'open', offersCount: 0,
+    },
+    {
+      id: 'open-post-2', category: category('shopping'),
+      description: 'شراء مقاضي البيت من السوبرماركت: خضار وحليب وخبز ومنظفات، وتوصيلها إلى الباب.',
+      city: 'دمشق', area: 'المالكي', maxPrice: '45.00',
+      timingType: 'scheduled', expiresAt: null, scheduledAt: inHours(4),
+      status: 'open', offersCount: 1,
+    },
+    {
+      id: 'open-post-3', category: category('car-wash'),
+      description: 'سيارة سيدان متوقفة في مظلة المنزل، غسيل بالبخار وتنظيف داخلي مع تعطير.',
+      city: 'دمشق', area: 'المزة', maxPrice: '17.00',
+      timingType: 'asap', expiresAt: inHours(2), scheduledAt: null,
+      status: 'open', offersCount: 2,
+    },
+  ]
+  // Hidden from the feed; kept so detail pages can show expired and taken requests.
   posts.push(
-    { ...posts[26], id: 'expired-post', expiresAt: new Date(now - 1000).toISOString() },
+    { ...posts[2], id: 'expired-post', expiresAt: new Date(now - 1000).toISOString() },
     { ...posts[0], id: 'assigned-post', status: 'assigned' },
   )
   const initialPosts = structuredClone(posts)

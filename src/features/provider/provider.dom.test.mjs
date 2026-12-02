@@ -23,13 +23,13 @@ test('mounted bio editor follows refreshed data and protects a draft against rem
 })
 
 test('feed filter submission resets pagination and browser history restores prior filters', async t => {
-  const h = await domHarness(t, { path: '/provider/posts?page=2&pageSize=10' })
+  const h = await domHarness(t, { path: '/provider/posts?page=2&pageSize=2' })
   await h.providerLogin()
   const { AppRouter } = await h.load('app/router/AppRouter.tsx')
   await h.render(AppRouter)
-  await h.waitFor(() => h.find('#feed-city') && h.container.textContent.includes('Maximum price:'))
+  await h.waitFor(() => h.find('#feed-city') && h.find(".client-request-price"))
   await h.fill('#feed-city', 'Riyadh')
-  await h.submit('form[aria-label="Filter open posts"]')
+  await h.submit('form[aria-label="تصفية الطلبات المفتوحة"]')
   await h.waitFor(() => new URLSearchParams(h.dom.window.location.search).get('city') === 'Riyadh')
   assert.equal(new URLSearchParams(h.dom.window.location.search).get('page'), '1')
   await h.act(async () => h.dom.window.history.back())
@@ -38,7 +38,7 @@ test('feed filter submission resets pagination and browser history restores prio
   await h.render(() => null)
   await h.render(AppRouter)
   await h.waitFor(() => h.find('#feed-page-size'))
-  assert.equal(h.find('#feed-page-size').value, '10')
+  assert.equal(h.find('#feed-page-size').value, '2')
 })
 
 test('expiry hook fires at the boundary, refetches once, and cancels its timer on unmount', async t => {

@@ -1,6 +1,6 @@
 # Absher frontend
 
-The client/provider demo now supports a shared request lifecycle. Enable `VITE_USE_MOCK_API=true` in `.env.local`, run `npm run dev`, and use the development toolbar to preview each role. Create a request as a client, bid as a provider, switch back to accept, then depart/start and complete or cancel. Requests survive role switches until page reload or Reset demo data. Mock controls confirm queued settlements explicitly. Use sample information only.
+The client/provider demo now supports a shared request lifecycle. Enable `VITE_USE_MOCK_API=true` in `.env.local`, run `npm run dev`, and use the development toolbar to preview each role. The toolbar and mock scenario panels are hidden unless `VITE_SHOW_DEV_TOOLS=true` is also set. Create a request as a client, bid as a provider, switch back to accept, then depart/start and complete or cancel. Requests survive role switches until page reload or Reset demo data. Mock controls confirm queued settlements explicitly. Use sample information only.
 
 See [the provisional client/provider API contract](docs/frontend/provisional-api-contract.md) for the current model assumptions, demo behavior and unresolved backend decisions. It supersedes older handoff assumptions where they differ. The dashboard OpenAPI has not yet been confirmed as the live client/provider contract.
 

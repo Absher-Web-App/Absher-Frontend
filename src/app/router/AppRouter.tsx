@@ -1,5 +1,7 @@
 import { lazy, Suspense } from 'react'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { BrowserRouter, Route, Routes } from 'react-router'
+import { PageSkeleton } from '../../shared/ui/Skeleton'
+import { PageTransition } from './PageTransition'
 import { RequireClient } from './RequireClient'
 import { RequireRole } from './RequireRole'
 import { appConfig } from '../config'
@@ -16,12 +18,14 @@ const PublicLayout = lazy(() => import('../../layouts/PublicLayout').then(m => (
 const ClientRegisterPage = lazy(() => import('../../pages/auth/ClientRegisterPage').then(m => ({ default: m.ClientRegisterPage })))
 const LoginPage = lazy(() => import('../../pages/auth/LoginPage').then(m => ({ default: m.LoginPage })))
 const CreatePostPage = lazy(() => import('../../pages/client/CreatePostPage').then(m => ({ default: m.CreatePostPage })))
+const ClientHomePage = lazy(() => import('../../pages/client/ClientHomePage').then(m => ({ default: m.ClientHomePage })))
 const MyPostsPage = lazy(() => import('../../pages/client/MyPostsPage').then(m => ({ default: m.MyPostsPage })))
 const PaymentHistoryPage = lazy(() => import('../../pages/client/PaymentHistoryPage').then(m => ({ default: m.PaymentHistoryPage })))
 const PostDetailsPage = lazy(() => import('../../pages/client/PostDetailsPage').then(m => ({ default: m.PostDetailsPage })))
 const ProviderProfilePage = lazy(() => import('../../pages/client/ProviderProfilePage').then(m => ({ default: m.ProviderProfilePage })))
 const AccessDeniedPage = lazy(() => import('../../pages/public/AccessDeniedPage').then(m => ({ default: m.AccessDeniedPage })))
 const LandingPage = lazy(() => import('../../pages/public/LandingPage').then(m => ({ default: m.LandingPage })))
+const ServiceDetailsPage = lazy(() => import('../../pages/public/ServiceDetailsPage').then(m => ({ default: m.ServiceDetailsPage })))
 const NotFoundPage = lazy(() => import('../../pages/public/NotFoundPage').then(m => ({ default: m.NotFoundPage })))
 
 const AuthLayout = lazy(() => import('../../layouts/AuthLayout').then(m => ({ default: m.AuthLayout })))
@@ -36,16 +40,17 @@ const MyOffersPage = lazy(() => import('../../pages/provider/MyOffersPage').then
 
 export function AppRouter() {
   return <BrowserRouter>
-    {DemoToolbar && appConfig.useMockApi && <Suspense fallback={null}><DemoToolbar /></Suspense>}
-    <AppRoutes />
+    {DemoToolbar && appConfig.showDevTools && <Suspense fallback={null}><DemoToolbar /></Suspense>}
+    <PageTransition><AppRoutes /></PageTransition>
   </BrowserRouter>
 }
 
 export function AppRoutes() {
   return (
-    <Suspense fallback={<main><p role="status">Loading page…</p></main>}>
+    <Suspense fallback={<PageSkeleton />}>
       <Routes>
         <Route index element={<LandingPage />} />
+        <Route path="services/:serviceId" element={<ServiceDetailsPage />} />
         <Route element={<AuthLayout />}>
           <Route path="login" element={<LoginPage />} />
           <Route path="register/client" element={<ClientRegisterPage />} />
@@ -60,9 +65,10 @@ export function AppRoutes() {
         </Route>
 
         <Route path="provider" element={<RequireRole role="provider" />}>
+          {/* The designed feed brings its own header and footer, like the client home. */}
+          <Route path="posts" element={<PostFeedPage />} />
           <Route element={<ProviderLayout />}>
             <Route index element={<ProviderDashboardPage />} />
-            <Route path="posts" element={<PostFeedPage />} />
             <Route path="posts/:postId" element={<PublicPostDetailsPage />} />
             <Route path="offers" element={<MyOffersPage />} />
             <Route path="jobs" element={<ActiveJobsPage />} />
@@ -74,8 +80,8 @@ export function AppRoutes() {
         </Route>
 
         <Route path="client" element={<RequireClient />}>
+          <Route index element={<ClientHomePage />} />
           <Route element={<ClientLayout />}>
-            <Route index element={<Navigate to="posts" replace />} />
             <Route path="posts" element={<MyPostsPage />} />
             <Route path="posts/new" element={<CreatePostPage />} />
             <Route path="posts/:postId" element={<PostDetailsPage />} />

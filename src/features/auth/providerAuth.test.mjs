@@ -264,7 +264,7 @@ test('shared provider authentication and cache integration', async t => {
       })
     }
     const paths = [
-      ['/provider', 'Provider dashboard'], ['/provider/posts', 'Open posts'],
+      ['/provider', 'Provider dashboard'], ['/provider/posts', 'الطلبات المفتوحة'],
       ['/provider/posts/post-1?city=City#details', 'Post details'],
       ['/provider/offers', 'My Offers'], ['/provider/jobs', 'Active jobs'],
       ['/provider/jobs/post-1', 'Loading the job'],
@@ -273,12 +273,12 @@ test('shared provider authentication and cache integration', async t => {
     for (const [path, title] of paths) {
       const allowed = await render(path, { status: 'authenticated', user: { id: 'provider-1', role: 'provider' } })
       assert.ok(allowed.includes(title), path)
-      assert.match(allowed, /Provider navigation/)
+      assert.match(allowed, /Provider navigation|تنقل مزود الخدمة/)
       for (const value of [{ status: 'guest' }, { status: 'loading' }, { status: 'unavailable' },
         { status: 'authenticated', user: { id: 'client-1', role: 'client' } },
         { status: 'authenticated', user: { id: 'admin-1', role: 'admin' } }]) {
         const denied = await render(path, value)
-        assert.doesNotMatch(denied, /Provider navigation|This feature is not available yet/)
+        assert.doesNotMatch(denied, /Provider navigation|تنقل مزود الخدمة|This feature is not available yet/)
         if (value.status === 'loading') assert.match(denied, /Checking your session/)
         if (value.status === 'unavailable') assert.match(denied, /Try again/)
       }

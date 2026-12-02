@@ -10,7 +10,7 @@ export function ProviderRegisterPage() {
 
   return (
     <>
-      <h1 className="auth-title">انضم كمزود خدمة</h1>
+      <h1 className="auth-title">أهلاً بك في أبشر !</h1>
       <RegisterForm role="provider" returnTo={getProviderReturnTo(state?.returnTo)} disabled={isSessionBusy(session)} />
     </>
   )

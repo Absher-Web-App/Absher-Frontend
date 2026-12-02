@@ -2,11 +2,11 @@
 .landing {
   --landing-bg: #f7feff;
   --landing-surface: #ffffff;
-  --landing-navy: #212d47;
-  --landing-navy-hover: #2e3d5e;
+  --landing-navy: #051628;
+  --landing-navy-hover: #12294a;
   --landing-ink: #082543;
-  --landing-green: #8ac5a7;
-  --landing-green-hover: #78b897;
+  --landing-green: #b8eb89;
+  --landing-green-hover: #a5df70;
   --landing-green-text: #3c5e3a;
   --landing-title: #131511;
   --landing-text: #2d302a;
@@ -16,10 +16,11 @@
   --landing-review-border: #e3eefc;
   --landing-chip: #ececef;
   --landing-star: #ff7f00;
-  --landing-footer: #082543;
+  --landing-footer: #041220;
   --landing-footer-muted: #c8d2d9;
   --landing-radius: 12px;
   --landing-heading-font: 'Cairo', 'Alexandria', system-ui, sans-serif;
+  --landing-header-height: 90px;
 
   min-height: 100svh;
   overflow-x: clip;
@@ -64,7 +65,8 @@
 
 .landing-section {
   padding-top: clamp(64px, 9vw, 120px);
-  scroll-margin-top: 16px;
+  /* Section links land below the pinned header. */
+  scroll-margin-top: calc(var(--landing-header-height) + 16px);
 }
 
 .landing-title {
@@ -133,10 +135,27 @@
 /* Header */
 
 .landing-header {
+  /* Pinned to the top on every page that uses it. */
+  position: sticky;
+  top: 0;
+  z-index: 50;
   display: flex;
   align-items: center;
   gap: 24px;
-  min-height: 90px;
+  min-height: var(--landing-header-height);
+}
+
+/* The header content keeps the container width; its background spans the screen. */
+.landing-header::before {
+  position: absolute;
+  inset: 0 auto 0 50%;
+  z-index: -1;
+  width: 100vw;
+  border-bottom: 1px solid rgba(8, 37, 67, 0.08);
+  background: var(--landing-bg);
+  box-shadow: 0 4px 16px rgba(8, 37, 67, 0.05);
+  content: '';
+  transform: translateX(-50%);
 }
 
 .landing-logo img {
@@ -199,11 +218,11 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: clamp(480px, 45vw, 646px);
-  margin-top: 16px;
+  /* Full-bleed, 1440×785 in the mockup. */
+  min-height: clamp(480px, calc(100vw * 785 / 1440), 785px);
   padding: 48px 24px;
-  border-radius: var(--landing-radius);
-  background-color: #2a3442;
+  border-radius: 0 0 var(--landing-radius) var(--landing-radius);
+  background-color: #022036;
   background-position: center;
   background-size: cover;
   color: #ffffff;
@@ -286,6 +305,27 @@
   margin-top: 14px;
   color: var(--landing-text);
   font-size: 0.98rem;
+}
+
+/* Each card opens its service page. */
+.landing-service {
+  transition: box-shadow 0.15s, transform 0.15s;
+}
+
+.landing-service:has(.landing-service-link:hover) {
+  box-shadow: 0 8px 26px rgba(8, 37, 67, 0.16);
+  transform: translateY(-3px);
+}
+
+.landing-service-link {
+  display: block;
+  height: 100%;
+  color: inherit;
+  text-decoration: none;
+}
+
+.landing-service-link:focus-visible {
+  outline-offset: -3px;
 }
 
 /* Client and provider features */
@@ -540,6 +580,101 @@
   color: var(--landing-green);
 }
 
+/* Footer design (shared with the client home): the design adds a green swoosh in the bottom-left corner. */
+
+.landing-footer {
+  position: relative;
+  overflow: hidden;
+  padding: 20px 0 17px;
+}
+
+/* Sizes measured from the footer design (333px tall at 1440px wide). */
+@media (min-width: 1101px) {
+  .landing-footer-inner {
+    grid-template-columns: 2fr repeat(3, minmax(0, 1fr));
+    gap: 0;
+    width: min(100% - 32px, 1134px);
+  }
+}
+
+.landing-footer-brand img {
+  width: 215px;
+}
+
+.landing-footer-brand p {
+  margin-top: 14px;
+  font-size: 1.1rem;
+}
+
+.landing-language {
+  margin-top: 32px;
+  padding: 12px;
+  border-radius: 6px;
+}
+
+.landing-social {
+  gap: 16px;
+  margin-top: 30px;
+}
+
+.landing-social a,
+.landing-social span {
+  width: 45px;
+  height: 45px;
+}
+
+.landing-footer-column {
+  padding-top: 58px;
+}
+
+.landing-footer-column h2 {
+  font-size: 1.2rem;
+}
+
+.landing-footer-column ul {
+  gap: 12px;
+  margin-top: 26px;
+}
+
+.landing-footer-column a,
+.landing-footer-column span {
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+/*
+ * Two large ellipses whose top arcs show in the bottom-left corner. Sized so the
+ * green arc meets the left edge ~96px above the bottom and the bottom ~480px in.
+ */
+.landing-footer::before,
+.landing-footer::after {
+  position: absolute;
+  border-radius: 50%;
+  content: '';
+  pointer-events: none;
+}
+
+.landing-footer::before {
+  bottom: -409px;
+  left: -1257px;
+  width: 1914px;
+  height: 518px;
+  background: #5a7f55;
+}
+
+.landing-footer::after {
+  bottom: -355px;
+  left: -1195px;
+  width: 1790px;
+  height: 410px;
+  background: var(--brand-lime);
+}
+
+.landing-footer-inner {
+  position: relative;
+  z-index: 1;
+}
+
 /* Tablet */
 
 @media (max-width: 1100px) {
@@ -548,8 +683,13 @@
   }
 
   .landing-header {
-    position: relative;
     flex-wrap: wrap;
+  }
+
+  /* An open menu scrolls on its own when it is taller than the screen. */
+  .landing-nav-panel[data-open] {
+    max-height: calc(100svh - var(--landing-header-height));
+    overflow-y: auto;
   }
 
   .landing-nav-panel {

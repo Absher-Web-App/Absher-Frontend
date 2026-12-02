@@ -16,7 +16,7 @@ export function LoginPage() {
 
   return (
     <>
-      <h1 className="auth-title">{intent === 'provider' ? 'تسجيل الدخول كمزود خدمة' : intent === 'client' ? 'تسجيل الدخول كعميل' : 'أهلاً بعودتك !'}</h1>
+      <h1 className="auth-title">{intent === 'client' ? 'تسجيل الدخول كعميل' : 'أهلاً بعودتك !'}</h1>
       {notice && <p className="auth-notice" role="status">{notice}</p>}
       {session.status === 'loading' && <p className="auth-label" role="status">جارٍ التحقق من جلستك…</p>}
       <LoginForm

@@ -10,16 +10,18 @@ test('guest deep link redirects, validates registration, logs in, and survives r
   await h.waitFor(() => h.dom.window.location.pathname === '/login' && h.find('form'))
   await h.click('a[href="/register/provider"]')
   await h.waitFor(() => h.find('[name=firstName]'))
-  for (const [field, value] of Object.entries({ firstName: ' ', lastName: 'Demo', email: 'provider@example.test', phone: '123', city: 'City', password: 'password1', confirmPassword: 'different1' })) await h.fill('[name=' + field + ']', value)
+  for (const [field, value] of Object.entries({ firstName: ' ', lastName: 'Demo', email: 'provider@example.test', phone: '939140550', city: 'City', password: 'password1', confirmPassword: 'different1' })) await h.fill('[name=' + field + ']', value)
   await h.submit()
   assert.equal(h.find('[name=firstName]').getAttribute('aria-invalid'), 'true')
+  assert.equal(h.find('[name=idImage]').getAttribute('aria-invalid'), 'true')
   assert.equal(h.dom.window.location.pathname, '/register/provider')
   await h.fill('[name=firstName]', 'Provider')
   await h.fill('[name=confirmPassword]', 'password1')
+  const idInput = h.find('[name=idImage]')
+  Object.defineProperty(idInput, 'files', { configurable: true, value: [new h.dom.window.File(['id'], 'id.png', { type: 'image/png' })] })
+  await h.act(async () => { idInput.dispatchEvent(new h.dom.window.Event('change', { bubbles: true })) })
   await h.submit()
-  await h.waitFor(() => h.dom.window.location.pathname === '/login' && h.find('p.auth-notice[role=status]'))
-  await h.fill('[name=password]', 'password1')
-  await h.submit()
+  // A new provider is signed in after the ID upload and returns to the page they asked for.
   await h.waitFor(() => h.dom.window.location.pathname === '/provider/jobs/job-1')
   assert.equal(h.dom.window.location.search, '?view=details')
   assert.equal(h.dom.window.location.hash, '#contact')
@@ -66,7 +68,7 @@ test('login intent never changes the authenticated account role', async t => {
   await h.waitFor(() => h.find('#account-choice-title'))
   assert.equal(h.session.getSession().user.role, 'client')
   await h.click('section[aria-labelledby="account-choice-title"] a')
-  await h.waitFor(() => h.dom.window.location.pathname === '/client/posts')
+  await h.waitFor(() => h.dom.window.location.pathname === '/client')
 })
 
 test('client registration requires city and no longer collects identity documents', async t => {
@@ -92,7 +94,12 @@ test('registration prevents double submission and honors Retry-After even after 
   const { AppRouter } = await h.load('app/router/AppRouter.tsx')
   await h.render(AppRouter)
   await h.waitFor(() => h.find('[name=firstName]'))
-  for (const [field, value] of Object.entries({ firstName: 'Provider', lastName: 'Demo', email: 'provider@example.test', phone: '123', city: 'City', password: 'password1', confirmPassword: 'password1' })) await h.fill('[name=' + field + ']', value)
+  for (const [field, value] of Object.entries({ firstName: 'Provider', lastName: 'Demo', email: 'provider@example.test', phone: '939140550', city: 'City', password: 'password1', confirmPassword: 'password1' })) await h.fill('[name=' + field + ']', value)
+  await h.submit()
+  assert.match(h.find('form').textContent, /أرفق صورة الهوية/)
+  const idInput = h.find('[name=idImage]')
+  Object.defineProperty(idInput, 'files', { configurable: true, value: [new h.dom.window.File(['id'], 'id.png', { type: 'image/png' })] })
+  await h.act(async () => { idInput.dispatchEvent(new h.dom.window.Event('change', { bubbles: true })) })
   let requests = 0, finish
   globalThis.fetch = () => { requests++; return new Promise(resolve => { finish = resolve }) }
   await h.submit()
@@ -104,9 +111,58 @@ test('registration prevents double submission and honors Retry-After even after 
   await h.submit()
   assert.equal(requests, 1)
   await h.waitFor(() => !h.find('fieldset').disabled)
-  globalThis.fetch = async () => { requests++; return new Response(null, { status: 204 }) }
+  // Registration, then login, then the ID upload with the new access token. Only then does the session start.
+  const claims = { sub: 'provider-1', role: 'provider', exp: Math.floor(Date.now() / 1000) + 3600 }
+  const accessToken = `header.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.signature`
+  const calls = []
+  globalThis.fetch = async request => {
+    requests++
+    const { pathname } = new URL(request.url)
+    calls.push(pathname)
+    if (pathname.endsWith('/auth/login')) return Response.json({ accessToken })
+    if (pathname.endsWith('/providers/me/verification')) {
+      assert.equal(request.headers.get('Authorization'), 'Bearer ' + accessToken)
+      assert.equal(h.session.getSession().status, 'guest')
+      return Response.json({})
+    }
+    return new Response(null, { status: 204 })
+  }
   await h.submit()
-  await h.waitFor(() => h.dom.window.location.pathname === '/login')
-  await h.waitFor(() => h.find('[name=password]'))
-  assert.equal(requests, 2)
+  await h.waitFor(() => h.session.getSession().status === 'authenticated')
+  await h.waitFor(() => h.dom.window.location.pathname.startsWith('/provider'))
+  assert.deepEqual(calls.map(path => path.replace(/^.*\/v1/, '')).slice(0, 3), ['/auth/register/provider', '/auth/login', '/providers/me/verification'])
+})
+
+test('a failed ID upload keeps the new provider signed out and retries without registering again', async t => {
+  const h = await domHarness(t, { mock: false, path: '/register/provider' })
+  globalThis.fetch = async () => Response.json({}, { status: 401 })
+  await h.session.restoreSession()
+  const { AppRouter } = await h.load('app/router/AppRouter.tsx')
+  await h.render(AppRouter)
+  await h.waitFor(() => h.find('[name=firstName]'))
+  for (const [field, value] of Object.entries({ firstName: 'Provider', lastName: 'Demo', email: 'provider@example.test', phone: '939140550', city: 'City', password: 'password1', confirmPassword: 'password1' })) await h.fill('[name=' + field + ']', value)
+  const idInput = h.find('[name=idImage]')
+  Object.defineProperty(idInput, 'files', { configurable: true, value: [new h.dom.window.File(['id'], 'id.png', { type: 'image/png' })] })
+  await h.act(async () => { idInput.dispatchEvent(new h.dom.window.Event('change', { bubbles: true })) })
+  const claims = { sub: 'provider-1', role: 'provider', exp: Math.floor(Date.now() / 1000) + 3600 }
+  const accessToken = `header.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.signature`
+  const calls = []
+  let uploadStatus = 503
+  globalThis.fetch = async request => {
+    const pathname = new URL(request.url).pathname.replace(/^.*\/v1/, '')
+    calls.push(pathname)
+    if (pathname === '/auth/login') return Response.json({ accessToken })
+    if (pathname === '/providers/me/verification') return Response.json({}, { status: uploadStatus })
+    return new Response(null, { status: 204 })
+  }
+  await h.submit()
+  await h.waitFor(() => /تعذّر رفع صورة الهوية/.test(h.container.textContent))
+  assert.equal(h.session.getSession().status, 'guest')
+  assert.ok(calls.includes('/auth/logout'))
+  assert.equal(h.find('[name=email]').closest('fieldset').disabled, true)
+  uploadStatus = 200
+  calls.length = 0
+  await h.submit()
+  await h.waitFor(() => h.session.getSession().status === 'authenticated')
+  assert.deepEqual(calls.slice(0, 2), ['/auth/login', '/providers/me/verification'])
 })
