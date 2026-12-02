@@ -24,14 +24,14 @@ export function useProtectedImage(userId: string) {
       .then((blob) => {
         if (cancelled) return
         if (!blob.type.startsWith('image/')) {
-          setState({ status: 'error', message: 'The uploaded document is not a displayable image.' })
+          setState({ status: 'error', message: 'المستند المرفوع ليس صورة قابلة للعرض.' })
           return
         }
         objectUrl = URL.createObjectURL(blob)
         setState({ status: 'ready', url: objectUrl })
       })
       .catch((error: unknown) => {
-        if (!cancelled) setState({ status: 'error', message: getErrorMessage(error, 'Could not load the ID image.') })
+        if (!cancelled) setState({ status: 'error', message: getErrorMessage(error, 'تعذّر تحميل صورة الهوية.') })
       })
 
     return () => {

@@ -34,14 +34,13 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         <Card role="alert">
           <CardContent sx={{ p: { xs: 3, sm: 4 } }}>
             <Typography variant="h3" component="h2" gutterBottom>
-              This page could not be loaded
+              تعذّر تحميل هذه الصفحة
             </Typography>
             <Typography color="text.secondary" sx={{ mb: 2.5 }}>
-              Something went wrong while loading this section. The rest of the dashboard is still
-              working. Check your connection and try again.
+              حدث خطأ أثناء تحميل هذا القسم، وبقية أقسام لوحة التحكم تعمل بشكل طبيعي. تحقّق من اتصالك بالإنترنت ثم حاول مرة أخرى.
             </Typography>
             <Button variant="contained" onClick={this.handleRetry}>
-              Retry
+              إعادة المحاولة
             </Button>
           </CardContent>
         </Card>

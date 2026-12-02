@@ -29,7 +29,7 @@ export function DashboardLayout() {
           '&:focus': { top: 8 },
         }}
       >
-        Skip to content
+        تخطَّ إلى المحتوى
       </Box>
 
       <Header menuOpen={drawerOpen} onMenuClick={toggleDrawer} />

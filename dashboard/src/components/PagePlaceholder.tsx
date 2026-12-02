@@ -11,11 +11,11 @@ export function PagePlaceholder({ stage, summary }: PagePlaceholderProps) {
     <Card>
       <CardContent sx={{ p: { xs: 3, sm: 4 } }}>
         <Typography variant="h3" component="h2" gutterBottom>
-          Placeholder
+          قيد الإنشاء
         </Typography>
         <Typography color="text.secondary">{summary}</Typography>
         <Typography color="text.secondary" sx={{ mt: 1 }}>
-          Content for this page is built in {stage}.
+          سيتم بناء محتوى هذه الصفحة في {stage}.
         </Typography>
       </CardContent>
     </Card>

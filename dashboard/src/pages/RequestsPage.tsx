@@ -91,19 +91,19 @@ export default function RequestsPage() {
 
   return (
     <>
-      <PageHeader title="Service Requests" description="All service posts on the platform." />
+      <PageHeader title="طلبات الخدمة" description="جميع طلبات الخدمة على المنصة." />
 
       <Card>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, p: 2 }}>
           <TextField
             select
-            label="Status"
+            label="الحالة"
             value={filters.status}
             onChange={(event) => updateFilters({ status: event.target.value as StatusFilter })}
             size="small"
             sx={{ flex: '1 1 160px', minWidth: 140, maxWidth: 220 }}
           >
-            <MenuItem value="all">All statuses</MenuItem>
+            <MenuItem value="all">جميع الحالات</MenuItem>
             {POST_STATUSES.map((status) => (
               <MenuItem key={status} value={status}>
                 {STATUS_LABELS[status]}
@@ -113,28 +113,28 @@ export default function RequestsPage() {
 
           <TextField
             select
-            label="Category"
+            label="الفئة"
             value={filters.categoryId}
             onChange={(event) => updateFilters({ categoryId: event.target.value })}
             size="small"
             error={categoriesQuery.isError}
-            helperText={categoriesQuery.isError ? 'Could not load categories.' : undefined}
+            helperText={categoriesQuery.isError ? 'تعذّر تحميل الفئات.' : undefined}
             sx={{ flex: '1 1 200px', minWidth: 160, maxWidth: 260 }}
           >
-            <MenuItem value="">All categories</MenuItem>
+            <MenuItem value="">جميع الفئات</MenuItem>
             {filters.categoryId && !categoryKnown ? (
-              <MenuItem value={filters.categoryId}>Selected category</MenuItem>
+              <MenuItem value={filters.categoryId}>الفئة المحددة</MenuItem>
             ) : null}
             {categories.map((category) => (
               <MenuItem key={category.id} value={category.id}>
-                {category.nameEn}
+                {category.nameAr}
               </MenuItem>
             ))}
           </TextField>
 
           <TextField
-            label="City"
-            placeholder="Filter by city"
+            label="المدينة"
+            placeholder="تصفية حسب المدينة"
             type="search"
             value={cityDraft ?? filters.city}
             onChange={(event) => setCityDraft(event.target.value)}
@@ -154,13 +154,13 @@ export default function RequestsPage() {
 
           {showingFilters ? (
             <Button color="inherit" onClick={clearFilters}>
-              Clear filters
+              مسح عوامل التصفية
             </Button>
           ) : null}
         </Box>
 
         {requestsQuery.isPending ? (
-          <Box sx={{ p: 2 }} role="status" aria-busy="true" aria-label="Loading service requests">
+          <Box sx={{ p: 2 }} role="status" aria-busy="true" aria-label="جارٍ تحميل طلبات الخدمة">
             {Array.from({ length: 8 }, (_, i) => (
               <Skeleton key={i} variant="rounded" height={46} sx={{ mb: 1.25 }} />
             ))}
@@ -171,24 +171,24 @@ export default function RequestsPage() {
               severity="error"
               action={
                 <Button color="inherit" size="small" onClick={() => void requestsQuery.refetch()}>
-                  Retry
+                  إعادة المحاولة
                 </Button>
               }
             >
-              {getErrorMessage(requestsQuery.error, 'Could not load service requests.')}
+              {getErrorMessage(requestsQuery.error, 'تعذّر تحميل طلبات الخدمة.')}
             </Alert>
           </Box>
         ) : requests.length === 0 ? (
           <Box sx={{ p: 5, textAlign: 'center' }}>
             <Typography variant="h3" component="h2" gutterBottom>
-              {showingFilters ? 'No requests match these filters' : 'No service requests yet'}
+              {showingFilters ? 'لا توجد طلبات تطابق عوامل التصفية' : 'لا توجد طلبات خدمة بعد'}
             </Typography>
             <Typography color="text.secondary" sx={{ mb: showingFilters ? 2 : 0 }}>
-              {showingFilters ? 'Try changing or clearing the filters.' : 'Service requests will appear here.'}
+              {showingFilters ? 'جرّب تعديل عوامل التصفية أو مسحها.' : 'ستظهر طلبات الخدمة هنا.'}
             </Typography>
             {showingFilters ? (
               <Button variant="outlined" onClick={clearFilters}>
-                Clear filters
+                مسح عوامل التصفية
               </Button>
             ) : null}
           </Box>

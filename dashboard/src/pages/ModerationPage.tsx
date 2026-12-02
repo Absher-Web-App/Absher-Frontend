@@ -87,7 +87,7 @@ export default function ModerationPage() {
     if (!statusTarget) return
     await statusMutation.mutateAsync({ item: statusTarget, body })
     setStatusTarget(null)
-    setNotice('Moderation status updated.')
+    setNotice('تم تحديث حالة الإشراف.')
   }
 
   // ---- Suspend / unsuspend the provider ----
@@ -102,7 +102,7 @@ export default function ModerationPage() {
       ])
       setSuspendTarget(null)
       setNotice(
-        item.providerSuspended ? `${item.providerName} was unsuspended.` : `${item.providerName} was suspended.`,
+        item.providerSuspended ? `تم رفع الإيقاف عن ${item.providerName}.` : `تم إيقاف ${item.providerName}.`,
       )
     },
     onError: (error) => {
@@ -131,7 +131,7 @@ export default function ModerationPage() {
 
   return (
     <>
-      <PageHeader title="Moderation Inbox" description="Private client notes and cancellation records." />
+      <PageHeader title="صندوق الإشراف" description="الملاحظات الخاصة للعملاء وسجلات الإلغاء." />
 
       {actionError ? (
         <Alert severity="error" onClose={() => setActionError(null)} sx={{ mb: 2 }}>
@@ -143,24 +143,24 @@ export default function ModerationPage() {
         <Tabs
           value={filters.type}
           onChange={(_event, value: TypeFilter) => updateFilters({ type: value })}
-          aria-label="Filter by record type"
+          aria-label="تصفية حسب نوع السجل"
           variant="scrollable"
           sx={{ px: 2, borderBottom: 1, borderColor: 'divider' }}
         >
-          <Tab label="All" value="all" />
-          <Tab label="Private notes" value="admin_note" />
-          <Tab label="Cancellations" value="cancellation" />
+          <Tab label="الكل" value="all" />
+          <Tab label="ملاحظات خاصة" value="admin_note" />
+          <Tab label="الإلغاءات" value="cancellation" />
         </Tabs>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 2, p: 2 }}>
           <TextField
             select
-            label="Status"
+            label="الحالة"
             value={filters.status}
             onChange={(event) => updateFilters({ status: event.target.value as StatusFilter })}
             size="small"
             sx={{ flex: '1 1 180px', minWidth: 160, maxWidth: 240 }}
           >
-            <MenuItem value="all">All statuses</MenuItem>
+            <MenuItem value="all">جميع الحالات</MenuItem>
             {ADMIN_STATUSES.map((status) => (
               <MenuItem key={status} value={status}>
                 {ADMIN_STATUS_LABELS[status]}
@@ -169,14 +169,14 @@ export default function ModerationPage() {
           </TextField>
           {showingFilters ? (
             <Button color="inherit" onClick={clearFilters}>
-              Clear filters
+              مسح عوامل التصفية
             </Button>
           ) : null}
         </Box>
       </Card>
 
       {moderationQuery.isPending ? (
-        <Box role="status" aria-busy="true" aria-label="Loading moderation records" sx={{ display: 'grid', gap: 2 }}>
+        <Box role="status" aria-busy="true" aria-label="جارٍ تحميل سجلات الإشراف" sx={{ display: 'grid', gap: 2 }}>
           {Array.from({ length: 4 }, (_, i) => (
             <Skeleton key={i} variant="rounded" height={190} />
           ))}
@@ -186,25 +186,25 @@ export default function ModerationPage() {
           severity="error"
           action={
             <Button color="inherit" size="small" onClick={() => void moderationQuery.refetch()}>
-              Retry
+              إعادة المحاولة
             </Button>
           }
         >
-          {getErrorMessage(moderationQuery.error, 'Could not load moderation records.')}
+          {getErrorMessage(moderationQuery.error, 'تعذّر تحميل سجلات الإشراف.')}
         </Alert>
       ) : items.length === 0 ? (
         <Card sx={{ p: 5, textAlign: 'center' }}>
           <Typography variant="h3" component="h2" gutterBottom>
-            {showingFilters ? 'No records match these filters' : 'The inbox is empty'}
+            {showingFilters ? 'لا توجد سجلات تطابق عوامل التصفية' : 'صندوق الإشراف فارغ'}
           </Typography>
           <Typography color="text.secondary" sx={{ mb: showingFilters ? 2 : 0 }}>
             {showingFilters
-              ? 'Try changing or clearing the filters.'
-              : 'Private notes and cancellation records will appear here.'}
+              ? 'جرّب تعديل عوامل التصفية أو مسحها.'
+              : 'ستظهر هنا الملاحظات الخاصة وسجلات الإلغاء.'}
           </Typography>
           {showingFilters ? (
             <Button variant="outlined" onClick={clearFilters}>
-              Clear filters
+              مسح عوامل التصفية
             </Button>
           ) : null}
         </Card>

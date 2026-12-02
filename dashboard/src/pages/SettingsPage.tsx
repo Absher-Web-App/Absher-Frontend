@@ -4,8 +4,8 @@ import { PagePlaceholder } from '../components/PagePlaceholder'
 export default function SettingsPage() {
   return (
     <>
-      <PageHeader title="Settings" description="System and account settings." />
-      <PagePlaceholder stage="Stage 4" summary="A minimal settings page will appear here." />
+      <PageHeader title="الإعدادات" description="إعدادات النظام والحساب." />
+      <PagePlaceholder stage="المرحلة 4" summary="ستظهر هنا صفحة إعدادات مبسّطة." />
     </>
   )
 }

@@ -1,14 +1,14 @@
 import type { AdminStatus, ModerationItemResponse } from '../../api/types'
 
 export const TYPE_LABELS: Record<ModerationItemResponse['type'], string> = {
-  admin_note: 'Private note',
-  cancellation: 'Cancellation',
+  admin_note: 'ملاحظة خاصة',
+  cancellation: 'إلغاء',
 }
 
 export const ADMIN_STATUS_LABELS: Record<AdminStatus, string> = {
-  unread: 'Unread',
-  reviewed: 'Reviewed',
-  action_taken: 'Action taken',
+  unread: 'غير مقروء',
+  reviewed: 'تمت المراجعة',
+  action_taken: 'تم اتخاذ إجراء',
 }
 
 export const ADMIN_STATUS_COLORS: Record<AdminStatus, 'warning' | 'success' | 'primary'> = {
@@ -18,6 +18,6 @@ export const ADMIN_STATUS_COLORS: Record<AdminStatus, 'warning' | 'success' | 'p
 }
 
 export const CANCEL_STATUS_LABELS: Record<NonNullable<ModerationItemResponse['postStatusAtCancel']>, string> = {
-  assigned: 'Assigned',
-  on_the_way: 'On the way',
+  assigned: 'مُسنَد',
+  on_the_way: 'في الطريق',
 }

@@ -24,7 +24,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 
 export function VerificationCard({ item, onReview }: VerificationCardProps) {
   return (
-    <Card component="article" aria-label={`ID verification for ${item.fullName}`} sx={{ height: '100%' }}>
+    <Card component="article" aria-label={`توثيق هوية ${item.fullName}`} sx={{ height: '100%' }}>
       <CardContent sx={{ p: { xs: 2, sm: 3 }, height: '100%', display: 'flex', flexDirection: 'column', gap: 2 }}>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1 }}>
           <Typography variant="h3" component="h2" dir="auto" sx={{ overflowWrap: 'anywhere' }}>
@@ -39,16 +39,18 @@ export function VerificationCard({ item, onReview }: VerificationCardProps) {
         </Box>
 
         <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
-          <Field label="Email">{item.email}</Field>
-          <Field label="Phone">
+          <Field label="البريد الإلكتروني">
+            <span dir="ltr">{item.email}</span>
+          </Field>
+          <Field label="رقم الجوال">
             <span dir="ltr">{item.phone}</span>
           </Field>
-          <Field label="City">{item.city}</Field>
-          <Field label="Last updated">{formatDateTime(item.updatedAt)}</Field>
+          <Field label="المدينة">{item.city}</Field>
+          <Field label="آخر تحديث">{formatDateTime(item.updatedAt)}</Field>
         </Box>
 
         {item.bio ? (
-          <Field label="Bio">
+          <Field label="نبذة">
             <Box
               component="span"
               sx={{ display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
@@ -60,7 +62,7 @@ export function VerificationCard({ item, onReview }: VerificationCardProps) {
 
         {item.verificationRejectionReason ? (
           <Box sx={{ p: 1.5, borderRadius: 2, bgcolor: 'action.hover' }}>
-            <Field label="Previous rejection reason">{item.verificationRejectionReason}</Field>
+            <Field label="سبب الرفض السابق">{item.verificationRejectionReason}</Field>
           </Box>
         ) : null}
 
@@ -70,13 +72,13 @@ export function VerificationCard({ item, onReview }: VerificationCardProps) {
             size="small"
             disabled={!item.hasIdDocument}
             onClick={() => onReview(item)}
-            aria-label={`Review ID for ${item.fullName}`}
+            aria-label={`مراجعة هوية ${item.fullName}`}
           >
-            Review ID
+            مراجعة الهوية
           </Button>
           {!item.hasIdDocument ? (
             <Typography variant="body2" color="text.secondary">
-              No ID uploaded yet
+              لم يتم رفع هوية بعد
             </Typography>
           ) : null}
         </Box>

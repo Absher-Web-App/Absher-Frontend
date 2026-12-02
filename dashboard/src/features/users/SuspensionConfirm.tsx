@@ -32,24 +32,24 @@ export function SuspensionConfirm({ user, loading, onConfirm, onCancel }: Suspen
 
   let description: string
   if (!suspending) {
-    description = `${name} will no longer be suspended.`
+    description = `سيتم رفع الإيقاف عن ${name}.`
   } else if (user?.role === 'provider') {
-    description = `${name} will be suspended. A suspended provider cannot submit new offers, and their login session will be ended.`
+    description = `سيتم إيقاف ${name}. لا يمكن للمزوّد الموقوف تقديم عروض جديدة، وسيتم إنهاء جلسة تسجيل دخوله.`
   } else {
-    description = `${name} will be suspended and their login session will be ended.`
+    description = `سيتم إيقاف ${name} وإنهاء جلسة تسجيل دخوله.`
   }
 
   return (
     <ConfirmDialog
       open={user !== null}
-      title={suspending ? 'Suspend this user?' : 'Unsuspend this user?'}
+      title={suspending ? 'إيقاف هذا المستخدم؟' : 'رفع الإيقاف عن هذا المستخدم؟'}
       message={
         <>
           <Typography component="p" color="text.secondary">
             {description}
           </Typography>
           <TextField
-            label="Reason (optional)"
+            label="السبب (اختياري)"
             value={reason}
             onChange={(event) => setReason(event.target.value)}
             multiline
@@ -62,7 +62,7 @@ export function SuspensionConfirm({ user, loading, onConfirm, onCancel }: Suspen
           />
         </>
       }
-      confirmLabel={suspending ? 'Suspend' : 'Unsuspend'}
+      confirmLabel={suspending ? 'إيقاف' : 'رفع الإيقاف'}
       confirmColor={suspending ? 'error' : 'success'}
       loading={loading}
       onConfirm={() => onConfirm(reason.trim())}

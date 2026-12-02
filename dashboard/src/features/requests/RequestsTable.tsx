@@ -11,7 +11,7 @@ import {
 } from '@mui/material'
 
 import type { AdminPostItemResponse } from '../../api/types'
-import { formatDate } from '../../utils/format'
+import { formatNumber } from '../../utils/format'
 import { StatusChips } from './StatusChips'
 
 interface RequestsTableProps {
@@ -21,12 +21,14 @@ interface RequestsTableProps {
 
 export function RequestsTable({ requests, onOpen }: RequestsTableProps) {
   const cellSx = {
-    px: { xs: 0.75, sm: 1, md: 1.5 },
-    py: { xs: 1.25, sm: 1.5, md: 1.75 },
-    fontSize: { xs: '0.75rem', sm: '0.8125rem', md: '0.875rem' },
-    overflowWrap: 'anywhere',
-    wordBreak: 'break-word',
+    px: { xs: 1, sm: 1.5, md: 2 },
+    py: { xs: 1.5, sm: 1.75, md: 2 },
+    fontSize: { xs: '0.7rem', sm: '0.8rem', md: '0.875rem' },
+    whiteSpace: 'normal',
+    overflowWrap: 'break-word',
+    wordBreak: 'normal',
     minWidth: 0,
+    verticalAlign: 'middle',
   }
 
   return (
@@ -36,69 +38,46 @@ export function RequestsTable({ requests, onOpen }: RequestsTableProps) {
         maxWidth: '100%',
         minWidth: 0,
         overflowX: 'hidden',
-        overflowY: 'hidden',
       }}
     >
       <Table
-        aria-label="Service requests"
+        aria-label="طلبات الخدمة"
         sx={{
           width: '100%',
-          minWidth: 0,
           tableLayout: 'fixed',
 
-          '& th, & td': {
-            ...cellSx,
-          },
+          '& th, & td': cellSx,
 
           // Category
           '& th:nth-of-type(1), & td:nth-of-type(1)': {
-            width: { xs: '17%', md: '14%' },
+            width: { xs: '25%', md: '20%' },
           },
 
           // Client
           '& th:nth-of-type(2), & td:nth-of-type(2)': {
-            width: { xs: '15%', md: '12%' },
-          },
-
-          // Provider
-          '& th:nth-of-type(3), & td:nth-of-type(3)': {
-            width: { xs: '14%', md: '12%' },
+            width: { xs: '25%', md: '20%' },
           },
 
           // City / Area
-          '& th:nth-of-type(4), & td:nth-of-type(4)': {
-            width: { xs: '16%', md: '13%' },
+          '& th:nth-of-type(3), & td:nth-of-type(3)': {
+            display: { xs: 'none', sm: 'table-cell' },
+            width: { sm: '20%', md: '18%' },
           },
 
           // Max price
-          '& th:nth-of-type(5), & td:nth-of-type(5)': {
-            width: { xs: '12%', md: '11%' },
-          },
-
-          // Offers
-          '& th:nth-of-type(6), & td:nth-of-type(6)': {
-            width: '7%',
-            display: { xs: 'none', md: 'table-cell' },
+          '& th:nth-of-type(4), & td:nth-of-type(4)': {
+            display: { xs: 'none', sm: 'table-cell' },
+            width: { sm: '15%', md: '14%' },
           },
 
           // Status
-          '& th:nth-of-type(7), & td:nth-of-type(7)': {
-            width: { xs: '16%', md: '12%' },
-          },
-
-          // Created
-          '& th:nth-of-type(8), & td:nth-of-type(8)': {
-            width: '11%',
-            display: { xs: 'none', md: 'table-cell' },
+          '& th:nth-of-type(5), & td:nth-of-type(5)': {
+            width: { xs: '25%', md: '16%' },
           },
 
           // Details
-          '& th:nth-of-type(9), & td:nth-of-type(9)': {
-            width: { xs: '10%', md: '8%' },
-          },
-
-          '& .MuiTableCell-root': {
-            verticalAlign: 'middle',
+          '& th:nth-of-type(6), & td:nth-of-type(6)': {
+            width: { xs: '25%', md: '12%' },
           },
 
           '& .MuiChip-root': {
@@ -108,15 +87,12 @@ export function RequestsTable({ requests, onOpen }: RequestsTableProps) {
       >
         <TableHead>
           <TableRow>
-            <TableCell>Category</TableCell>
-            <TableCell>Client</TableCell>
-            <TableCell>Provider</TableCell>
-            <TableCell>City / Area</TableCell>
-            <TableCell align="right">Max price</TableCell>
-            <TableCell align="center">Offers</TableCell>
-            <TableCell>Status</TableCell>
-            <TableCell>Created</TableCell>
-            <TableCell align="center">Details</TableCell>
+            <TableCell>الفئة</TableCell>
+            <TableCell>العميل</TableCell>
+            <TableCell>المدينة / الحي</TableCell>
+            <TableCell align="right">الحد الأقصى للسعر</TableCell>
+            <TableCell>الحالة</TableCell>
+            <TableCell align="center">التفاصيل</TableCell>
           </TableRow>
         </TableHead>
 
@@ -126,32 +102,27 @@ export function RequestsTable({ requests, onOpen }: RequestsTableProps) {
               key={request.id}
               hover
               onClick={() => onOpen(request)}
-              sx={{
-                cursor: 'pointer',
-              }}
+              sx={{ cursor: 'pointer' }}
             >
               <TableCell sx={{ fontWeight: 700 }}>
-                {request.category.nameEn}
+                {request.category.nameAr}
 
                 <Box
                   component="span"
-                  dir="rtl"
+                  dir="ltr"
                   sx={{
                     display: 'block',
                     fontWeight: 400,
                     color: 'text.secondary',
+                    textAlign: 'right',
                   }}
                 >
-                  {request.category.nameAr}
+                  {request.category.nameEn}
                 </Box>
               </TableCell>
 
               <TableCell>
                 {request.clientName}
-              </TableCell>
-
-              <TableCell>
-                {request.assignedProviderName ?? '—'}
               </TableCell>
 
               <TableCell>
@@ -169,18 +140,13 @@ export function RequestsTable({ requests, onOpen }: RequestsTableProps) {
               </TableCell>
 
               <TableCell align="right">
-                {request.maxPrice.toLocaleString('en-US')}
-              </TableCell>
-
-              <TableCell align="center">
-                {request.offersCount}
+                {formatNumber(request.maxPrice)}
               </TableCell>
 
               <TableCell>
                 <Box
                   sx={{
                     maxWidth: '100%',
-                    overflowWrap: 'anywhere',
                     '& .MuiChip-root': {
                       maxWidth: '100%',
                       height: 'auto',
@@ -200,10 +166,6 @@ export function RequestsTable({ requests, onOpen }: RequestsTableProps) {
                 </Box>
               </TableCell>
 
-              <TableCell>
-                {formatDate(request.createdAt)}
-              </TableCell>
-
               <TableCell align="center">
                 <Button
                   size="small"
@@ -212,14 +174,15 @@ export function RequestsTable({ requests, onOpen }: RequestsTableProps) {
                     minWidth: 0,
                     px: { xs: 0.75, sm: 1.5 },
                     fontSize: { xs: '0.7rem', sm: '0.8125rem' },
+                    whiteSpace: 'nowrap',
                   }}
                   onClick={(event) => {
                     event.stopPropagation()
                     onOpen(request)
                   }}
-                  aria-label={`View details of ${request.category.nameEn} request by ${request.clientName}`}
+                  aria-label={`عرض تفاصيل طلب ${request.category.nameAr} للعميل ${request.clientName}`}
                 >
-                  View
+                  عرض
                 </Button>
               </TableCell>
             </TableRow>
@@ -227,8 +190,8 @@ export function RequestsTable({ requests, onOpen }: RequestsTableProps) {
 
           {requests.length === 0 && (
             <TableRow>
-              <TableCell colSpan={9} align="center">
-                No requests found.
+              <TableCell colSpan={6} align="center">
+                لا توجد طلبات.
               </TableCell>
             </TableRow>
           )}

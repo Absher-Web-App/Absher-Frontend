@@ -1,40 +1,21 @@
-import { Box, Typography } from '@mui/material'
+import { Box } from '@mui/material'
+import absherLogo from '../assets/brand/absher-logo.png'
 
-/**
- * TEMPORARY brand mark (text-based). Replace the inner <Box> with the real
- * Absher logo asset from src/assets when it is available.
- * This is the only graphic element allowed in the dashboard chrome.
- */
 interface BrandMarkProps {
-  /** Light-on-dark variant for purple backgrounds. */
-  inverted?: boolean
+  /** Rendered height in px. The width follows the logo's own aspect ratio (141 x 67). */
+  height?: number
 }
 
-export function BrandMark({ inverted = false }: BrandMarkProps) {
+/** The official Absher logo, unmodified. It is dark navy with a green check, so use it on light surfaces. */
+export function BrandMark({ height = 44 }: BrandMarkProps) {
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-      <Box
-        aria-hidden="true"
-        sx={{
-          width: 38,
-          height: 38,
-          borderRadius: '12px',
-          display: 'grid',
-          placeItems: 'center',
-          color: inverted ? 'primary.main' : 'primary.contrastText',
-          fontWeight: 800,
-          fontSize: '1.25rem',
-          background: inverted ? '#FFFFFF' : 'linear-gradient(135deg, #7A7EC7 0%, #47489A 100%)',
-        }}
-      >
-        A
-      </Box>
-      <Typography
-        component="span"
-        sx={{ fontWeight: 800, fontSize: '1.375rem', color: inverted ? '#FFFFFF' : 'primary.main', letterSpacing: '-0.01em' }}
-      >
-        Absher
-      </Typography>
-    </Box>
+    <Box
+      component="img"
+      src={absherLogo}
+      alt="أبشر"
+      width={141}
+      height={67}
+      sx={{ display: 'block', height, width: 'auto', maxWidth: '100%', objectFit: 'contain' }}
+    />
   )
 }
