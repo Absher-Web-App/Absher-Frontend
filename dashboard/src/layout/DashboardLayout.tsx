@@ -1,6 +1,7 @@
 import { Box, Drawer } from '@mui/material'
 import { useCallback, useState } from 'react'
 import { Outlet } from 'react-router-dom'
+import backgroundImage from '../assets/brand/absher-login-promo.png'
 import { SIDEBAR_WIDTH } from '../theme/theme'
 import { Header } from './Header'
 import { Sidebar, SidebarNav } from './Sidebar'
@@ -12,7 +13,27 @@ export function DashboardLayout() {
   const toggleDrawer = useCallback(() => setDrawerOpen((open) => !open), [])
 
   return (
-    <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', bgcolor: 'background.default' }}>
+    <Box
+      sx={{
+        minHeight: '100vh',
+        display: 'flex',
+        flexDirection: 'column',
+        bgcolor: 'background.default',
+
+        '&::before': {
+          content: '""',
+          position: 'fixed',
+          inset: 0,
+          zIndex: 1,
+          pointerEvents: 'none',
+          backgroundImage: `url(${backgroundImage})`,
+          backgroundRepeat: 'no-repeat',
+          backgroundPosition: 'center',
+          backgroundSize: 'cover',
+          opacity: 0.04,
+        },
+      }}
+    >
       <Box
         component="a"
         href="#main-content"
@@ -29,7 +50,7 @@ export function DashboardLayout() {
           '&:focus': { top: 8 },
         }}
       >
-        Skip to content
+        تخطَّ إلى المحتوى
       </Box>
 
       <Header menuOpen={drawerOpen} onMenuClick={toggleDrawer} />

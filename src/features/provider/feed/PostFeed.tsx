@@ -32,10 +32,15 @@ function FeedSkeleton() {
 }
 
 /** The provider's open-posts feed (US-05): category chips, advanced filters, cards and pages. */
-export function PostFeed({ filters, onChange, onReset }: {
-  filters: FeedFilters; onChange: (filters: FeedFilters) => void; onReset: () => void
+export function PostFeed({ filters, cursor, previousCursor, onPageChange, onChange, onReset }: {
+  filters: FeedFilters
+  cursor: string | null
+  previousCursor: string | null | undefined
+  onPageChange: (page: number, cursor: string | null) => void
+  onChange: (filters: FeedFilters) => void
+  onReset: () => void
 }) {
-  const query = useOpenPosts(filters)
+  const query = useOpenPosts(filters, cursor)
   const categories = useCategories()
   const cooldown = useRetryAfter(categories.error)
   const now = useFeedExpiry(query.data?.items ?? [], query.refetch)
@@ -46,7 +51,10 @@ export function PostFeed({ filters, onChange, onReset }: {
   )
   const selectedMissing = Boolean(filters.categoryId && categories.data && !names.has(filters.categoryId))
   const chooseCategory = (categoryId?: string) => onChange(changedFeedFilters({ ...filters, categoryId }))
-  const lastPage = !query.data || filters.page >= 1_000_000 || filters.page * filters.pageSize >= query.data.total
+  const cursorPage = query.data && 'nextCursor' in query.data ? query.data : undefined
+  const hasNext = Boolean(cursorPage ? cursorPage.nextCursor !== null
+    : query.data && 'total' in query.data && filters.page * filters.pageSize < query.data.total)
+  const lastPage = filters.page >= 1_000_000 || !hasNext
 
   return (
     <>
@@ -98,15 +106,16 @@ export function PostFeed({ filters, onChange, onReset }: {
             </div>
           )}
 
-          {(filters.page > 1 || !lastPage) && (
+          {(filters.page > 1 || cursor || !lastPage) && (
             <nav className="feed-pagination" aria-label="صفحات الطلبات">
-              <button type="button" className="landing-button feed-button-ghost" disabled={filters.page <= 1 || query.isFetching}
-                onClick={() => onChange({ ...filters, page: filters.page - 1 })}>السابق</button>
+              <button type="button" className="landing-button feed-button-ghost"
+                disabled={filters.page <= 1 || query.isFetching || Boolean(cursorPage && previousCursor === undefined)}
+                onClick={() => onPageChange(filters.page - 1, previousCursor ?? null)}>السابق</button>
               <span>صفحة {filters.page}</span>
               <button type="button" className="landing-button feed-button-ghost" disabled={lastPage || query.isFetching}
-                onClick={() => onChange({ ...filters, page: filters.page + 1 })}>التالي</button>
-              {filters.page > 1 && (
-                <button type="button" className="landing-button feed-button-ghost" onClick={() => onChange({ ...filters, page: 1 })}>الأولى</button>
+                onClick={() => onPageChange(filters.page + 1, cursorPage?.nextCursor ?? null)}>التالي</button>
+              {(filters.page > 1 || cursor) && (
+                <button type="button" className="landing-button feed-button-ghost" onClick={() => onPageChange(1, null)}>الأولى</button>
               )}
             </nav>
           )}

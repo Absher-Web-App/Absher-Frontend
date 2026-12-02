@@ -36,15 +36,32 @@ const pageSchema = z.object({
   currency: z.string().regex(/^[A-Z]{3}$/).nullish().transform(value => value ?? null),
 })
 
+const gatewayEarningsSchema = z.object({
+  totalEarned: amount,
+  heldPending: amount,
+  currency: pageSchema.shape.currency,
+  payouts: pageSchema.pick({ page: true, total: true }).extend({
+    data: z.array(entrySchema), limit: pageSchema.shape.pageSize.max(MAX_EARNINGS_PAGE_SIZE),
+  }),
+})
+
 export function earningsPath({ page, pageSize }: EarningsParams): `/${string}` {
-  const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize) })
+  const query = new URLSearchParams({ page: String(page), limit: String(pageSize) })
   return `/payments/earnings?${query}`
 }
 
 export function createEarningsSource(
   get: (path: `/${string}`, signal: AbortSignal) => Promise<unknown>,
 ): EarningsSource {
-  return (params, signal) => get(earningsPath(params), signal)
+  return async (params, signal) => {
+    const result = gatewayEarningsSchema.safeParse(await get(earningsPath(params), signal))
+    if (!result.success) throw new ApiError('The gateway returned an invalid earnings list.', { kind: 'invalid-response' })
+    const { totalEarned, heldPending, currency, payouts: { data, limit, page, total } } = result.data
+    if (page !== params.page || limit !== params.pageSize || data.length > limit) {
+      throw new ApiError('The gateway returned an invalid earnings list.', { kind: 'invalid-response' })
+    }
+    return { items: data, page, pageSize: limit, total, currency, totals: { paidOut: totalEarned, held: heldPending } }
+  }
 }
 
 export async function fetchEarnings(source: EarningsSource, params: EarningsParams, signal: AbortSignal): Promise<EarningsPage> {

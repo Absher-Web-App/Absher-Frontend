@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import { appConfig } from '../../../app/config'
 import { authenticatedRequest, getSession } from '../../auth/session'
 import { ApiError } from '../../../shared/api/apiError'
@@ -17,24 +18,43 @@ export async function createPost(post: CreatePost): Promise<{ id: string }> {
     return createMockPost(clientId, post)
   }
 
-  const result = await authenticatedRequest<{ id?: unknown } | null>('/posts', { method: 'POST', json: post })
+  const { categoryId, description, city, area, latitude, longitude, max_price, timing_type, expires_at, scheduled_at, exact_address } = post
+  const result = await authenticatedRequest<{ id?: unknown } | null>('/posts', {
+    method: 'POST',
+    json: {
+      categoryId, description, city, area,
+      maxPrice: max_price,
+      timingType: timing_type,
+      ...(expires_at && { expiresAt: expires_at }),
+      ...(scheduled_at && { scheduledAt: scheduled_at }),
+      ...(exact_address !== null && { exactAddress: exact_address }),
+      ...(latitude !== null && longitude !== null && { latitude, longitude }),
+    },
+  })
   if (typeof result?.id !== 'string' || !result.id.trim()) {
     throw new ApiError('The gateway did not return a post ID.', { kind: 'invalid-response' })
   }
   return { id: result.id }
 }
 
-export async function getMyPosts(clientId: string, signal: AbortSignal) {
+const postListLimit = 20
+const postListPage = z.object({ data: z.array(z.unknown()).max(postListLimit), nextCursor: z.string().min(1).nullable() })
+
+export async function getMyPosts(clientId: string, signal: AbortSignal, cursor: string | null = null) {
   if (clientId !== currentClientId()) throw unavailablePost()
-  let result: unknown
   if (import.meta.env.DEV && appConfig.useMockApi) {
     const { listMockPosts } = await import('../../../mocks/posts')
     signal.throwIfAborted()
-    result = listMockPosts(clientId)
-  } else {
-    result = await authenticatedRequest<unknown>('/posts/mine', { signal })
+    return { items: parseOwnedPostList(listMockPosts(clientId), clientId), nextCursor: null }
   }
-  return parseOwnedPostList(result, clientId)
+  const query = new URLSearchParams({ limit: String(postListLimit) })
+  if (cursor) query.set('cursor', cursor)
+  const result = postListPage.safeParse(await authenticatedRequest<unknown>(`/posts/mine?${query}`, { signal }))
+  if (!result.success || (cursor !== null && result.data.nextCursor === cursor)) {
+    throw new ApiError('The gateway returned an invalid post list.', { kind: 'invalid-response' })
+  }
+  if (clientId !== currentClientId()) throw unavailablePost()
+  return { items: parseOwnedPostList(result.data.data, clientId), nextCursor: result.data.nextCursor }
 }
 
 export async function getOwnedPost(clientId: string, postId: string, signal: AbortSignal) {
@@ -50,9 +70,6 @@ export async function getOwnedPost(clientId: string, postId: string, signal: Abo
   return parseOwnedPost(result, clientId, postId)
 }
 
-// Enable gateway cancellation here once its method and path are confirmed.
-export const canCancelOpenPost = import.meta.env.DEV && appConfig.useMockApi
-
 export async function cancelOpenPost(clientId: string, postId: string) {
   if (clientId !== currentClientId()) throw unavailablePost()
   if (import.meta.env.DEV && appConfig.useMockApi) {
@@ -60,5 +77,5 @@ export async function cancelOpenPost(clientId: string, postId: string) {
     cancelMockPost(clientId, postId)
     return
   }
-  throw new Error('Permanent cancellation is unavailable at the gateway.')
+  await authenticatedRequest(`/posts/${encodeURIComponent(postId)}/cancel`, { method: 'POST', response: 'empty' })
 }

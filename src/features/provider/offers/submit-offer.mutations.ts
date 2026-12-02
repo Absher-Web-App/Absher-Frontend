@@ -3,7 +3,7 @@ import { queryKeys } from '../../../shared/lib/queryKeys'
 import { publicPostKey } from '../feed/postDetails.queries'
 import type { PublicPost } from '../feed/feed.types'
 import { assertProviderAccount } from '../providerSession'
-import { canSubmitProviderOffer, getOfferEligibility, submitProviderOffer } from './submit-offer.api'
+import { getOfferEligibility, submitProviderOffer } from './submit-offer.api'
 import type { OfferEligibility } from './offers.types'
 import type { SubmitOfferInput } from './offer.schema'
 
@@ -11,7 +11,7 @@ export const offerEligibilityKey = (accountId: string, postId: string) => [...qu
 export const submitOfferKey = (accountId: string, postId: string) => [...queryKeys.providerAccount(accountId), 'submitOffer', postId] as const
 
 export function offerEligibilityOptions(accountId: string, postId: string) {
-  return queryOptions({ queryKey: offerEligibilityKey(accountId, postId), enabled: Boolean(accountId && postId && canSubmitProviderOffer),
+  return queryOptions({ queryKey: offerEligibilityKey(accountId, postId), enabled: Boolean(accountId && postId),
     queryFn: ({ signal }) => getOfferEligibility(accountId, postId, signal) })
 }
 

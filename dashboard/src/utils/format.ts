@@ -1,4 +1,10 @@
-const dateFormatter = new Intl.DateTimeFormat('en-GB', {
+/**
+ * Arabic locale with the Gregorian calendar and Western digits (`nu-latn`), so dates, prices and phone
+ * numbers read the same way across the dashboard. Change this one constant to switch to Arabic-Indic digits.
+ */
+const LOCALE = 'ar-u-ca-gregory-nu-latn'
+
+const dateFormatter = new Intl.DateTimeFormat(LOCALE, {
   day: '2-digit',
   month: '2-digit',
   year: 'numeric',
@@ -10,7 +16,7 @@ export function formatDate(iso: string): string {
   return Number.isNaN(date.getTime()) ? '—' : dateFormatter.format(date)
 }
 
-const dateTimeFormatter = new Intl.DateTimeFormat('en-GB', {
+const dateTimeFormatter = new Intl.DateTimeFormat(LOCALE, {
   day: '2-digit',
   month: '2-digit',
   year: 'numeric',
@@ -25,9 +31,9 @@ export function formatDateTime(iso: string | null | undefined): string {
   return Number.isNaN(date.getTime()) ? '—' : dateTimeFormatter.format(date)
 }
 
-const numberFormatter = new Intl.NumberFormat('en-US')
+const numberFormatter = new Intl.NumberFormat(LOCALE)
 
-/** 1250 -> "1,250" */
+/** 1250 -> "1,250" (Arabic grouping separator) */
 export function formatNumber(value: number): string {
   return numberFormatter.format(value)
 }

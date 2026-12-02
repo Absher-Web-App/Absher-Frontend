@@ -17,9 +17,13 @@ const byOffer = page => Object.fromEntries(page.items.map(entry => [entry.offerI
 
 test('calls GET /payments/earnings with paging and rejects bad paging locally', async () => {
   const calls = []
-  const source = createEarningsSource(async path => { calls.push(path); return { items: [], page: 2, pageSize: 10, total: 0 } })
-  await fetchEarnings(source, { page: 2, pageSize: 10 }, signal)
-  assert.deepEqual(calls, ['/payments/earnings?page=2&pageSize=10'])
+  const source = createEarningsSource(async path => {
+    calls.push(path)
+    return { totalEarned: 200, heldPending: 50, payouts: { data: [], page: 2, limit: 10, total: 0 } }
+  })
+  const result = await fetchEarnings(source, { page: 2, pageSize: 10 }, signal)
+  assert.deepEqual(calls, ['/payments/earnings?page=2&limit=10'])
+  assert.deepEqual(result, { items: [], page: 2, pageSize: 10, total: 0, totals: { paidOut: 200, held: 50 }, currency: null })
   await assert.rejects(fetchEarnings(source, { page: 0, pageSize: 10 }, signal), RangeError)
   await assert.rejects(fetchEarnings(source, { page: 1, pageSize: 51 }, signal), RangeError)
   assert.equal(calls.length, 1)

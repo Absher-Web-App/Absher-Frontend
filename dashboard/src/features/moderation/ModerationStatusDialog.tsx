@@ -80,13 +80,13 @@ export function ModerationStatusDialog({ item, onClose, onConfirm }: ModerationS
         maxWidth="sm"
         aria-labelledby={titleId}
       >
-        <DialogTitle id={titleId}>Update moderation status</DialogTitle>
+        <DialogTitle id={titleId}>تحديث حالة الإشراف</DialogTitle>
         <form onSubmit={handleSubmit} noValidate>
           <DialogContent sx={{ display: 'grid', gap: 2.5, pt: 1 }}>
             {error ? <Alert severity="error">{error}</Alert> : null}
             <FormControl>
               <FormLabel id={`${titleId}-status`}>
-                {TYPE_LABELS[item.type]} from {item.clientName}
+                {TYPE_LABELS[item.type]} من {item.clientName}
               </FormLabel>
               <RadioGroup
                 aria-labelledby={`${titleId}-status`}
@@ -98,7 +98,7 @@ export function ModerationStatusDialog({ item, onClose, onConfirm }: ModerationS
               </RadioGroup>
             </FormControl>
             <TextField
-              label="Action log (optional)"
+              label="سجل الإجراء (اختياري)"
               value={log}
               onChange={(event) => setLog(event.target.value)}
               multiline
@@ -110,10 +110,10 @@ export function ModerationStatusDialog({ item, onClose, onConfirm }: ModerationS
           </DialogContent>
           <DialogActions sx={{ px: 3, pb: 2.5, gap: 1, flexWrap: 'wrap' }}>
             <Button onClick={onClose} disabled={saving} color="inherit">
-              Cancel
+              إلغاء
             </Button>
             <Button type="submit" variant="contained" disabled={saving || !hasChanges}>
-              Save
+              حفظ
             </Button>
           </DialogActions>
         </form>
@@ -121,9 +121,9 @@ export function ModerationStatusDialog({ item, onClose, onConfirm }: ModerationS
 
       <ConfirmDialog
         open={confirmOpen}
-        title="Save moderation status?"
-        message={`This ${TYPE_LABELS[item.type].toLowerCase()} from ${item.clientName} will be marked as “${ADMIN_STATUS_LABELS[status]}”${trimmedLog ? ' with your action log' : ''}.`}
-        confirmLabel="Save"
+        title="حفظ حالة الإشراف؟"
+        message={`سيتم تعليم ${TYPE_LABELS[item.type]} من ${item.clientName} بحالة «${ADMIN_STATUS_LABELS[status]}»${trimmedLog ? ' مع سجل الإجراء الذي كتبته' : ''}.`}
+        confirmLabel="حفظ"
         loading={saving}
         onConfirm={() => void handleConfirm()}
         onCancel={() => setConfirmOpen(false)}

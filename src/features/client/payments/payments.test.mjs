@@ -17,18 +17,22 @@ function createQueryClient(t) {
 
 test('reads the public gateway history endpoint and caches only supported history fields', async (t) => {
   const client = createQueryClient(t)
+  let page = 0
   const source = createPaymentHistorySource(async (path, signal) => {
-    assert.equal(path, '/payments/mine')
+    page++
+    assert.equal(path, `/payments/mine?page=${page}&limit=50`)
     assert.ok(signal instanceof AbortSignal)
-    return mockPaymentHistory.map((entry) => ({
-      ...entry,
+    const data = (page === 1 ? mockPaymentHistory.slice(0, 3) : mockPaymentHistory.slice(3)).map(({ amount, ...entry }) => ({
+      ...entry, totalAmount: amount,
       settlementPending: true,
       providerPhone: 'should not be cached',
       currency: 'should not be assumed',
     }))
+    return { data, page, limit: 50, total: 51 }
   })
 
   const history = await client.fetchQuery(paymentHistoryOptions('client-1', source))
+  assert.equal(page, 2)
   assert.deepEqual(history, [{ ...mockPaymentHistory[0], settlementPending: true }, ...mockPaymentHistory.slice(1)])
   assert.deepEqual(client.getQueryData(paymentHistoryKey), history)
   assert.deepEqual(history.map(({ status }) => paymentStatusLabels[status]),

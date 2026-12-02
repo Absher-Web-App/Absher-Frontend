@@ -25,16 +25,20 @@ const emptyMessages: Record<RequestFilter, string> = {
 }
 
 export function ClientHomePage() {
-  const { data, isError, isFetching, isPaused, refetch } = useMyPosts()
+  const { data, isError, isFetchNextPageError, isFetching, isFetchingNextPage, isPaused, hasNextPage, fetchNextPage, refetch } = useMyPosts()
+  const posts = useMemo(
+    () => [...new Map(data?.pages.flatMap(page => page.items.map(post => [post.id, post] as const))).values()],
+    [data],
+  )
   const categories = useCategories()
-  const now = usePostExpiry(data ?? [], refetch)
+  const now = usePostExpiry(posts, refetch)
   const [filter, setFilter] = useState<RequestFilter>('all')
 
   const categoryNames = useMemo(
     () => new Map(categories.data?.map(category => [category.id, category.nameAr || category.nameEn])),
     [categories.data],
   )
-  const visible = data?.filter(post => matchesFilter(post, filter, now)) ?? []
+  const visible = posts.filter(post => matchesFilter(post, filter, now))
 
   return (
     <div className="landing client-home" dir="rtl" lang="ar" id="top">
@@ -71,7 +75,7 @@ export function ClientHomePage() {
             ))}
           </div>
 
-          {isError ? (
+          {isError && !isFetchNextPageError ? (
             <div className="client-requests-state" role="alert">
               <p>تعذّر تحميل طلباتك.</p>
               <button type="button" className="landing-button landing-button-navy" disabled={isFetching} onClick={() => { void refetch() }}>
@@ -97,17 +101,27 @@ export function ClientHomePage() {
                 ))}
               </ul>
             </>
-          ) : visible.length === 0 ? (
+          ) : visible.length === 0 && !hasNextPage ? (
             <div className="client-requests-state">
               <p>{emptyMessages[filter]}</p>
               {filter === 'all' && <Link className="landing-button landing-button-navy" to="/client/posts/new">أنشئ طلبك الأول</Link>}
             </div>
           ) : (
-            <ul className="client-request-grid">
-              {visible.map(post => (
-                <RequestCard key={post.id} post={post} now={now} title={categoryNames.get(post.category.id) ?? post.category.nameEn} />
-              ))}
-            </ul>
+            <>
+              <ul className="client-request-grid">
+                {visible.map(post => (
+                  <RequestCard key={post.id} post={post} now={now} title={categoryNames.get(post.category.id) ?? post.category.nameEn} />
+                ))}
+              </ul>
+              {isFetchNextPageError && <p className="client-requests-state" role="alert">تعذّر تحميل المزيد من الطلبات.</p>}
+              {hasNextPage && (
+                <div className="client-requests-state">
+                  <button type="button" className="landing-button landing-button-navy" disabled={isFetching} onClick={() => void fetchNextPage()}>
+                    {isFetchingNextPage ? 'جارٍ تحميل المزيد…' : 'عرض المزيد من الطلبات'}
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </section>
       </main>

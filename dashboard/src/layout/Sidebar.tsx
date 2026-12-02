@@ -1,4 +1,3 @@
-
 import { Box, ButtonBase, Typography, IconButton } from '@mui/material'
 import {
   LayoutDashboard,
@@ -16,7 +15,8 @@ import { NavLink } from 'react-router-dom'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { useAuth } from '../auth/useAuth'
 import { prefetchRoute } from '../router/lazyPages'
-import { HEADER_HEIGHT, SIDEBAR_BG, SIDEBAR_WIDTH } from '../theme/theme'
+import { UI_COLORS, withAlpha } from '../theme/brand'
+import { HEADER_HEIGHT, SIDEBAR_WIDTH } from '../theme/theme'
 import { NAV_ITEMS } from './navItems'
 
 interface SidebarNavProps {
@@ -64,8 +64,8 @@ export function SidebarNav({
         display: 'flex',
         flexDirection: 'column',
         height: '100%',
-        bgcolor: SIDEBAR_BG,
-        color: '#fff',
+        bgcolor: UI_COLORS.sidebar,
+        color: UI_COLORS.onSidebar,
       }}
     >
       {/* Mobile Close Button */}
@@ -80,14 +80,14 @@ export function SidebarNav({
         >
           <IconButton
             onClick={onNavigate}
-            aria-label="Close navigation menu"
+            aria-label="إغلاق قائمة التنقل"
             sx={{
-              color: '#fff',
+              color: UI_COLORS.onSidebar,
               width: 40,
               height: 40,
               borderRadius: 2,
               '&:hover': {
-                bgcolor: 'rgba(255,255,255,0.15)',
+                bgcolor: withAlpha(UI_COLORS.onSidebar, 0.15),
               },
             }}
           >
@@ -99,7 +99,7 @@ export function SidebarNav({
       {/* Navigation */}
       <Box
         component="nav"
-        aria-label="Main navigation"
+        aria-label="التنقل الرئيسي"
         sx={{
           flex: 1,
           py: 3,
@@ -159,30 +159,32 @@ export function SidebarNav({
                       ? { sm: 0, md: 2 }
                       : 2,
 
-                    textAlign: 'left',
+                    textAlign: 'start',
                     fontFamily: 'inherit',
                     fontSize: '0.9375rem',
                     fontWeight: 600,
-                    color: 'rgba(255, 255, 255, 0.75)',
+                    color: withAlpha(UI_COLORS.onSidebar, 0.82),
+                    // Flush with the content edge, rounded on the outer side (mirrored for RTL).
                     borderRadius: '24px 0 0 24px',
 
                     transition:
                       'background-color 150ms, color 150ms',
 
                     '&:hover': {
-                      bgcolor: 'rgba(255, 255, 255, 0.1)',
-                      color: '#fff',
+                      bgcolor: withAlpha(UI_COLORS.onSidebar, 0.1),
+                      color: UI_COLORS.onSidebar,
                     },
 
                     '&:focus-visible': {
-                      outline: '2px solid #fff',
+                      outline: `2px solid ${UI_COLORS.onSidebar}`,
                       outlineOffset: -2,
                     },
 
                     '&.active': {
-                      bgcolor: '#F7F9FD',
-                      color: 'primary.main',
+                      bgcolor: UI_COLORS.sidebarActive,
+                      color: UI_COLORS.onSidebar,
                       fontWeight: 800,
+                      '& svg': { color: UI_COLORS.onSidebar },
                     },
                   }}
                 >
@@ -216,27 +218,31 @@ export function SidebarNav({
         sx={{
           px: { sm: 0, md: 3 },
           py: 2,
-          borderTop: '1px solid rgba(255, 255, 255, 0.18)',
+          borderTop: `1px solid ${withAlpha(UI_COLORS.onSidebar, 0.18)}`,
           mx: { sm: 1, md: 2 },
           display: 'grid',
           gap: 1,
         }}
       >
-        <Typography
-          variant="body2"
-          noWrap
-          title={user?.fullName}
-          sx={{
-            color: 'rgba(255, 255, 255, 0.7)',
-            display: compact ? { sm: 'none', md: 'block' } : 'block',
-          }}
-        >
-         
-        </Typography>
+<Typography
+  variant="body2"
+  title={user?.fullName}
+  sx={{
+    color: withAlpha(UI_COLORS.onSidebar, 0.75),
+    display: compact ? { sm: 'none', md: 'block' } : 'block',
+    whiteSpace: 'normal',
+    overflowWrap: 'anywhere',
+    wordBreak: 'normal',
+    lineHeight: 1.6,
+    textAlign: 'center',
+  }}
+>
+  {user?.fullName}
+</Typography>
         <ButtonBase
           onClick={() => setLogoutOpen(true)}
-          aria-label="Log out"
-          title="Log out"
+          aria-label="تسجيل الخروج"
+          title="تسجيل الخروج"
           sx={{
             display: 'flex',
             alignItems: 'center',
@@ -248,23 +254,23 @@ export function SidebarNav({
             fontFamily: 'inherit',
             fontSize: '0.9375rem',
             fontWeight: 600,
-            color: 'rgba(255, 255, 255, 0.85)',
-            '&:hover': { bgcolor: 'rgba(255, 255, 255, 0.1)', color: '#fff' },
-            '&:focus-visible': { outline: '2px solid #fff', outlineOffset: -2 },
+            color: withAlpha(UI_COLORS.onSidebar, 0.9),
+            '&:hover': { bgcolor: withAlpha(UI_COLORS.onSidebar, 0.1), color: UI_COLORS.onSidebar },
+            '&:focus-visible': { outline: `2px solid ${UI_COLORS.onSidebar}`, outlineOffset: -2 },
           }}
         >
           <LogOut size={20} strokeWidth={2} style={{ flexShrink: 0 }} />
           <Box component="span" sx={{ display: compact ? { sm: 'none', md: 'inline' } : 'inline' }}>
-            Log out
+            تسجيل الخروج
           </Box>
         </ButtonBase>
       </Box>
 
       <ConfirmDialog
         open={logoutOpen}
-        title="Log out"
-        message="Are you sure you want to log out?"
-        confirmLabel="Log out"
+        title="تسجيل الخروج"
+        message="هل أنت متأكد من رغبتك في تسجيل الخروج؟"
+        confirmLabel="تسجيل الخروج"
         confirmColor="error"
         loading={loggingOut}
         onConfirm={() => void handleConfirmLogout()}
@@ -274,7 +280,7 @@ export function SidebarNav({
   )
 }
 
-/** Permanent sidebar for tablet and desktop. */
+/** Permanent sidebar for tablet and desktop (on the right in RTL). */
 export function Sidebar() {
   return (
     <Box
@@ -299,7 +305,7 @@ export function Sidebar() {
         borderBottomRightRadius: 32,
         overflow: 'hidden',
 
-        boxShadow: '0 10px 30px rgba(71, 72, 154, 0.25)',
+        boxShadow: `0 10px 30px ${withAlpha(UI_COLORS.sidebar, 0.25)}`,
         zIndex: 1100,
       }}
     >

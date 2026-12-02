@@ -12,11 +12,11 @@ interface ModerationCardProps {
 }
 
 function RatingStars({ rating }: { rating: number | null | undefined }) {
-  if (rating == null) return <Typography color="text.secondary">No rating</Typography>
+  if (rating == null) return <Typography color="text.secondary">لا يوجد تقييم</Typography>
   return (
     <Box
       role="img"
-      aria-label={`Rating ${rating} out of 5`}
+      aria-label={`التقييم ${rating} من 5`}
       sx={{ display: 'inline-flex', gap: 0.25, color: 'warning.main', verticalAlign: 'middle' }}
     >
       {Array.from({ length: 5 }, (_, i) => (
@@ -28,7 +28,7 @@ function RatingStars({ rating }: { rating: number | null | undefined }) {
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <Box sx={{ minWidth: 0 }}>
+    <Box sx={{ minWidth: 0, textAlign: 'start' }}>
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontWeight: 700 }}>
         {label}
       </Typography>
@@ -43,7 +43,7 @@ export function ModerationCard({ item, onUpdateStatus, onToggleSuspension }: Mod
   const onTheWay = item.postStatusAtCancel === 'on_the_way'
 
   return (
-    <Card component="article" aria-label={`${TYPE_LABELS[item.type]} from ${item.clientName}`}>
+    <Card component="article" dir="rtl" aria-label={`${TYPE_LABELS[item.type]} من ${item.clientName}`}>
       <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, mb: 2 }}>
           <Chip
@@ -64,17 +64,18 @@ export function ModerationCard({ item, onUpdateStatus, onToggleSuspension }: Mod
         </Box>
 
         <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }, mb: 2 }}>
-          <Field label="Client">
-            <Typography dir="auto" sx={{ fontWeight: 700, overflowWrap: 'anywhere' }}>
-              {item.clientName}
+          <Field label="العميل">
+            <Typography sx={{ fontWeight: 700, overflowWrap: 'anywhere' }}>
+              <bdi>{item.clientName}</bdi>
             </Typography>
           </Field>
-          <Field label="Provider">
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
-              <Typography dir="auto" sx={{ fontWeight: 700, overflowWrap: 'anywhere' }}>
-                {item.providerName}
+
+          <Field label="مزوّد الخدمة">
+            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 0.5 }}>
+              <Typography sx={{ fontWeight: 700, overflowWrap: 'anywhere' }}>
+                <bdi>{item.providerName}</bdi>
               </Typography>
-              {item.providerSuspended ? <Chip size="small" color="error" label="Suspended" /> : null}
+              {item.providerSuspended ? <Chip size="small" color="error" label="موقوف" /> : null}
             </Box>
           </Field>
         </Box>
@@ -85,30 +86,30 @@ export function ModerationCard({ item, onUpdateStatus, onToggleSuspension }: Mod
               size="small"
               color={onTheWay ? 'warning' : 'default'}
               variant={onTheWay ? 'filled' : 'outlined'}
-              label={`Cancelled while: ${CANCEL_STATUS_LABELS[item.postStatusAtCancel]}`}
+              label={`أُلغي أثناء: ${CANCEL_STATUS_LABELS[item.postStatusAtCancel]}`}
             />
           </Box>
         ) : null}
 
         {!isCancellation ? (
           <Box sx={{ mb: 2 }}>
-            <Field label="Client rating">
+            <Field label="تقييم العميل">
               <RatingStars rating={item.rating} />
             </Field>
           </Box>
         ) : null}
 
-        <Field label={isCancellation ? 'Cancellation reason' : 'Private note from client'}>
-          <Typography dir="auto" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-            {item.text}
+        <Field label={isCancellation ? 'سبب الإلغاء' : 'ملاحظة خاصة من العميل'}>
+          <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+            <bdi>{item.text}</bdi>
           </Typography>
         </Field>
 
         {item.adminActionLog ? (
           <Box sx={{ mt: 2, p: 1.5, borderRadius: 2, bgcolor: 'action.hover' }}>
-            <Field label="Admin action log">
-              <Typography dir="auto" variant="body2" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-                {item.adminActionLog}
+            <Field label="سجل إجراءات المسؤول">
+              <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+                <bdi>{item.adminActionLog}</bdi>
               </Typography>
             </Field>
           </Box>
@@ -116,16 +117,16 @@ export function ModerationCard({ item, onUpdateStatus, onToggleSuspension }: Mod
 
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 2.5 }}>
           <Button variant="contained" size="small" onClick={() => onUpdateStatus(item)}>
-            {item.adminStatus === 'unread' ? 'Review' : 'Update status'}
+            {item.adminStatus === 'unread' ? 'مراجعة' : 'تحديث الحالة'}
           </Button>
           <Button
             variant="outlined"
             size="small"
             color={item.providerSuspended ? 'success' : 'error'}
             onClick={() => onToggleSuspension(item)}
-            aria-label={`${item.providerSuspended ? 'Unsuspend' : 'Suspend'} provider ${item.providerName}`}
+            aria-label={`${item.providerSuspended ? 'رفع الإيقاف عن المزوّد' : 'إيقاف المزوّد'} ${item.providerName}`}
           >
-            {item.providerSuspended ? 'Unsuspend provider' : 'Suspend provider'}
+            {item.providerSuspended ? 'رفع إيقاف المزوّد' : 'إيقاف المزوّد'}
           </Button>
         </Box>
       </CardContent>

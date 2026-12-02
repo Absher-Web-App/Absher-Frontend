@@ -1,4 +1,4 @@
-import { Box, Card, CardActionArea, CardContent, Typography } from '@mui/material'
+import {  Card, CardActionArea, CardContent, Typography } from '@mui/material'
 import { Link as RouterLink } from 'react-router-dom'
 import { formatNumber } from '../../utils/format'
 
@@ -36,18 +36,14 @@ export function StatCard({ label, value, caption, to, highlight = false }: StatC
           {caption}
         </Typography>
       ) : null}
-      {to ? (
-        <Box component="span" sx={{ display: 'inline-block', mt: 1.5, color: 'primary.main', fontWeight: 700 }}>
-          View
-        </Box>
-      ) : null}
+
     </CardContent>
   )
 
   return (
     <Card sx={highlight ? { outline: '2px solid', outlineColor: 'warning.main' } : undefined}>
       {to ? (
-        <CardActionArea component={RouterLink} to={to} aria-label={`${label}: ${formatNumber(value)}. View`}>
+        <CardActionArea component={RouterLink} to={to} aria-label={`${label}: ${formatNumber(value)}. عرض`}>
           {content}
         </CardActionArea>
       ) : (

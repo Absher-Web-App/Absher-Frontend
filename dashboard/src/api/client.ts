@@ -3,6 +3,9 @@ import type { InternalAxiosRequestConfig } from 'axios'
 import { ApiError, apiErrorFromResponse } from './errors'
 import { clearAccessToken, getAccessToken, setAccessToken } from './tokenStore'
 import type { AccessTokenResponse } from './types'
+import { realOrMock } from './fallback'
+
+import { mockRefreshResponse } from './mocks/authMockData'
 
 const baseURL = import.meta.env.VITE_API_BASE_URL
 if (!baseURL) {
@@ -35,15 +38,20 @@ let refreshPromise: Promise<string> | null = null
 
 export function refreshAccessToken(): Promise<string> {
   if (refreshPromise) return refreshPromise
-  const request = apiClient
-    .post<AccessTokenResponse>('/auth/refresh')
-    .then(({ data }) => {
+  const request = realOrMock(
+    async () => {
+      const { data } = await apiClient.post<AccessTokenResponse>('/auth/refresh', undefined, { timeout: 8000 })
       setAccessToken(data.accessToken)
       return data.accessToken
-    })
-    .finally(() => {
-      refreshPromise = null
-    })
+    },
+    () => {
+      setAccessToken(mockRefreshResponse.accessToken)
+      return mockRefreshResponse.accessToken
+    },
+    { fallbackOn404: true },
+  ).finally(() => {
+    refreshPromise = null
+  })
   refreshPromise = request
   return request
 }
@@ -74,11 +82,11 @@ async function normalizeError(error: unknown): Promise<ApiError> {
   if (error instanceof ApiError) return error
   if (axios.isAxiosError(error)) {
     if (!error.response) {
-      return new ApiError(0, 'NETWORK_ERROR', 'Unable to reach the server. Check your connection and try again.')
+      return new ApiError(0, 'NETWORK_ERROR', 'تعذّر الوصول إلى الخادم. تحقّق من اتصالك بالإنترنت ثم حاول مرة أخرى.')
     }
     return apiErrorFromResponse(error.response.status, await readErrorBody(error.response.data))
   }
-  return new ApiError(0, 'UNKNOWN_ERROR', error instanceof Error ? error.message : 'Unexpected error.')
+  return new ApiError(0, 'UNKNOWN_ERROR', error instanceof Error ? error.message : 'حدث خطأ غير متوقع.')
 }
 
 apiClient.interceptors.response.use(

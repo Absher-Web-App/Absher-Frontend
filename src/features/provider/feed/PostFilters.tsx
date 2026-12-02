@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { changedFeedFilters, type FeedFilters } from './feedFilters.schema'
+import { MAX_FEED_LIMIT, usesMockFeed } from './feed.api'
 
 /**
  * City, area, timing, budget and page size (US-05). The category is chosen with the chips
@@ -10,6 +11,7 @@ export function PostFilters({ filters, onApply, onReset }: {
 }) {
   const [error, setError] = useState('')
   const active = Boolean(filters.city || filters.area || filters.timingType || filters.maxPrice)
+  const maxPageSize = usesMockFeed ? 100 : MAX_FEED_LIMIT
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -24,7 +26,7 @@ export function PostFilters({ filters, onApply, onReset }: {
       setError('')
       onApply(next)
     } catch {
-      setError('راجع الفلاتر: أدخل سعراً أقصى موجباً بخانتين عشريتين على الأكثر، وعدد طلبات في الصفحة من 1 إلى 100.')
+      setError(`راجع الفلاتر: أدخل سعراً أقصى موجباً بخانتين عشريتين على الأكثر، وعدد طلبات في الصفحة من 1 إلى ${maxPageSize}.`)
     }
   }
 
@@ -42,9 +44,11 @@ export function PostFilters({ filters, onApply, onReset }: {
           <label htmlFor="feed-city">المدينة
             <input id="feed-city" name="city" defaultValue={filters.city} placeholder="مثال: دمشق" />
           </label>
-          <label htmlFor="feed-area">المنطقة
-            <input id="feed-area" name="area" defaultValue={filters.area} placeholder="مثال: المزة" />
-          </label>
+          {usesMockFeed && (
+            <label htmlFor="feed-area">المنطقة
+              <input id="feed-area" name="area" defaultValue={filters.area} placeholder="مثال: المزة" />
+            </label>
+          )}
           <label htmlFor="feed-timing">التوقيت
             <select id="feed-timing" name="timingType" defaultValue={filters.timingType ?? ''}>
               <option value="">أي توقيت</option>
@@ -56,7 +60,7 @@ export function PostFilters({ filters, onApply, onReset }: {
             <input id="feed-price" name="maxPrice" inputMode="decimal" defaultValue={filters.maxPrice} />
           </label>
           <label htmlFor="feed-page-size">طلبات في الصفحة
-            <input id="feed-page-size" name="pageSize" type="number" min={1} max={100} step={1} required defaultValue={filters.pageSize} />
+            <input id="feed-page-size" name="pageSize" type="number" min={1} max={maxPageSize} step={1} required defaultValue={Math.min(filters.pageSize, maxPageSize)} />
           </label>
         </div>
         {error && <p className="feed-filters-error" role="alert">{error}</p>}

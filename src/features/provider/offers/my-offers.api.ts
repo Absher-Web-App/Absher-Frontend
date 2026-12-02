@@ -21,7 +21,7 @@ const timestamp = z.iso.datetime({ offset: true })
 const postSchema = publicPostFields.partial({ offersCount: true })
 
 const contactSchema = z.object({
-  phone: z.string().min(1),
+  phone: z.string().min(1).nullable(),
   exactAddress: z.string().nullable(),
   latitude: z.number().min(-90).max(90).nullable(),
   longitude: z.number().min(-180).max(180).nullable(),
@@ -44,20 +44,50 @@ const pageSchema = z.object({
   total: z.number().int().nonnegative(),
 })
 
+const gatewayOfferSchema = offerSchema.omit({ clientContact: true }).extend({
+  postId: z.string().min(1),
+  post: postSchema.extend({
+    counterpartyPhone: z.string().trim().min(1).nullish(),
+    exactAddress: contactSchema.shape.exactAddress.nullish(),
+    latitude: contactSchema.shape.latitude.nullish(),
+    longitude: contactSchema.shape.longitude.nullish(),
+  }),
+}).refine(offer => offer.postId === offer.post.id)
+const gatewayPageSchema = pageSchema.omit({ items: true, pageSize: true }).extend({
+  data: z.array(gatewayOfferSchema), limit: pageSchema.shape.pageSize.max(MAX_MY_OFFERS_PAGE_SIZE),
+})
+
 /** US-10: client contact is visible only for an accepted offer on an active job. */
 export function canSeeClientContact(offerStatus: ProviderOfferStatus, postStatus: OfferPostStatus) {
   return offerStatus === 'accepted' && (activeJobStatuses as readonly string[]).includes(postStatus)
 }
 
 export function myOffersPath({ page, pageSize }: MyOffersParams): `/${string}` {
-  const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize) })
+  const query = new URLSearchParams({ page: String(page), limit: String(pageSize) })
   return `/offers/mine?${query}`
 }
 
 export function createMyOffersSource(
   get: (path: `/${string}`, signal: AbortSignal) => Promise<unknown>,
 ): MyOffersSource {
-  return (params, signal) => get(myOffersPath(params), signal)
+  return async (params, signal) => {
+    const result = gatewayPageSchema.safeParse(await get(myOffersPath(params), signal))
+    if (!result.success || result.data.page !== params.page || result.data.limit !== params.pageSize ||
+      result.data.data.length > result.data.limit) {
+      throw new ApiError('The gateway returned an invalid offer list.', { kind: 'invalid-response' })
+    }
+    const { data, limit, page, total } = result.data
+    const items = data.map(({ id, offeredPrice, status, createdAt, post: row }) => {
+      const { counterpartyPhone, exactAddress, latitude, longitude, ...post } = row
+      const hasPoint = latitude != null && longitude != null
+      const clientContact = canSeeClientContact(status, post.status) && (counterpartyPhone || exactAddress || hasPoint)
+        ? { phone: counterpartyPhone ?? null, exactAddress: exactAddress ?? null,
+            latitude: hasPoint ? latitude : null, longitude: hasPoint ? longitude : null }
+        : null
+      return { id, offeredPrice, status, createdAt, post, clientContact }
+    })
+    return { items, page, pageSize: limit, total }
+  }
 }
 
 export async function fetchMyOffers(

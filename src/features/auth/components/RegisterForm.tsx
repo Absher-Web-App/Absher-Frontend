@@ -21,7 +21,7 @@ import { AuthField } from './AuthField'
 import { ImageIcon, LockIcon, MailIcon, PhoneIcon } from './AuthIcons'
 
 const countryCodes = ['+963', '+966', '+971', '+962', '+961', '+20'] as const
-const serverFields = ['name', 'email', 'phone', 'password', 'city'] as const
+const serverFields = ['fullName', 'email', 'phone', 'password', 'city'] as const
 
 type RegisterFormProps = {
   role: RegistrationRole
@@ -116,7 +116,7 @@ export function RegisterForm({ role, returnTo, disabled }: RegisterFormProps) {
         const fieldErrors = serverFieldErrors(error, serverFields)
         setFailure(error)
         // The API reports the combined name; show it under the first name input.
-        setErrors({ ...fieldErrors, firstName: fieldErrors.name })
+        setErrors({ ...fieldErrors, firstName: fieldErrors.fullName })
         return
       }
       const credentials = { email, password }

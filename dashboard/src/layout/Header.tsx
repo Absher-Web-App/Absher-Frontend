@@ -1,5 +1,7 @@
 import { Box, Button } from '@mui/material'
+import { Link as RouterLink } from 'react-router-dom'
 import { BrandMark } from '../components/BrandMark'
+import { UI_COLORS } from '../theme/brand'
 import { HEADER_HEIGHT } from '../theme/theme'
 
 interface HeaderProps {
@@ -7,7 +9,7 @@ interface HeaderProps {
   onMenuClick: () => void
 }
 
-/** Minimal header: brand mark + name only. "Menu" text button appears below md. */
+/** Minimal header: the official Absher logo. The menu button appears on small screens. */
 export function Header({ menuOpen, onMenuClick }: HeaderProps) {
   return (
     <Box
@@ -21,12 +23,13 @@ export function Header({ menuOpen, onMenuClick }: HeaderProps) {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        bgcolor: '#F7F9FD',
-        borderBottom: 1,
-        borderColor: 'divider',
+        bgcolor: 'background.paper',
+        borderBottom: `3px solid ${UI_COLORS.softAccent}`,
       }}
     >
-      <BrandMark />
+      <Box component={RouterLink} to="/admin" aria-label="أبشر، الصفحة الرئيسية للوحة التحكم" sx={{ display: 'inline-flex' }}>
+        <BrandMark height={44} />
+      </Box>
      <Button
   variant="outlined"
   onClick={onMenuClick}
@@ -34,7 +37,7 @@ export function Header({ menuOpen, onMenuClick }: HeaderProps) {
   aria-controls="mobile-navigation"
   sx={{ display: { xs: 'inline-flex', sm: 'none' } }}
 >
-  Menu
+  القائمة
 </Button>
     </Box>
   )

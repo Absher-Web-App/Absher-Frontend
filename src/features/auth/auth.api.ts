@@ -13,6 +13,7 @@ import {
 import { clientRegistrationSchema, loginSchema, registrationSchema } from './auth.schema'
 
 const authOptions = { method: 'POST', credentials: 'include' } as const
+export const supportsPasswordReset = import.meta.env.DEV && appConfig.useMockApi
 
 function readGrant(response: unknown): AuthGrant {
   try {
@@ -43,23 +44,23 @@ export function isAuthRejection(error: unknown): boolean {
 
 /** The role comes from the endpoint, never from the request body. */
 export async function registerClient(input: ClientRegistration): Promise<void> {
-  const payload = clientRegistrationSchema.parse(input)
+  const { name, ...payload } = clientRegistrationSchema.parse(input)
   if (import.meta.env.DEV && appConfig.useMockApi) {
     const { mockAuth } = await import('../../mocks/auth')
     await mockAuth.register('client')
     return
   }
 
-  await gatewayRequest('/auth/register/client', { ...authOptions, response: 'empty', json: payload })
+  await gatewayRequest('/auth/register/client', { ...authOptions, response: 'empty', json: { ...payload, fullName: name } })
 }
 
 export async function registerProvider(input: ProviderRegistration): Promise<void> {
-  const json = registrationSchema.parse(input)
+  const { name, ...payload } = registrationSchema.parse(input)
   if (import.meta.env.DEV && appConfig.useMockApi) {
     const { mockAuth } = await import('../../mocks/auth')
     return mockAuth.register('provider')
   }
-  await gatewayRequest('/auth/register/provider', { ...authOptions, response: 'empty', json })
+  await gatewayRequest('/auth/register/provider', { ...authOptions, response: 'empty', json: { ...payload, fullName: name } })
 }
 
 export async function requestPasswordReset(email: string): Promise<void> {

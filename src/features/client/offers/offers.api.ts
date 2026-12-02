@@ -46,6 +46,7 @@ export async function fetchPostOffers(
       provider: {
         id: provider.id,
         displayName: provider.displayName,
+        ...(provider.photoUrl !== undefined && { photoUrl: provider.photoUrl }),
         avgRating: provider.avgRating,
         completedJobsCount: provider.completedJobsCount,
       },

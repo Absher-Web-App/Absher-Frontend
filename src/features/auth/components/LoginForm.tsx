@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { useRetryAfter } from "../../../shared/api/useRetryAfter";
-import { getClientReturnTo, getProviderReturnTo } from "../returnTo";
-import { normalizeEmail } from "../auth.api";
+import { getClientReturnTo } from "../returnTo";
+import { normalizeEmail, supportsPasswordReset } from "../auth.api";
 import {
   authErrorMessage,
   focusFirstInvalid,
@@ -89,13 +89,15 @@ export function LoginForm({
           icon={<LockIcon />}
           error={errors.password}
         />
-        <Link
-          className="auth-forgot"
-          to="/forgot-password"
-          state={{ returnTo }}
-        >
-          نسيت كلمة السر ؟
-        </Link>
+        {supportsPasswordReset && (
+          <Link
+            className="auth-forgot"
+            to="/forgot-password"
+            state={{ returnTo }}
+          >
+            نسيت كلمة السر ؟
+          </Link>
+        )}
         <button className="auth-submit" type="submit">
           {pending ? "جارٍ تسجيل الدخول…" : "تسجيل الدخول"}
         </button>

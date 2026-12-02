@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { ApiError } from '../../../shared/api/apiError.ts'
 import { priceSchema, type FeedFilters } from './feedFilters.schema.ts'
 
-// Provisional public subset of the existing post DTO. Unknown/private fields are stripped.
+// Public subset of the post DTO. Unknown/private fields are stripped.
 export const offerPostStatuses = ['open', 'assigned', 'on_the_way', 'in_progress', 'completed', 'cancelled', 'expired'] as const
 export type OfferPostStatus = (typeof offerPostStatuses)[number]
 
@@ -37,6 +37,22 @@ const feedPageSchema = z.object({
   total: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
 })
 export type OpenPostsPage = z.infer<typeof feedPageSchema>
+
+const cursorFeedPage = z.object({
+  data: z.array(publicPostSchema).max(50),
+  nextCursor: z.string().min(1).nullable(),
+})
+
+export function parseCursorFeedPage(value: unknown, limit: number, cursor: string | null) {
+  const parsed = cursorFeedPage.safeParse(value)
+  if (!parsed.success || parsed.data.data.length > limit ||
+    (cursor !== null && parsed.data.nextCursor === cursor) ||
+    new Set(parsed.data.data.map(post => post.id)).size !== parsed.data.data.length) {
+    throw new ApiError('The gateway returned an invalid open-post page.', { kind: 'invalid-response' })
+  }
+  const now = Date.now()
+  return { items: parsed.data.data.filter(post => isOpenPost(post, now)), nextCursor: parsed.data.nextCursor }
+}
 
 export function isPostExpired(post: Pick<PublicPost, 'status' | 'isExpired' | 'timingType' | 'expiresAt'>, now: number) {
   return post.status === 'expired' || post.isExpired === true ||

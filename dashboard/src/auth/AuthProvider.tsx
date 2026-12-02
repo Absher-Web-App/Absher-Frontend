@@ -68,7 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       clearAccessToken()
       // Client-side code (not a server code): the API itself accepts non-admin logins.
-      throw new ApiError(403, 'ADMIN_REQUIRED', 'Admin access required.')
+      throw new ApiError(403, 'ADMIN_REQUIRED', 'هذا الحساب لا يملك صلاحيات المسؤول.')
     }
     setUser(loggedIn)
     setStatus('authenticated')

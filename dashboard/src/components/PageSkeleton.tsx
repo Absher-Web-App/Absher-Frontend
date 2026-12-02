@@ -88,7 +88,7 @@ function GenericSkeleton() {
 
 export function PageSkeleton({ variant = 'generic' }: PageSkeletonProps) {
   return (
-    <Box role="status" aria-busy="true" aria-label="Loading page">
+    <Box role="status" aria-busy="true" aria-label="جارٍ تحميل الصفحة">
       <HeaderSkeleton />
       {variant === 'overview' ? <OverviewSkeleton /> : null}
       {variant === 'table' ? <TableSkeleton /> : null}

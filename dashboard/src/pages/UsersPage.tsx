@@ -93,7 +93,7 @@ export default function UsersPage() {
     onSuccess: async (_saved, { user }) => {
       await queryClient.invalidateQueries({ queryKey: ADMIN_USERS_QUERY_KEY })
       setTarget(null)
-      setNotice(user.isSuspended ? `${user.fullName} was unsuspended.` : `${user.fullName} was suspended.`)
+      setNotice(user.isSuspended ? `تم رفع الإيقاف عن ${user.fullName}.` : `تم إيقاف ${user.fullName}.`)
     },
     onError: (error) => {
       // 403 (e.g. targeting your own account) and every other error end up here.
@@ -123,7 +123,7 @@ export default function UsersPage() {
 
   return (
     <>
-      <PageHeader title="Users" description="Clients and providers, with account status." />
+      <PageHeader title="المستخدمون" description="العملاء ومزوّدو الخدمة مع حالة كل حساب." />
 
       {actionError ? (
         <Alert severity="error" onClose={() => setActionError(null)} sx={{ mb: 2 }}>
@@ -135,18 +135,18 @@ export default function UsersPage() {
         <Tabs
           value={filters.role}
           onChange={(_event, value: RoleFilter) => updateFilters({ role: value })}
-          aria-label="Filter users by role"
+          aria-label="تصفية المستخدمين حسب الدور"
           sx={{ px: 2, borderBottom: 1, borderColor: 'divider' }}
         >
-          <Tab label="All" value="all" />
-          <Tab label="Clients" value="client" />
-          <Tab label="Providers" value="provider" />
+          <Tab label="الكل" value="all" />
+          <Tab label="العملاء" value="client" />
+          <Tab label="مزوّدو الخدمة" value="provider" />
         </Tabs>
 
         <Box sx={{ display: 'grid', flexWrap: 'wrap', gap: 2, p: 2 }}>
           <TextField
-            label="Search"
-            placeholder="Name, email or phone"
+            label="بحث"
+            placeholder="الاسم أو البريد الإلكتروني أو رقم الجوال"
             type="search"
             value={searchDraft ?? filters.search}
             onChange={(event) => setSearchDraft(event.target.value)}
@@ -165,20 +165,20 @@ export default function UsersPage() {
           />
           <TextField
             select
-            label="Status"
+            label="الحالة"
             value={filters.status}
             onChange={(event) => updateFilters({ status: event.target.value as StatusFilter })}
             size="small"
             sx={{ flex: '0 1 180px', minWidth: 140 }}
           >
-            <MenuItem value="all">All</MenuItem>
-            <MenuItem value="active">Active</MenuItem>
-            <MenuItem value="suspended">Suspended</MenuItem>
+            <MenuItem value="all">الكل</MenuItem>
+            <MenuItem value="active">نشط</MenuItem>
+            <MenuItem value="suspended">موقوف</MenuItem>
           </TextField>
         </Box>
 
         {usersQuery.isPending ? (
-          <Box sx={{ p: 2 }} role="status" aria-busy="true" aria-label="Loading users">
+          <Box sx={{ p: 2 }} role="status" aria-busy="true" aria-label="جارٍ تحميل المستخدمين">
             {Array.from({ length: 8 }, (_, i) => (
               <Skeleton key={i} variant="rounded" height={46} sx={{ mb: 1.25 }} />
             ))}
@@ -189,24 +189,24 @@ export default function UsersPage() {
               severity="error"
               action={
                 <Button color="inherit" size="small" onClick={() => void usersQuery.refetch()}>
-                  Retry
+                  إعادة المحاولة
                 </Button>
               }
             >
-              {getErrorMessage(usersQuery.error, 'Could not load users.')}
+              {getErrorMessage(usersQuery.error, 'تعذّر تحميل المستخدمين.')}
             </Alert>
           </Box>
         ) : users.length === 0 ? (
           <Box sx={{ p: 5, textAlign: 'center' }}>
             <Typography variant="h3" component="h2" gutterBottom>
-              {showingFilters ? 'No users match these filters' : 'No users yet'}
+              {showingFilters ? 'لا يوجد مستخدمون يطابقون عوامل التصفية' : 'لا يوجد مستخدمون بعد'}
             </Typography>
             <Typography color="text.secondary" sx={{ mb: showingFilters ? 2 : 0 }}>
-              {showingFilters ? 'Try changing or clearing the filters.' : 'Registered users will appear here.'}
+              {showingFilters ? 'جرّب تعديل عوامل التصفية أو مسحها.' : 'سيظهر المستخدمون المسجّلون هنا.'}
             </Typography>
             {showingFilters ? (
               <Button variant="outlined" onClick={clearFilters}>
-                Clear filters
+                مسح عوامل التصفية
               </Button>
             ) : null}
           </Box>

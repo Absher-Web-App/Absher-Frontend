@@ -11,11 +11,11 @@ interface VerificationCardProps {
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <Box sx={{ minWidth: 0 }}>
+    <Box sx={{ minWidth: 0, textAlign: 'start' }}>
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontWeight: 700 }}>
         {label}
       </Typography>
-      <Typography component="div" dir="auto" sx={{ overflowWrap: 'anywhere' }}>
+      <Typography component="div" sx={{ overflowWrap: 'anywhere' }}>
         {children}
       </Typography>
     </Box>
@@ -24,11 +24,11 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 
 export function VerificationCard({ item, onReview }: VerificationCardProps) {
   return (
-    <Card component="article" aria-label={`ID verification for ${item.fullName}`} sx={{ height: '100%' }}>
+    <Card component="article" dir="rtl" aria-label={`توثيق هوية ${item.fullName}`} sx={{ height: '100%' }}>
       <CardContent sx={{ p: { xs: 2, sm: 3 }, height: '100%', display: 'flex', flexDirection: 'column', gap: 2 }}>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1 }}>
-          <Typography variant="h3" component="h2" dir="auto" sx={{ overflowWrap: 'anywhere' }}>
-            {item.fullName}
+          <Typography variant="h3" component="h2" sx={{ overflowWrap: 'anywhere' }}>
+            <bdi>{item.fullName}</bdi>
           </Typography>
           <Chip
             size="small"
@@ -39,46 +39,73 @@ export function VerificationCard({ item, onReview }: VerificationCardProps) {
         </Box>
 
         <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
-          <Field label="Email">{item.email}</Field>
-          <Field label="Phone">
-            <span dir="ltr">{item.phone}</span>
+         
+
+<Field label="البريد الإلكتروني">
+  <Box
+    component="span"
+    dir="ltr"
+    sx={{
+      display: 'block',
+      width: '100%',
+      minWidth: 0,
+      fontSize: { xs: '0.8rem', sm: '0.9rem' },
+      whiteSpace: 'nowrap',
+      overflow: 'hidden',
+      textOverflow: 'ellipsis',
+      textAlign: 'right',
+    }}
+    title={item.email}
+  >
+    {item.email}
+  </Box>
+</Field>
+
+
+          <Field label="رقم الجوال">
+            <bdi dir="ltr">{item.phone}</bdi>
           </Field>
-          <Field label="City">{item.city}</Field>
-          <Field label="Last updated">{formatDateTime(item.updatedAt)}</Field>
+          <Field label="المدينة">
+            <bdi>{item.city}</bdi>
+          </Field>
+          <Field label="آخر تحديث">
+            <bdi>{formatDateTime(item.updatedAt)}</bdi>
+          </Field>
         </Box>
 
         {item.bio ? (
-          <Field label="Bio">
+          <Field label="نبذة">
             <Box
               component="span"
               sx={{ display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
             >
-              {item.bio}
+              <bdi>{item.bio}</bdi>
             </Box>
           </Field>
         ) : null}
 
         {item.verificationRejectionReason ? (
           <Box sx={{ p: 1.5, borderRadius: 2, bgcolor: 'action.hover' }}>
-            <Field label="Previous rejection reason">{item.verificationRejectionReason}</Field>
+            <Field label="سبب الرفض السابق">
+              <bdi>{item.verificationRejectionReason}</bdi>
+            </Field>
           </Box>
         ) : null}
 
         <Box sx={{ mt: 'auto', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>
-          <Button
-            variant="contained"
-            size="small"
-            disabled={!item.hasIdDocument}
-            onClick={() => onReview(item)}
-            aria-label={`Review ID for ${item.fullName}`}
-          >
-            Review ID
-          </Button>
-          {!item.hasIdDocument ? (
-            <Typography variant="body2" color="text.secondary">
-              No ID uploaded yet
-            </Typography>
-          ) : null}
+          
+{item.hasIdDocument && (
+  <Button
+    variant="contained"
+    size="small"
+    onClick={() => onReview(item)}
+    aria-label={`مراجعة هوية ${item.fullName}`}
+  >
+    مراجعة الهوية
+  </Button>
+)}
+
+         
         </Box>
       </CardContent>
     </Card>

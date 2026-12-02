@@ -31,7 +31,7 @@ export function apiErrorFromResponse(status: number, body: unknown): ApiError {
   const envelope = isRecord(body) && isRecord(body.error) ? body.error : undefined
   const code = typeof envelope?.code === 'string' ? envelope.code : 'HTTP_ERROR'
   const message =
-    typeof envelope?.message === 'string' ? envelope.message : `Request failed (${status}).`
+    typeof envelope?.message === 'string' ? envelope.message : `فشل الطلب (${status}).`
   const details: ApiErrorDetail[] = Array.isArray(envelope?.details)
     ? envelope.details.filter(isRecord).map((d) => ({
         field: typeof d.field === 'string' ? d.field : undefined,
@@ -41,6 +41,6 @@ export function apiErrorFromResponse(status: number, body: unknown): ApiError {
   return new ApiError(status, code, message, details)
 }
 
-export function getErrorMessage(error: unknown, fallback = 'Something went wrong. Please try again.'): string {
+export function getErrorMessage(error: unknown, fallback = 'حدث خطأ غير متوقع، يرجى المحاولة مرة أخرى.'): string {
   return isApiError(error) ? error.message : fallback
 }
