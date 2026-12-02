@@ -131,7 +131,7 @@ export default function ModerationPage() {
 
   return (
     <>
-      <PageHeader title="صندوق الإشراف" description="الملاحظات الخاصة للعملاء وسجلات الإلغاء." />
+      <PageHeader title="ملاحظات العملاء والإلغاءات" description="الملاحظات الخاصة للعملاء وسجلات الإلغاء." />
 
       {actionError ? (
         <Alert severity="error" onClose={() => setActionError(null)} sx={{ mb: 2 }}>

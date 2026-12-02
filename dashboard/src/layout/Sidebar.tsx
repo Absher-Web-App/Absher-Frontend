@@ -224,17 +224,21 @@ export function SidebarNav({
           gap: 1,
         }}
       >
-        <Typography
-          variant="body2"
-          noWrap
-          title={user?.fullName}
-          sx={{
-            color: withAlpha(UI_COLORS.onSidebar, 0.75),
-            display: compact ? { sm: 'none', md: 'block' } : 'block',
-          }}
-        >
-          {user?.fullName}
-        </Typography>
+<Typography
+  variant="body2"
+  title={user?.fullName}
+  sx={{
+    color: withAlpha(UI_COLORS.onSidebar, 0.75),
+    display: compact ? { sm: 'none', md: 'block' } : 'block',
+    whiteSpace: 'normal',
+    overflowWrap: 'anywhere',
+    wordBreak: 'normal',
+    lineHeight: 1.6,
+    textAlign: 'center',
+  }}
+>
+  {user?.fullName}
+</Typography>
         <ButtonBase
           onClick={() => setLogoutOpen(true)}
           aria-label="تسجيل الخروج"

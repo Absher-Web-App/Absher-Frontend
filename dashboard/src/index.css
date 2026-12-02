@@ -6,13 +6,7 @@
 
 /* Cairo: the Absher brand typeface. One variable file covers every weight (200-1000), so the browser
    never has to synthesize bold. `block` keeps the layout from shifting when the font arrives. */
-@font-face {
-  font-family: 'Cairo';
-  font-style: normal;
-  font-weight: 200 1000;
-  font-display: block;
-  src: url('./assets/fonts/Cairo-VariableFont_wght.ttf') format('truetype');
-}
+
 
 :root {
   color-scheme: light;
@@ -41,3 +35,4 @@ select,
 textarea {
   font-family: inherit;
 }
+
