@@ -11,11 +11,11 @@ export function ClientContactCard({ job }: { job: ActiveJob }) {
     return <p>The client's contact details are not available. Refresh, or check the job status.</p>
   }
 
-  const call = telHref(contact.phone)
+  const call = contact.phone ? telHref(contact.phone) : null
   return (
     <div>
       <p>
-        Phone: {contact.phone}{' '}
+        Phone: {contact.phone ?? 'Not provided'}{' '}
         {call && <a href={call}>Call client</a>}
       </p>
       <p>Address: {contact.exactAddress ?? 'Not provided'}</p>

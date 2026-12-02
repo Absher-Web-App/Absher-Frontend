@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { RequireClient } from './RequireClient'
 import { RequireRole } from './RequireRole'
 import { appConfig } from '../config'
+import { supportsPasswordReset } from '../../features/auth/auth.api'
 
 const DemoToolbar = import.meta.env.DEV ? lazy(() => import('../../mocks/DemoToolbar')) : null
 
@@ -50,9 +51,9 @@ export function AppRoutes() {
           <Route path="login" element={<LoginPage />} />
           <Route path="register/client" element={<ClientRegisterPage />} />
           <Route path="register/provider" element={<ProviderRegisterPage />} />
-          <Route path="forgot-password" element={<ForgotPasswordPage />} />
-          <Route path="forgot-password/verify" element={<VerifyResetCodePage />} />
-          <Route path="reset-password" element={<ResetPasswordPage />} />
+          <Route path="forgot-password" element={supportsPasswordReset ? <ForgotPasswordPage /> : <Navigate to="/login" replace />} />
+          <Route path="forgot-password/verify" element={supportsPasswordReset ? <VerifyResetCodePage /> : <Navigate to="/login" replace />} />
+          <Route path="reset-password" element={supportsPasswordReset ? <ResetPasswordPage /> : <Navigate to="/login" replace />} />
         </Route>
         <Route element={<PublicLayout />}>
           <Route path="access-denied" element={<AccessDeniedPage />} />

@@ -1,5 +1,4 @@
 import { z } from 'zod'
 
-// Only bio editing is confirmed. No invented backend length limit or photo upload.
-export const profileUpdateSchema = z.object({ bio: z.string().trim() })
+export const profileUpdateSchema = z.object({ bio: z.string().trim().max(500) })
 export type ProfileUpdate = z.infer<typeof profileUpdateSchema>

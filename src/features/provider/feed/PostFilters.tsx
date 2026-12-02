@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useCategories } from '../../categories/categories.queries'
 import { changedFeedFilters, type FeedFilters } from './feedFilters.schema'
 import { useRetryAfter } from '../../../shared/api/useRetryAfter'
+import { MAX_FEED_LIMIT, usesMockFeed } from './feed.api'
 
 export function PostFilters({ filters, onApply, onReset }: {
   filters: FeedFilters; onApply: (filters: FeedFilters) => void; onReset: () => void
@@ -11,6 +12,7 @@ export function PostFilters({ filters, onApply, onReset }: {
   const [error, setError] = useState('')
   const [categoryId, setCategoryId] = useState(filters.categoryId ?? '')
   const selectedMissing = filters.categoryId && !categories.data?.some(item => item.id === filters.categoryId)
+  const maxPageSize = usesMockFeed ? 100 : MAX_FEED_LIMIT
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -24,7 +26,7 @@ export function PostFilters({ filters, onApply, onReset }: {
       })
       setError('')
       onApply(next)
-    } catch { setError('Review the filters. Use a positive maximum price with at most two decimal places and a page size from 1 to 100.') }
+    } catch { setError(`Review the filters. Use a positive maximum price with at most two decimal places and a page size from 1 to ${maxPageSize}.`) }
   }
 
   return (
@@ -44,7 +46,7 @@ export function PostFilters({ filters, onApply, onReset }: {
           : !categories.data ? <p role="status">{categories.isPaused ? 'Waiting for a connection to load categories.' : 'Loading categories…'}</p>
           : categories.data.length === 0 && <p>No categories available.</p>}
         <p><label htmlFor="feed-city">City</label>{' '}<input id="feed-city" name="city" defaultValue={filters.city} /></p>
-        <p><label htmlFor="feed-area">Area</label>{' '}<input id="feed-area" name="area" defaultValue={filters.area} /></p>
+        {usesMockFeed && <p><label htmlFor="feed-area">Area</label>{' '}<input id="feed-area" name="area" defaultValue={filters.area} /></p>}
         <p><label htmlFor="feed-timing">Timing</label>{' '}
           <select id="feed-timing" name="timingType" defaultValue={filters.timingType ?? ''}>
             <option value="">Any timing</option><option value="asap">ASAP</option><option value="scheduled">Scheduled</option>
@@ -52,7 +54,7 @@ export function PostFilters({ filters, onApply, onReset }: {
         <p><label htmlFor="feed-price">Maximum post budget</label>{' '}
           <input id="feed-price" name="maxPrice" inputMode="decimal" defaultValue={filters.maxPrice} /></p>
         <p><label htmlFor="feed-page-size">Posts per page</label>{' '}
-          <input id="feed-page-size" name="pageSize" type="number" min={1} max={100} step={1} required defaultValue={filters.pageSize} /></p>
+          <input id="feed-page-size" name="pageSize" type="number" min={1} max={maxPageSize} step={1} required defaultValue={Math.min(filters.pageSize, maxPageSize)} /></p>
         <button type="submit">Apply filters</button>{' '}<button type="reset" onClick={() => { setCategoryId(''); setError(''); onReset() }}>Clear filters</button>
       </fieldset>
       {error && <p role="alert">{error}</p>}

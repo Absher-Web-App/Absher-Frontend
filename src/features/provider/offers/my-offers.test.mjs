@@ -47,11 +47,21 @@ test('rejects invalid pagination before calling the source', async (t) => {
   }
 })
 
-test('builds the public gateway path with pagination', async () => {
+test('maps gateway pagination and scopes flat contact fields to accepted active jobs', async () => {
   const paths = []
-  const source = createMyOffersSource(async path => { paths.push(path); return page([]) })
-  await source({ page: 2, pageSize: 10 }, new AbortController().signal)
-  assert.deepEqual(paths, ['/offers/mine?page=2&pageSize=10'])
+  const active = mockMyOffers[1]
+  const { phone, ...address } = active.clientContact
+  const row = { ...active, postId: active.post.id, offeredPrice: 180, post: { ...active.post, ...address, counterpartyPhone: phone } }
+  const source = createMyOffersSource(async path => {
+    paths.push(path)
+    return { data: [row, { ...row, id: 'closed', post: { ...row.post, status: 'completed' } }], page: 2, limit: 10, total: 12 }
+  })
+  const result = await source({ page: 2, pageSize: 10 }, new AbortController().signal)
+  assert.deepEqual(paths, ['/offers/mine?page=2&limit=10'])
+  assert.equal(result.pageSize, 10)
+  assert.deepEqual(result.items[0].clientContact, active.clientContact)
+  assert.equal(result.items[1].clientContact, null)
+  assert.doesNotMatch(JSON.stringify(result.items.map(item => item.post)), /counterpartyPhone|exactAddress|latitude|longitude/)
 })
 
 test('strips unknown fields and keeps contact only for accepted active jobs', async (t) => {

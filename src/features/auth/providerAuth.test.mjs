@@ -70,9 +70,9 @@ test('shared provider authentication and cache integration', async t => {
         assert.equal(request.method, 'POST')
         assert.equal(request.credentials, 'include')
         if (role === 'provider') {
-          assert.deepEqual(await request.json(), { name: 'Provider', email: 'person@example.com', phone: '123456', city: 'City', password: 'password123' })
+          assert.deepEqual(await request.json(), { fullName: 'Provider', email: 'person@example.com', phone: '123456', city: 'City', password: 'password123' })
         } else {
-          assert.deepEqual(await request.json(), { name: 'Provider', email: 'person@example.com', phone: '+963939140550', city: 'City', password: 'password123' })
+          assert.deepEqual(await request.json(), { fullName: 'Provider', email: 'person@example.com', phone: '+963939140550', city: 'City', password: 'password123' })
         }
         return empty()
       }

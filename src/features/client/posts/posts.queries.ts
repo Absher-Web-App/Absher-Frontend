@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSession } from '../../../app/providers/session'
 import { queryKeys } from '../../../shared/lib/queryKeys'
 import { cancelOpenPost, getMyPosts, getOwnedPost } from './posts.api'
@@ -11,11 +11,15 @@ function useClientId() {
 
 export function useMyPosts() {
   const clientId = useClientId()
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: queryKeys.clientPostList(clientId),
     enabled: Boolean(clientId),
-    queryFn: ({ signal }) => getMyPosts(clientId, signal),
-    refetchInterval: query => query.state.status !== 'error' && query.state.data?.some(post => needsActiveRefresh(post.status)) ? ACTIVE_REFRESH_MS : false,
+    initialPageParam: null as string | null,
+    queryFn: ({ signal, pageParam }) => getMyPosts(clientId, signal, pageParam),
+    getNextPageParam: (lastPage, _pages, _cursor, cursors) =>
+      cursors.includes(lastPage.nextCursor) ? null : lastPage.nextCursor,
+    refetchInterval: query => query.state.status !== 'error' &&
+      query.state.data?.pages.some(page => page.items.some(post => needsActiveRefresh(post.status))) ? ACTIVE_REFRESH_MS : false,
   })
 }
 

@@ -45,6 +45,7 @@ export function PostActivity({ postId }: { postId: string }) {
   } }) > 0
   const canManage = post.data && getClientJobActions(post.data).includes('manageOffers') && !post.isError && !offers.isError
   const history = payments.data?.filter(payment => payment.postId === postId) ?? []
+  const held = !payments.isError && !payments.isFetching ? history.filter(payment => payment.status === 'held') : []
 
   if (!post.data || post.isError) return <section>
     <h2>Post activity</h2>
@@ -54,7 +55,8 @@ export function PostActivity({ postId }: { postId: string }) {
 
   return <>
     <JobLifecyclePanel post={post.isFetching ? { ...post.data, providerContact: null } : post.data}
-      cancelAndReopenForm={<CancelAndReopenForm post={post.data} isPending={pending || post.isFetching} onSubmit={cancellation.submit} />}
+      cancelAndReopenForm={<CancelAndReopenForm post={post.data} heldAmount={held.length === 1 ? held[0].amount : undefined}
+        isPending={pending || post.isFetching} onSubmit={cancellation.submit} />}
       completeAndRateForm={<CompleteAndRateForm post={post.data} isPending={pending || post.isFetching} onSubmit={completion.submit} />} />
     {actions.error && <p role="alert">Could not confirm the offer decision. Review the current status.</p>}
     {cancellation.error && <p role="alert">{cancellation.error.message}</p>}

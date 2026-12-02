@@ -25,7 +25,8 @@ export async function getCategories(signal?: AbortSignal): Promise<Category[]> {
     signal?.throwIfAborted()
     result = mockCategories
   } else {
-    result = await gatewayRequest<unknown>('/categories', { signal })
+    const response = await gatewayRequest<{ data?: unknown } | null>('/categories', { signal })
+    result = response?.data
   }
   if (!Array.isArray(result) || !result.every(isCategory) || new Set(result.map(item => item.id)).size !== result.length) {
     throw new ApiError('The gateway returned an invalid category list.', { kind: 'invalid-response' })

@@ -5,15 +5,14 @@ import { mockCreateCategory, mockListCategories, mockUpdateCategory } from './mo
 
 export const CATEGORIES_QUERY_KEY = ['categories'] as const
 
-/** GET /categories. The contract wraps the list as `{ data: CategoryResponse[] }`. */
+/** GET /admin/categories includes inactive categories so admins can re-enable them. */
 export async function listCategories(): Promise<CategoryResponse[]> {
   return realOrMock(
     async () => {
-      const { data } = await apiClient.get<{ data: CategoryResponse[] }>('/categories', { timeout: 8000 })
+      const { data } = await apiClient.get<{ data: CategoryResponse[] }>('/admin/categories', { timeout: 8000 })
       return data.data
     },
     mockListCategories,
-    { fallbackOn404: true },
   )
 }
 

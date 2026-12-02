@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router'
-import { canReadProviderPost, validPostId } from '../../features/provider/feed/postDetails.api'
+import { validPostId } from '../../features/provider/feed/postDetails.api'
 import { usePublicPost } from '../../features/provider/feed/postDetails.queries'
 import { PublicPostSummary } from '../../features/provider/feed/PublicPostSummary'
 import { ProviderQueryError } from '../../features/provider/components/ProviderQueryError'
@@ -16,7 +16,6 @@ export function PostDetailsPage() {
       <h1>{query.data && !query.isError ? query.data.category.nameEn : 'Post details'}</h1>
       <p><Link to="/provider/posts">Back to open posts</Link></p>
       {!validPostId(postId) ? <p role="alert">This post is unavailable.</p>
-        : !canReadProviderPost ? <p role="status">Post details are currently unavailable.</p>
         : query.isError ? <ProviderQueryError error={query.error} pending={query.isFetching} retry={() => void query.refetch()} />
         : !query.data ? <p role="status">{query.isPaused ? 'Waiting for a connection.' : 'Loading post details…'}</p>
         : <>

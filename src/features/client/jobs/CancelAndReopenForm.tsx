@@ -5,11 +5,12 @@ import type { CancelAndReopenInput, JobLifecyclePost } from './jobs.types.ts'
 
 interface CancelAndReopenFormProps {
   post: JobLifecyclePost
+  heldAmount?: number
   isPending: boolean
   onSubmit: (post: JobLifecyclePost, input: CancelAndReopenInput, expiredAsap: boolean) => void
 }
 
-export function CancelAndReopenForm({ post, isPending, onSubmit }: CancelAndReopenFormProps) {
+export function CancelAndReopenForm({ post, heldAmount = post.acceptedAmount ?? undefined, isPending, onSubmit }: CancelAndReopenFormProps) {
   const [reason, setReason] = useState('')
   const [newExpiresAt, setNewExpiresAt] = useState('')
   const [error, setError] = useState<string>()
@@ -41,9 +42,9 @@ export function CancelAndReopenForm({ post, isPending, onSubmit }: CancelAndReop
             ? 'Refund preview shows 100% to you.'
             : 'Refund preview shows 50% to you and 50% to the provider.'}
         </p>
-        {post.acceptedAmount != null && <p>
-          Accepted price: {post.acceptedAmount.toFixed(2)}. Estimated refund: {(post.acceptedAmount * (policy === 'fullRefund' ? 1 : 0.5)).toFixed(2)}.
-          {policy === 'splitHalf' && <> Estimated provider share: {(post.acceptedAmount * 0.5).toFixed(2)}.</>}
+        {heldAmount != null && <p>
+          Held amount {heldAmount.toFixed(2)}. Estimated refund {(heldAmount * (policy === 'fullRefund' ? 1 : 0.5)).toFixed(2)}.
+          {policy === 'splitHalf' && <> Estimated provider share {(heldAmount * 0.5).toFixed(2)}.</>}
         </p>}
         <p>Settlement is queued after cancellation. Final amounts and rounding are confirmed in payment history.</p>
         <label>

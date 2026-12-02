@@ -3,7 +3,7 @@ import test from 'node:test'
 import { createPostSchema } from './createPost.schema.ts'
 
 const draft = {
-  categoryId: 'category', description: ' Delivery ', city: 'City', area: 'Area',
+  categoryId: 'category', description: ' Grocery delivery ', city: 'City', area: 'Area',
   exact_address: '', latitude: '', longitude: '', max_price: '12.50',
   timing_type: 'asap', localTime: '2099-01-02T16:30',
 }
@@ -14,7 +14,7 @@ test('each timing mode sends only its own future timestamp', () => {
     const timestamp = new Date(draft.localTime).toISOString()
     assert.equal(result.expires_at, timing === 'asap' ? timestamp : null)
     assert.equal(result.scheduled_at, timing === 'scheduled' ? timestamp : null)
-    assert.equal(result.description, 'Delivery')
+    assert.equal(result.description, 'Grocery delivery')
     assert.equal(result.exact_address, null)
     assert.equal(result.latitude, null)
     assert.equal(result.longitude, null)
@@ -41,10 +41,10 @@ test('zero and inclusive coordinate boundaries are valid pairs', () => {
   }
 })
 
-test('description must be nonblank in either timing mode', () => {
+test('description must meet the gateway length limits in either timing mode', () => {
   const { description: _description, ...withoutDescription } = draft
   for (const timing_type of ['asap', 'scheduled']) {
-    for (const description of ['', '  ', undefined]) {
+    for (const description of ['', '  ', 'Too short', 'x'.repeat(1001), undefined]) {
       assert.equal(createPostSchema.safeParse({ ...draft, timing_type, description }).success, false)
     }
     assert.equal(createPostSchema.safeParse({ ...withoutDescription, timing_type }).success, false)

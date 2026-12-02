@@ -24,17 +24,21 @@ export function parseOfferEligibility(value: unknown, postId: string): OfferElig
   return parsed.data
 }
 
-export function parseProviderOffer(value: unknown, postId: string): ProviderOffer {
+export function parseProviderOfferSummary(value: unknown, postId: string): ProviderOfferSummary {
   const parsed = summarySchema.safeParse(value)
   if (!parsed.success || parsed.data.postId !== postId) throw new ApiError('Invalid offer response.', { kind: 'invalid-response' })
-  return { ...parsed.data, post: parsePublicPost((value as { post?: unknown }).post, postId) }
+  return parsed.data
+}
+
+export function parseProviderOffer(value: unknown, postId: string): ProviderOffer {
+  return { ...parseProviderOfferSummary(value, postId), post: parsePublicPost((value as { post?: unknown }).post, postId) }
 }
 
 export type OfferPostSummary = Omit<PublicPost, 'offersCount'> & { offersCount?: number }
 
 /** Private client details. Present only for an accepted offer on an active job. */
 export interface ClientContact {
-  phone: string
+  phone: string | null
   exactAddress: string | null
   latitude: number | null
   longitude: number | null

@@ -33,12 +33,20 @@ test('direct detail URL loads without navigation state, reloads, and handles mis
   await h.waitFor(() => h.container.textContent.includes('no longer available'))
 })
 
-test('unconfirmed live detail adapter fails closed without making a request', async t => {
+test('live provider detail uses the gateway and strips private fields', async t => {
   const h = await domHarness(t, { mock: false })
   globalThis.fetch = async () => Response.json({ accessToken: `head.${Buffer.from(JSON.stringify({ sub: 'provider', role: 'provider', exp: Math.floor(Date.now()/1000)+3600 })).toString('base64url')}.signature` })
   await h.session.signIn({ email: 'demo@example.test', password: 'password' })
   const { getPublicPost, validPostId } = await h.load('features/provider/feed/postDetails.api.ts')
-  globalThis.fetch = () => { throw new Error('Unexpected request') }
-  await assert.rejects(getPublicPost('provider', 'post', new AbortController().signal), /currently unavailable/)
+  const db = createProviderDatabase('profile')
+  t.after(() => db.dispose())
+  const signal = new AbortController().signal
+  const post = await db.getPost('assigned-post', signal)
+  globalThis.fetch = request => {
+    assert.equal(new URL(request.url).pathname, '/v1/posts/assigned-post')
+    assert.match(request.headers.get('Authorization'), /^Bearer /)
+    return Response.json({ ...post, exactAddress: 'secret', counterpartyPhone: 'secret', clientId: 'secret' })
+  }
+  assert.deepEqual(await getPublicPost('provider', 'assigned-post', signal), post)
   for (const id of ['', '.', '..', ' a ', '/post', 'a\\b']) assert.equal(validPostId(id), false)
 })

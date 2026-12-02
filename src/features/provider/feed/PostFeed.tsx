@@ -18,12 +18,20 @@ function PostCard({ post }: { post: PublicPost }) {
   )
 }
 
-export function PostFeed({ filters, onChange, onReset }: {
-  filters: FeedFilters; onChange: (filters: FeedFilters) => void; onReset: () => void
+export function PostFeed({ filters, cursor, previousCursor, onPageChange, onChange, onReset }: {
+  filters: FeedFilters
+  cursor: string | null
+  previousCursor: string | null | undefined
+  onPageChange: (page: number, cursor: string | null) => void
+  onChange: (filters: FeedFilters) => void
+  onReset: () => void
 }) {
-  const query = useOpenPosts(filters)
+  const query = useOpenPosts(filters, cursor)
   const now = useFeedExpiry(query.data?.items ?? [], query.refetch)
   const posts = query.data?.items.filter(post => isOpenPost(post, now)) ?? []
+  const cursorPage = query.data && 'nextCursor' in query.data ? query.data : undefined
+  const hasNext = cursorPage ? cursorPage.nextCursor !== null
+    : query.data && 'total' in query.data && filters.page * filters.pageSize < query.data.total
   return (
     <>
       <PostFilters key={JSON.stringify(filters)} filters={filters} onApply={onChange} onReset={onReset} />
@@ -33,11 +41,12 @@ export function PostFeed({ filters, onChange, onReset }: {
             {query.isFetching && <p role="status">Refreshing open posts…</p>}
             {posts.length ? <ul>{posts.map(post => <PostCard key={post.id} post={post} />)}</ul> : <p>No open posts on this page match your filters.</p>}
             <nav aria-label="Post pages">
-              <button type="button" disabled={filters.page <= 1 || query.isFetching} onClick={() => onChange({ ...filters, page: filters.page - 1 })}>Previous page</button>{' '}
+              <button type="button" disabled={filters.page <= 1 || query.isFetching || Boolean(cursorPage && previousCursor === undefined)}
+                onClick={() => onPageChange(filters.page - 1, previousCursor ?? null)}>Previous page</button>{' '}
               <span>Page {filters.page}</span>{' '}
-              <button type="button" disabled={filters.page >= 1_000_000 || filters.page * filters.pageSize >= query.data.total || query.isFetching}
-                onClick={() => onChange({ ...filters, page: filters.page + 1 })}>Next page</button>
-              {filters.page > 1 && <>{' '}<button type="button" onClick={() => onChange({ ...filters, page: 1 })}>First page</button></>}
+              <button type="button" disabled={filters.page >= 1_000_000 || !hasNext || query.isFetching}
+                onClick={() => onPageChange(filters.page + 1, cursorPage?.nextCursor ?? null)}>Next page</button>
+              {(filters.page > 1 || cursor) && <>{' '}<button type="button" onClick={() => onPageChange(1, null)}>First page</button></>}
             </nav>
           </>}
     </>
