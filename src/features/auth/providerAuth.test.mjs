@@ -72,14 +72,11 @@ test('shared provider authentication and cache integration', async t => {
         if (role === 'provider') {
           assert.deepEqual(await request.json(), { name: 'Provider', email: 'person@example.com', phone: '123456', city: 'City', password: 'password123' })
         } else {
-          const body = await request.formData()
-          assert.deepEqual([...body.keys()], ['name', 'email', 'phone', 'password', 'idImage'])
-          assert.equal(body.get('phone'), '+963939140550')
-          assert.equal(body.get('idImage').name, 'test.png')
+          assert.deepEqual(await request.json(), { name: 'Provider', email: 'person@example.com', phone: '+963939140550', city: 'City', password: 'password123' })
         }
         return empty()
       }
-      await auth[role === 'provider' ? 'registerProvider' : 'registerClient']({ ...input, ...(role === 'client' ? { phone: '+963939140550', idImage: new File(['test'], 'test.png', { type: 'image/png' }) } : {}), role: 'admin', confirmPassword: 'password123' })
+      await auth[role === 'provider' ? 'registerProvider' : 'registerClient']({ ...input, ...(role === 'client' ? { phone: '+963939140550' } : {}), role: 'admin', confirmPassword: 'password123' })
       assert.equal(requests, 1)
       assert.notEqual(session.getSession().status, 'authenticated')
     }

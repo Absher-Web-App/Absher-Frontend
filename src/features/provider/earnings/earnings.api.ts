@@ -21,6 +21,7 @@ const entrySchema = z.object({
   clientRefundAmount: amount,
   heldAt: timestamp,
   settledAt: timestamp.nullable(),
+  settlementPending: z.boolean().optional(),
   postStatus: z.enum(offerPostStatuses).nullish().transform(value => value ?? null),
 }).refine(entry => (entry.status === 'held') === (entry.settledAt === null), {
   message: 'A held payment has no settlement time; a settled one must have it.',

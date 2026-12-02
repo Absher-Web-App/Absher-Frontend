@@ -2,6 +2,7 @@ import { ApiError } from '../../shared/api/apiError'
 import { gatewayRequest } from '../../shared/api/httpClient'
 import { login, logout, refresh } from './auth.api'
 import type { AuthGrant, LoginInput, Session } from './auth.types'
+import { appConfig } from '../../app/config'
 
 let session: Session = { status: 'loading' }
 let grant: AuthGrant | null = null
@@ -89,6 +90,16 @@ export function signIn(input: LoginInput) {
   return changeSession(async () => {
     setGrant(await login(input))
   }, { status: 'guest' })
+}
+
+/** Development preview only. This never changes the role of a real account. */
+export async function previewDemoRole(role: 'client' | 'provider') {
+  if (!import.meta.env.DEV || !appConfig.useMockApi) throw new Error('Demo preview is unavailable.')
+  return changeSession(async () => {
+    const { mockAuth } = await import('../../mocks/auth')
+    mockAuth.register(role)
+    setGrant(await mockAuth.login())
+  }, { status: 'loading' })
 }
 
 export function signOut() {

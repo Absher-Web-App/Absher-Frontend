@@ -2,6 +2,9 @@ import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { RequireClient } from './RequireClient'
 import { RequireRole } from './RequireRole'
+import { appConfig } from '../config'
+
+const DemoToolbar = import.meta.env.DEV ? lazy(() => import('../../mocks/DemoToolbar')) : null
 
 const ClientLayout = lazy(() => import('../../layouts/ClientLayout').then(m => ({ default: m.ClientLayout })))
 const ProviderLayout = lazy(() => import('../../layouts/ProviderLayout').then(m => ({ default: m.ProviderLayout })))
@@ -32,7 +35,10 @@ const ProviderDashboardPage = lazy(() => import('../../pages/provider/ProviderDa
 const MyOffersPage = lazy(() => import('../../pages/provider/MyOffersPage').then(m => ({ default: m.MyOffersPage })))
 
 export function AppRouter() {
-  return <BrowserRouter><AppRoutes /></BrowserRouter>
+  return <BrowserRouter>
+    {DemoToolbar && appConfig.useMockApi && <Suspense fallback={null}><DemoToolbar /></Suspense>}
+    <AppRoutes />
+  </BrowserRouter>
 }
 
 export function AppRoutes() {

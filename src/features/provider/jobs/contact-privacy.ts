@@ -63,6 +63,20 @@ export function contactRevocations(queryKey: readonly unknown[], data: unknown):
  */
 export function installContactPrivacy(client: QueryClient) {
   return client.getQueryCache().subscribe((event: QueryCacheNotifyEvent) => {
+    if (event.type === 'updated' && event.action.type === 'error') {
+      const key = event.query.queryKey
+      if (key[0] !== 'provider' || key[1] !== 'account' || typeof key[2] !== 'string' || !['offers', 'jobs'].includes(String(key[3]))) return
+      for (const query of client.getQueryCache().findAll({ queryKey: queryKeys.providerAccount(key[2]) })) {
+        const data = query.state.data as MyOffersPage | ActiveJobsResult | undefined
+        if (!data) continue
+        if (query.queryKey[3] === 'offers' && 'items' in data) {
+          query.setState({ data: { ...data, items: data.items.map(item => ({ ...item, clientContact: null })) } })
+        } else if (query.queryKey[3] === 'jobs' && 'jobs' in data) {
+          query.setState({ data: { ...data, jobs: data.jobs.map(job => ({ ...job, clientContact: null })) } })
+        }
+      }
+      return
+    }
     // `manual` successes are our own setQueriesData writes: skip them to avoid loops.
     if (event.type !== 'updated' || event.action.type !== 'success' || event.action.manual) return
     const key = event.query.queryKey

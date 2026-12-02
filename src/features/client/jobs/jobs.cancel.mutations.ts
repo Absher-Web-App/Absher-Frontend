@@ -12,6 +12,7 @@ interface CancellationRequest {
   postId: string
   policy: NonNullable<ReturnType<typeof getCancellationPolicy>>
   expiredAsap: boolean
+  acceptedAmount?: number | null
   input: CancelAndReopenInput
 }
 
@@ -33,7 +34,7 @@ export function cancelAndReopenOptions(
     mutationFn: async (request: CancellationRequest) => {
       const latest = await client.fetchQuery({ ...details, staleTime: 0 })
       if (latest.id !== request.postId || getCancellationPolicy(latest) !== request.policy
-        || isExpiredAsap(latest) !== request.expiredAsap) {
+        || isExpiredAsap(latest) !== request.expiredAsap || latest.acceptedAmount !== request.acceptedAmount) {
         throw new Error('The job changed. Review the updated details before cancelling.')
       }
 
@@ -71,7 +72,7 @@ export function useCancelAndReopen(
   function submit(post: JobLifecyclePost, input: CancelAndReopenInput, expiredAsap: boolean) {
     const policy = getCancellationPolicy(post)
     if (policy && client.isMutating({ mutationKey: options.mutationKey, exact: true }) === 0) {
-      mutation.mutate({ postId: post.id, policy, expiredAsap, input })
+      mutation.mutate({ postId: post.id, policy, expiredAsap, acceptedAmount: post.acceptedAmount, input })
     }
   }
 

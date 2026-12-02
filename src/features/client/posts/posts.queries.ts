@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSession } from '../../../app/providers/session'
 import { queryKeys } from '../../../shared/lib/queryKeys'
 import { cancelOpenPost, getMyPosts, getOwnedPost } from './posts.api'
+import { ACTIVE_REFRESH_MS, needsActiveRefresh } from '../../../shared/lib/refresh'
 
 function useClientId() {
   const session = useSession()
@@ -14,6 +15,7 @@ export function useMyPosts() {
     queryKey: queryKeys.clientPostList(clientId),
     enabled: Boolean(clientId),
     queryFn: ({ signal }) => getMyPosts(clientId, signal),
+    refetchInterval: query => query.state.status !== 'error' && query.state.data?.some(post => needsActiveRefresh(post.status)) ? ACTIVE_REFRESH_MS : false,
   })
 }
 
@@ -23,6 +25,7 @@ export function usePostDetails(postId: string | undefined) {
     queryKey: queryKeys.clientPost(clientId, postId ?? ''),
     enabled: Boolean(clientId && postId),
     queryFn: ({ signal }) => getOwnedPost(clientId, postId ?? '', signal),
+    refetchInterval: query => query.state.status !== 'error' && query.state.data && needsActiveRefresh(query.state.data.status) ? ACTIVE_REFRESH_MS : false,
   })
 }
 

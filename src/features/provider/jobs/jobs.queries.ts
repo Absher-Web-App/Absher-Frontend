@@ -3,6 +3,7 @@ import { useProviderAccountId } from '../useProviderAccountId.ts'
 import { queryKeys } from '../../../shared/lib/queryKeys.ts'
 import type { MyOffersSource } from '../offers/offers.types.ts'
 import { fetchActiveJobs, findActiveJob } from './jobs.api.ts'
+import { ACTIVE_REFRESH_MS } from '../../../shared/lib/refresh.ts'
 
 export const activeJobsKey = queryKeys.providerActiveJobs
 
@@ -10,6 +11,7 @@ export function activeJobsOptions(providerId: string, source: MyOffersSource) {
   return queryOptions({
     queryKey: activeJobsKey(providerId),
     queryFn: ({ signal }) => fetchActiveJobs(source, signal),
+    refetchInterval: query => query.state.status === 'error' ? false : ACTIVE_REFRESH_MS,
   })
 }
 

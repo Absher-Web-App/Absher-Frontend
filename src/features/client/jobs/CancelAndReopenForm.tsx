@@ -33,7 +33,7 @@ export function CancelAndReopenForm({ post, isPending, onSubmit }: CancelAndReop
   }
 
   return (
-    <form onSubmit={submit}>
+    <form onSubmit={submit} aria-label="Cancel and reopen">
       <fieldset disabled={isPending}>
         <legend>Cancel and reopen</legend>
         <p>
@@ -41,6 +41,11 @@ export function CancelAndReopenForm({ post, isPending, onSubmit }: CancelAndReop
             ? 'Refund preview shows 100% to you.'
             : 'Refund preview shows 50% to you and 50% to the provider.'}
         </p>
+        {post.acceptedAmount != null && <p>
+          Accepted price: {post.acceptedAmount.toFixed(2)}. Estimated refund: {(post.acceptedAmount * (policy === 'fullRefund' ? 1 : 0.5)).toFixed(2)}.
+          {policy === 'splitHalf' && <> Estimated provider share: {(post.acceptedAmount * 0.5).toFixed(2)}.</>}
+        </p>}
+        <p>Settlement is queued after cancellation. Final amounts and rounding are confirmed in payment history.</p>
         <label>
           Cancellation reason{' '}
           <textarea required value={reason} onChange={(event) => setReason(event.target.value)} />

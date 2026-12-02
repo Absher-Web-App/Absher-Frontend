@@ -14,6 +14,7 @@ export interface JobLifecyclePost {
   startedAt?: string | null
   completedAt?: string | null
   assignedProviderId?: string | null
+  acceptedAmount?: number | null
   providerContact?: { providerId: string; phone?: string | null } | null
 }
 

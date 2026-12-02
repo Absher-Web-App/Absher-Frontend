@@ -10,6 +10,7 @@ export interface PostOffer {
   provider: {
     id: string
     displayName: string
+    photoUrl?: string | null
     avgRating: number | null
     completedJobsCount: number
   }

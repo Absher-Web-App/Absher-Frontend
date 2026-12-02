@@ -6,6 +6,14 @@ export function getRoleHome(role: Role): string {
   return '/access-denied'
 }
 
+/** An intent is navigation context, never an authorization or registration field. */
+export function getAuthIntent(pathname: string, search: string): 'client' | 'provider' | undefined {
+  if (pathname === '/register/provider') return 'provider'
+  if (pathname === '/register/client') return 'client'
+  const role = new URLSearchParams(search).get('role')
+  return role === 'client' || role === 'provider' ? role : undefined
+}
+
 export function getRoleReturnTo(value: unknown, role: Role): string | undefined {
   if (role !== 'client' && role !== 'provider') return undefined
   if (typeof value !== 'string' || !value.startsWith('/')) return undefined

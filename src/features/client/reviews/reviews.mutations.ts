@@ -88,11 +88,15 @@ export function useCompleteAndRate(
   const options = completeAndRateOptions(client, details, relatedQueryKeys)
   const mutation = useMutation(options)
 
-  function submit(post: JobLifecyclePost, input: CompleteAndRateInput) {
+  async function submit(post: JobLifecyclePost, input: CompleteAndRateInput): Promise<boolean> {
     if (getClientJobActions(post).includes('completeAndRate')
       && client.isMutating({ mutationKey: options.mutationKey, exact: true }) === 0) {
-      mutation.mutate(createCompletionRequest(post.id, input, source))
+      try {
+        await mutation.mutateAsync(createCompletionRequest(post.id, input, source))
+        return true
+      } catch { return false }
     }
+    return false
   }
 
   return { submit, isPending: mutation.isPending, error: mutation.error, rating: mutation.data, reset: mutation.reset }

@@ -41,13 +41,12 @@ test('zero and inclusive coordinate boundaries are valid pairs', () => {
   }
 })
 
-test('description can be blank or omitted in either timing mode', () => {
+test('description must be nonblank in either timing mode', () => {
   const { description: _description, ...withoutDescription } = draft
   for (const timing_type of ['asap', 'scheduled']) {
     for (const description of ['', '  ', undefined]) {
-      const result = createPostSchema.parse({ ...draft, timing_type, description })
-      assert.equal(result.description, '')
+      assert.equal(createPostSchema.safeParse({ ...draft, timing_type, description }).success, false)
     }
-    assert.equal(createPostSchema.parse({ ...withoutDescription, timing_type }).description, '')
+    assert.equal(createPostSchema.safeParse({ ...withoutDescription, timing_type }).success, false)
   }
 })

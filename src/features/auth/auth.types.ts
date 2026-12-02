@@ -26,7 +26,7 @@ export type ClientRegistration = LoginInput & {
   name: string
   /** E.164 phone number, such as +963939140550. */
   phone: string
-  idImage: File
+  city: string
 }
 
 export type ProviderRegistration = LoginInput & { name: string; phone: string; city: string }

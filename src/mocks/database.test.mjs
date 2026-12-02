@@ -26,7 +26,7 @@ test('created posts, offers, lifecycle, profiles and payments share one database
   const { id } = db.createPost(draft())
   assert.equal(db.listPosts()[0].offersCount, 0)
   db.addOffers(id)
-  assert.equal(db.listPosts()[0].offersCount, 5)
+  assert.equal(db.listPosts()[0].offersCount, 4) // Rejected offers do not count as available bids.
   const first = await firstPending(db, id)
   await db.submit(id, { offerId: first.id, action: 'accept' })
   assert.equal(db.listPosts()[0].status, 'assigned')

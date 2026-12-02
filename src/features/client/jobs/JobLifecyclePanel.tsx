@@ -33,6 +33,11 @@ export function JobLifecyclePanel({ post, cancelAndReopenForm, completeAndRateFo
     <section>
       <h2>Job lifecycle</h2>
       <p aria-live="polite">{getJobStatusLabel(post)}</p>
+      <p>{post.status === 'open' ? (post.isExpired ? 'This request has expired. It cannot receive or accept new offers.' : post.offersCount ? 'Compare offers and choose a provider when you are ready.' : 'Waiting for providers to send offers.')
+        : post.status === 'assigned' ? 'Waiting for the provider to depart. Contact details are available while the job is active.'
+        : post.status === 'on_the_way' ? 'Your provider is on the way. Cancellation now follows the 50/50 policy.'
+        : post.status === 'in_progress' ? 'Work has started. Complete and rate the job when the service is delivered.'
+        : post.status === 'completed' ? 'Job completed. Check payment history for the release status.' : 'This request is closed. You can create a new post.'}</p>
       {phone && <p>Assigned provider phone {phone}</p>}
 
       {timeline.length > 0 && (

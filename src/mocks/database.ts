@@ -13,6 +13,10 @@ import { mockCategories } from './categories.ts'
 import { mockDelay } from './mockDelay.ts'
 import { mockProviderProfiles } from './providers.mock.ts'
 import { mockOfferPostIds, mockProviderPhones, sampleOffers } from './scenarios.ts'
+import { parsePublicPost } from '../features/provider/feed/feed.types.ts'
+import { createOfferSchema } from '../features/provider/offers/offer.schema.ts'
+import type { MyOffer } from '../features/provider/offers/offers.types.ts'
+import type { EarningEntry } from '../features/provider/earnings/earnings.types.ts'
 
 type StoredPost = OwnedPost & JobLifecyclePost
 type Settlement = Exclude<PaymentStatus, 'held'>
@@ -28,6 +32,7 @@ export function createMockDatabase(clientId: string, initialPayments: readonly P
   const providers = new Map<string, PublicProviderProfile>(Object.values(mockProviderProfiles).map(profile => [profile.id, { ...profile }]))
   const payments = new Map<string, PaymentHistoryEntry>()
   const settlements = new Map<string, Settlement>()
+  const offerDates = new Map<string, string>()
   let disposed = false
   const paymentKey = (postId: string, offerId: string) => `${postId}:${offerId}`
   function check() {
@@ -46,8 +51,9 @@ export function createMockDatabase(clientId: string, initialPayments: readonly P
     const offers = readOffers(id)
     const assignedProviderId = offers.find(offer => offer.status === 'accepted')?.provider.id
     const active = ['assigned', 'on_the_way', 'in_progress'].includes(post.status)
-    const phone = active && assignedProviderId ? mockProviderPhones[assignedProviderId] : undefined
-    return { ...post, offersCount: offers.length,
+    const phone = active && assignedProviderId ? mockProviderPhones[assignedProviderId] ?? '+966500000000' : undefined
+    return { ...post, offersCount: offers.filter(offer => offer.status === 'pending').length,
+      acceptedAmount: offers.find(offer => offer.status === 'accepted')?.offeredPrice,
       isExpired: post.timingType === 'asap' && Date.parse(post.expiresAt ?? '') <= Date.now(), assignedProviderId,
       ...(phone && assignedProviderId ? { providerContact: { providerId: assignedProviderId, phone } } : {}),
     }
@@ -104,6 +110,63 @@ export function createMockDatabase(clientId: string, initialPayments: readonly P
   }
   return {
     loadScenarios,
+    hasPost(id: string) { check(); return posts.has(id) },
+    registerProvider(profile: PublicProviderProfile) { check(); if (!providers.has(profile.id)) providers.set(profile.id, { ...profile }) },
+    providerProfile(id: string) { check(); return providers.has(id) ? { ...providers.get(id)! } : null },
+    updateProviderBio(id: string, bio: string | null) {
+      check()
+      const profile = providers.get(id)
+      if (!profile) failure(404, 'Provider unavailable.')
+      providers.set(id, { ...profile, bio })
+    },
+    publicPost(id: string) { return parsePublicPost(readPost(id), id) },
+    publicPosts() { check(); return Array.from(posts.keys(), id => parsePublicPost(readPost(id), id)) },
+    providerOffers(providerId: string): MyOffer[] {
+      check()
+      return Array.from(posts.keys()).flatMap(id => readOffers(id).filter(offer => offer.provider.id === providerId).map(offer => {
+        const post = readPost(id)
+        const active = offer.status === 'accepted' && ['assigned', 'on_the_way', 'in_progress'].includes(post.status)
+        return { id: offer.id, offeredPrice: offer.offeredPrice.toFixed(2), status: offer.status,
+          createdAt: offerDates.get(offer.id) ?? post.assignedAt ?? '2026-01-01T00:00:00Z',
+          post: parsePublicPost(post, id), clientContact: active ? { phone: '+966500000001',
+            exactAddress: post.exactAddress, latitude: post.latitude, longitude: post.longitude } : null }
+      })).reverse()
+    },
+    async submitProviderOffer(postId: string, providerId: string, price: string) {
+      await wait()
+      const post = readPost(postId)
+      const existing = readOffers(postId).find(offer => offer.provider.id === providerId && ['pending', 'accepted', 'cancelled'].includes(offer.status))
+      if (post.status !== 'open' || post.isExpired || existing) failure(409, 'This request is no longer eligible for a new offer.')
+      const profile = providers.get(providerId)
+      if (!profile) failure(403, 'Provider unavailable.')
+      const { offeredPrice } = createOfferSchema(String(post.maxPrice)).parse({ offeredPrice: price })
+      const offer: PostOffer = { id: crypto.randomUUID(), offeredPrice: Number(offeredPrice), status: 'pending', provider: { ...profile } }
+      offersByPost.set(postId, [...readOffers(postId), offer])
+      offerDates.set(offer.id, new Date().toISOString())
+      return { id: offer.id, postId, offeredPrice, status: offer.status, post: parsePublicPost(readPost(postId), postId) }
+    },
+    async performProviderAction(postId: string, providerId: string, action: 'depart' | 'start') {
+      await wait()
+      const post = rawPost(postId)
+      const offer = readOffers(postId).find(item => item.provider.id === providerId && item.status === 'accepted')
+      if (!offer || post.status !== (action === 'depart' ? 'assigned' : 'on_the_way')) failure(409, 'This job changed.')
+      posts.set(postId, { ...post, status: action === 'depart' ? 'on_the_way' : 'in_progress',
+        [action === 'depart' ? 'departedAt' : 'startedAt']: new Date().toISOString() })
+    },
+    providerEarnings(providerId: string): EarningEntry[] {
+      check()
+      return Array.from(payments.entries()).filter(([, payment]) => readOffers(payment.postId).some(offer => offer.id === payment.offerId && offer.provider.id === providerId))
+        .map(([id, payment]) => {
+          // Demo backend only: the example fee is 10%; real fees come from the gateway.
+          const cents = Math.round(payment.amount * 100)
+          const fee = payment.status === 'released' ? Math.round(cents * 0.1) : 0
+          const payout = payment.status === 'released' ? cents - fee : payment.status === 'split_50_50' ? Math.round(cents / 2) : 0
+          return { id, postId: payment.postId, offerId: payment.offerId, status: payment.status, totalAmount: payment.amount,
+            providerPayoutAmount: payout / 100, platformFeeAmount: fee / 100,
+            clientRefundAmount: payment.status === 'refunded_full' ? payment.amount : payment.status === 'split_50_50' ? (cents - payout) / 100 : 0,
+            heldAt: payment.heldAt!, settledAt: payment.settledAt ?? null, settlementPending: settlements.has(id), postStatus: rawPost(payment.postId).status }
+        }).reverse()
+    },
     dispose() { disposed = true; posts.clear(); offersByPost.clear(); payments.clear(); settlements.clear() },
     createPost(draft: CreatePost) {
       check()

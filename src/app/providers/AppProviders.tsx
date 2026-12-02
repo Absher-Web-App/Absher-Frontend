@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useEffect, useState, useSyncExternalStore, type PropsWithChildren } from 'react'
 import { getSession, restoreSession, subscribeSession } from '../../features/auth/session'
 import { installContactPrivacy } from '../../features/provider/jobs/contact-privacy'
+import { installClientContactPrivacy } from '../../features/client/jobs/contact-privacy'
 import { ApiError } from '../../shared/api/apiError'
 import { SessionContext } from './session'
 import { subscribeSessionCache } from './sessionCache'
@@ -28,6 +29,7 @@ export function AppProviders({ children }: PropsWithChildren) {
   const session = useSyncExternalStore(subscribeSession, getSession)
 
   useEffect(() => installContactPrivacy(queryClient), [queryClient])
+  useEffect(() => installClientContactPrivacy(queryClient), [queryClient])
 
   useEffect(() => {
     const unsubscribe = subscribeSessionCache(queryClient)

@@ -23,6 +23,7 @@ export interface EarningEntry {
   heldAt: string
   /** null while the payment is still held. */
   settledAt: string | null
+  settlementPending?: boolean
   /**
    * The post's current status, if the backend includes it. Lets us show
    * "release pending" for a completed job whose payment is not settled yet.

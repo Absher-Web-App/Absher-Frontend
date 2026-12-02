@@ -27,11 +27,11 @@ export const heroStats = [
 ] as const
 
 export const services = [
-  { title: 'التوصيل والاستلام', description: 'نقل واستلام أغراضك بسرعة وأمان', image: deliveryImage },
-  { title: 'الانتظار بالنيابة', description: 'حجز دورك وتخليص معاملاتك بسهولة', image: waitingImage },
-  { title: 'التسوق والمقاضي', description: 'شراء احتياجاتك وتوصيلها لباب بيتك', image: shoppingImage },
-  { title: 'غسيل السيارات', description: 'تنظيف سيارتك في موقعك دون عناء', image: carWashImage },
-] as const
+  { slugs: ['delivery', 'pickup'], description: 'نقل واستلام أغراضك بسرعة وأمان', image: deliveryImage },
+  { slugs: ['waiting'], description: 'حجز دورك وتخليص معاملاتك بسهولة', image: waitingImage },
+  { slugs: ['shopping'], description: 'شراء احتياجاتك وتوصيلها لباب بيتك', image: shoppingImage },
+  { slugs: ['car-wash'], description: 'تنظيف سيارتك في موقعك دون عناء', image: carWashImage },
+]
 
 export type Review = {
   name: string

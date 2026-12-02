@@ -50,13 +50,7 @@ export async function registerClient(input: ClientRegistration): Promise<void> {
     return
   }
 
-  const form = new FormData()
-  form.set('name', payload.name)
-  form.set('email', payload.email)
-  form.set('phone', payload.phone)
-  form.set('password', payload.password)
-  form.set('idImage', payload.idImage)
-  await gatewayRequest('/auth/register/client', { ...authOptions, response: 'empty', form })
+  await gatewayRequest('/auth/register/client', { ...authOptions, response: 'empty', json: payload })
 }
 
 export async function registerProvider(input: ProviderRegistration): Promise<void> {

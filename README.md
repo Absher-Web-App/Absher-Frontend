@@ -1,5 +1,9 @@
 # Absher frontend
 
+The client/provider demo now supports a shared request lifecycle. Enable `VITE_USE_MOCK_API=true` in `.env.local`, run `npm run dev`, and use the development toolbar to preview each role. Create a request as a client, bid as a provider, switch back to accept, then depart/start and complete or cancel. Requests survive role switches until page reload or Reset demo data. Mock controls confirm queued settlements explicitly. Use sample information only.
+
+See [the provisional client/provider API contract](docs/frontend/provisional-api-contract.md) for the current model assumptions, demo behavior and unresolved backend decisions. It supersedes older handoff assumptions where they differ. The dashboard OpenAPI has not yet been confirmed as the live client/provider contract.
+
 Run `npm ci`, then `npm run dev`. Run `npm test`, `npm run typecheck`, `npm run lint`, and `npm run build` to check the project. The Developer 1 task review and outstanding handoffs are in [DEVELOPER_1_PROGRESS.md](DEVELOPER_1_PROGRESS.md).
 
 Provider access tasks PFE1-01, PFE1-02, and PFE1-03 are documented in [Provider access handoff](docs/frontend/provider-access.md). Provider requests reuse `authenticatedRequest`, and private Provider query keys start with `queryKeys.providerAccount(accountId)`; both role caches are cleared on logout or account changes.
@@ -22,7 +26,7 @@ The published backend auth and category controllers were stubs when this code wa
 
 | Gateway endpoint | Frontend contract |
 |---|---|
-| `POST /v1/auth/register/client` | Multipart `name`, `email`, E.164 `phone`, `password` and `idImage`. The UI sends the user to login. |
+| `POST /v1/auth/register/client` | JSON `name`, `email`, E.164 `phone`, `city` and `password`. The UI sends the user to login. |
 | `POST /v1/auth/register/provider` | JSON `name`, `email`, `phone`, `city` and `password`. The UI sends the user to shared login. |
 | `POST /v1/auth/password/forgot` | JSON `email` and any successful response. The gateway emails a six-digit code. It should succeed for unknown emails, so the response does not reveal which accounts exist. |
 | `POST /v1/auth/password/verify` | JSON `email` and `code`. Response contains a short-lived `resetToken`. HTTP 400, 401, or 410 means the code is wrong or expired. |
@@ -44,7 +48,7 @@ Public, auth, client, and provider pages and layouts load on demand. Guests visi
 
 The read adapters expect a direct array from `GET /v1/posts/mine` and one post from `GET /v1/posts/:id`. Fields follow the backend's declared `PostResponseDto`. Confirm the response envelopes and any pagination with the backend team. Both adapters validate ownership and retain only the fields consumed by the client. The detail adapter also checks the returned ID and validates private location fields.
 
-Permanent open-post cancellation works with the development mock. Enable the live adapter in `posts.api.ts` once the backend confirms the method and path. The mock keeps posts in memory independently of the query cache and clears them on logout, account change, or page reload.
+Permanent open-post cancellation works with the development mock. Enable the live adapter in `posts.api.ts` once the backend confirms the method and path. The shared demo marketplace stays in memory across preview role switches and logout, independently of private query caches. Page reload or Reset demo data clears the marketplace; logout/account changes still clear private query and mutation caches.
 
 ### Developer 2 lifecycle panel
 

@@ -3,6 +3,7 @@ import { fetchPaymentHistory } from './payments.api.ts'
 import type { PaymentHistorySource } from './payments.types.ts'
 import { queryKeys } from '../../../shared/lib/queryKeys.ts'
 import { useSession } from '../../../app/providers/session.ts'
+import { ACTIVE_REFRESH_MS } from '../../../shared/lib/refresh.ts'
 
 export const paymentHistoryKey = queryKeys.clientPayments
 
@@ -10,6 +11,7 @@ export function paymentHistoryOptions(clientId: string, source: PaymentHistorySo
   return queryOptions({
     queryKey: paymentHistoryKey(clientId),
     queryFn: ({ signal }) => fetchPaymentHistory(source, signal),
+    refetchInterval: query => query.state.status !== 'error' && query.state.data?.some(payment => payment.status === 'held' || payment.settlementPending) ? ACTIVE_REFRESH_MS : false,
   })
 }
 

@@ -10,11 +10,13 @@ import { ArrowIcon, ShieldIcon, StarIcon, UsersIcon } from '../../features/landi
 import { ReviewsMarquee } from '../../features/landing/components/ReviewsMarquee'
 import { heroStats, landingLinks, reviewRows, services } from '../../features/landing/landingContent'
 import './LandingPage.css'
+import { useCategories } from '../../features/categories/categories.queries'
 
 const statIcons = { star: <StarIcon />, shield: <ShieldIcon />, users: <UsersIcon /> }
 
 export function LandingPage() {
   const session = useSession()
+  const categories = useCategories()
   const dashboard = session.status === 'authenticated'
     ? getRoleHome(session.user.role)
     : null
@@ -36,11 +38,11 @@ export function LandingPage() {
                 </Link>
               ) : (
                 <>
-                  <Link className="landing-button landing-button-navy landing-button-lg" to={landingLinks.login}>
+                  <Link className="landing-button landing-button-navy landing-button-lg" to={landingLinks.login + '?role=client'}>
                     تسجيل الدخول كعميل
                     <ArrowIcon />
                   </Link>
-                  <Link className="landing-button landing-button-light landing-button-lg" to={landingLinks.login}>
+                  <Link className="landing-button landing-button-light landing-button-lg" to={landingLinks.login + '?role=provider'}>
                     تسجيل الدخول كمزود
                   </Link>
                 </>
@@ -57,16 +59,20 @@ export function LandingPage() {
         <section id="services" className="landing-section landing-container" aria-labelledby="services-title">
           <h2 id="services-title" className="landing-title">خدماتنا اليومية</h2>
           <p className="landing-subtitle">اختر المهمة التي تشغلك، ودع مزودي الخدمات الموثوقين ينجزونها عنك</p>
+          {categories.isPending && <p role="status">جارٍ تحميل الخدمات…</p>}
+          {categories.isError && <p role="alert">تعذّر تحميل الخدمات. <button disabled={categories.isFetching} onClick={() => { void categories.refetch() }}>إعادة المحاولة</button></p>}
+          {categories.isSuccess && categories.data.length === 0 && <p>لا توجد خدمات متاحة حالياً.</p>}
           <ul className="landing-services">
-            {services.map(service => (
-              <li key={service.title} className="landing-service">
-                <img src={service.image} alt="" width={285} height={190} loading="lazy" />
+            {!categories.isError && categories.data?.map(category => {
+              const service = services.find(item => item.slugs.includes(category.slug))
+              return <li key={category.id} className="landing-service">
+                {service && <img src={service.image} alt="" width={285} height={190} loading="lazy" />}
                 <div>
-                  <h3>{service.title}</h3>
-                  <p>{service.description}</p>
+                  <h3>{category.nameAr || category.nameEn}</h3>
+                  {service && <p>{service.description}</p>}
                 </div>
               </li>
-            ))}
+            })}
           </ul>
         </section>
 

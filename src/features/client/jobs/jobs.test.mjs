@@ -190,7 +190,7 @@ test('confirmed cancellation drops contact and refreshes offers and pending sett
     client, details, scenario.cancelAndReopen, [offersKey, paymentKey],
   ))
 
-  await mutation.mutate({ postId, policy: 'splitHalf', expiredAsap: false, input: { reason: 'Changed plans' } })
+  await mutation.mutate({ postId, policy: 'splitHalf', expiredAsap: false, acceptedAmount: client.getQueryData(details.queryKey).acceptedAmount, input: { reason: 'Changed plans' } })
   assert.equal(client.getQueryData(details.queryKey).status, 'open')
   assert.equal(client.getQueryData(details.queryKey).providerContact, undefined)
   assert.equal(client.getQueryState(offersKey).isInvalidated, true)
@@ -218,7 +218,7 @@ test('reloads job details after a 409 and prevents sending a stale preview', asy
     return scenario.cancelAndReopen(...args)
   }
   const mutation = new MutationObserver(client, cancelAndReopenOptions(client, details, source, []))
-  const request = { postId, expiredAsap: false, input: { reason: 'Changed plans' } }
+  const request = { postId, expiredAsap: false, acceptedAmount: client.getQueryData(details.queryKey).acceptedAmount, input: { reason: 'Changed plans' } }
   await assert.rejects(mutation.mutate({ ...request, policy: 'fullRefund' }), /job changed/)
   assert.equal(attempts, 0)
   await assert.rejects(mutation.mutate({ ...request, policy: 'splitHalf' }), /job changed/)

@@ -71,18 +71,18 @@ export function ActiveJobDetailsPage() {
           </dl>
 
           <h2>Client contact</h2>
-          <ClientContactCard job={job} />
+          {query.isFetching ? <p role="status">Checking contact access…</p> : <ClientContactCard job={job} />}
 
           <h2>Actions</h2>
           {actionFeedback}
           <DepartAction
             job={job}
-            isSubmitting={action.isSubmitting}
+            isSubmitting={action.isSubmitting || query.isFetching}
             onDepart={() => action.submit({ job, action: 'depart' })}
           />
           <StartAction
             job={job}
-            isSubmitting={action.isSubmitting}
+            isSubmitting={action.isSubmitting || query.isFetching}
             onStart={() => action.submit({ job, action: 'start' })}
           />
           {job.post.status === 'in_progress' && <p>No more steps for you. The client completes and rates the job.</p>}

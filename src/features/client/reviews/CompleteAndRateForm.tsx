@@ -7,7 +7,7 @@ import type { CompleteAndRateInput } from './reviews.types.ts'
 interface CompleteAndRateFormProps {
   post: JobLifecyclePost
   isPending: boolean
-  onSubmit: (post: JobLifecyclePost, input: CompleteAndRateInput) => void
+  onSubmit: (post: JobLifecyclePost, input: CompleteAndRateInput) => void | Promise<boolean>
 }
 
 export function CompleteAndRateForm({ post, isPending, onSubmit }: CompleteAndRateFormProps) {
@@ -15,8 +15,9 @@ export function CompleteAndRateForm({ post, isPending, onSubmit }: CompleteAndRa
   const [privateNote, setPrivateNote] = useState('')
   const [error, setError] = useState<string>()
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (isPending) return
     let input: CompleteAndRateInput
     try {
       input = validateReview({ rating: Number(rating), privateNote })
@@ -26,17 +27,17 @@ export function CompleteAndRateForm({ post, isPending, onSubmit }: CompleteAndRa
     }
 
     setError(undefined)
-    onSubmit(post, input)
-    setPrivateNote('')
+    const saved = await onSubmit(post, input)
+    if (saved !== false) setPrivateNote('')
   }
 
   return (
-    <form onSubmit={submit}>
+    <form onSubmit={submit} aria-label="Complete and rate">
       <fieldset disabled={isPending}>
         <legend>Complete and rate</legend>
         <label>
           Public rating{' '}
-          <select required value={rating} onChange={(event) => setRating(event.target.value)}>
+          <select name="rating" required value={rating} onChange={(event) => setRating(event.target.value)}>
             <option value="">Choose a rating</option>
             {[1, 2, 3, 4, 5].map((value) => <option key={value} value={value}>{value} / 5</option>)}
           </select>
@@ -44,7 +45,7 @@ export function CompleteAndRateForm({ post, isPending, onSubmit }: CompleteAndRa
         <div>
           <label>
             Private note (optional, visible only to platform admins){' '}
-            <textarea value={privateNote} onChange={(event) => setPrivateNote(event.target.value)} />
+            <textarea name="privateNote" value={privateNote} onChange={(event) => setPrivateNote(event.target.value)} />
           </label>
         </div>
         <p>Completing the job requests release of the held payment.</p>

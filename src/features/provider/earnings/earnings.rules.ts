@@ -1,6 +1,6 @@
 import type { EarningEntry } from './earnings.types.ts'
 
-export type EarningView = 'held' | 'release_pending' | 'released' | 'refunded_full' | 'split_50_50'
+export type EarningView = 'held' | 'release_pending' | 'settlement_pending' | 'released' | 'refunded_full' | 'split_50_50'
 
 export interface EarningInfo {
   view: EarningView
@@ -19,6 +19,10 @@ const copy: Record<EarningView, Omit<EarningInfo, 'view' | 'payout'>> = {
     label: 'Release pending',
     description: 'The client completed the job. The release is being processed; your payout appears once it is settled.',
   },
+  settlement_pending: {
+    label: 'Settlement pending',
+    description: 'Cancellation settlement is being processed. Any refund or payout appears after confirmation.',
+  },
   released: {
     label: 'Released',
     description: 'The client completed the job and the payment was released to you, less the platform fee.',
@@ -33,8 +37,9 @@ const copy: Record<EarningView, Omit<EarningInfo, 'view' | 'payout'>> = {
   },
 }
 
-export function getEarningView(entry: Pick<EarningEntry, 'status' | 'postStatus'>): EarningView {
+export function getEarningView(entry: Pick<EarningEntry, 'status' | 'postStatus' | 'settlementPending'>): EarningView {
   if (entry.status === 'held' && entry.postStatus === 'completed') return 'release_pending'
+  if (entry.status === 'held' && entry.settlementPending) return 'settlement_pending'
   return entry.status
 }
 

@@ -11,7 +11,7 @@ import type { PaymentHistorySource } from './payments/payments.types'
 import type { ProviderProfileSource } from './providers/providers.types'
 import type { CompleteAndRateSource } from './reviews/reviews.types'
 
-const offerProvider = publicProvider.pick({ id: true, displayName: true, avgRating: true, completedJobsCount: true })
+const offerProvider = publicProvider.pick({ id: true, displayName: true, avgRating: true, completedJobsCount: true }).extend({ photoUrl: publicProvider.shape.photoUrl.optional() })
 const offersPage = z.object({
   page: z.number().int().positive(), pageSize: z.number().int().positive(), total: z.number().int().nonnegative(),
   items: z.array(z.object({ id: z.string().min(1), offeredPrice: z.number().positive(),
@@ -21,6 +21,7 @@ const timestamp = z.iso.datetime({ offset: true }).nullish()
 const lifecycleFields = z.object({
   assignedAt: timestamp, departedAt: timestamp, startedAt: timestamp, completedAt: timestamp,
   assignedProviderId: z.string().min(1).nullish(),
+  acceptedAmount: z.number().positive().nullish(),
   providerContact: z.object({ providerId: z.string().min(1), phone: z.string().nullish() }).nullish(),
 })
 const paymentsSchema = z.array(z.object({

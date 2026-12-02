@@ -26,6 +26,7 @@ export function sanitizeJobDetails(post: JobLifecyclePost): JobLifecyclePost {
     startedAt: post.startedAt,
     completedAt: post.completedAt,
     assignedProviderId: post.assignedProviderId,
+    acceptedAmount: post.acceptedAmount,
     ...(phone && post.assignedProviderId
       ? { providerContact: { providerId: post.assignedProviderId, phone } }
       : {}),

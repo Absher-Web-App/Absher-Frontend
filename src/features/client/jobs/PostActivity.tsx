@@ -33,7 +33,7 @@ export function PostActivity({ postId }: { postId: string }) {
   const details = jobDetailsOptions(queryKeys.clientJob(owner, postId), postId, jobSource)
   const post = useQuery({ ...details, enabled: Boolean(owner) })
   usePostExpiry(post.data ? [post.data] : [], post.refetch)
-  const offers = usePostOffers({ postId, page, pageSize, sort }, offersSource)
+  const offers = usePostOffers({ postId, page, pageSize, sort }, offersSource, post.data?.status === 'open' && !post.data.isExpired)
   const payments = usePaymentHistory(paymentSource)
   const related = [queryKeys.clientPosts(owner), queryKeys.clientPost(owner, postId), queryKeys.postOffers(owner, postId), queryKeys.clientPayments(owner)]
   const actions = useOfferActions(postId, offerActionSource, related)
@@ -53,9 +53,9 @@ export function PostActivity({ postId }: { postId: string }) {
   </section>
 
   return <>
-    <JobLifecyclePanel post={post.data}
-      cancelAndReopenForm={<CancelAndReopenForm post={post.data} isPending={pending} onSubmit={cancellation.submit} />}
-      completeAndRateForm={<CompleteAndRateForm post={post.data} isPending={pending} onSubmit={completion.submit} />} />
+    <JobLifecyclePanel post={post.isFetching ? { ...post.data, providerContact: null } : post.data}
+      cancelAndReopenForm={<CancelAndReopenForm post={post.data} isPending={pending || post.isFetching} onSubmit={cancellation.submit} />}
+      completeAndRateForm={<CompleteAndRateForm post={post.data} isPending={pending || post.isFetching} onSubmit={completion.submit} />} />
     {actions.error && <p role="alert">Could not confirm the offer decision. Review the current status.</p>}
     {cancellation.error && <p role="alert">{cancellation.error.message}</p>}
     {completion.error && <p role="alert">{completion.error.message}</p>}
@@ -71,11 +71,12 @@ export function PostActivity({ postId }: { postId: string }) {
       {!offers.isError && offers.data?.items.length === 0 && <p>No offers on this page.</p>}
       {!offers.isError && offers.data && <>
         <ul>{offers.data.items.map(offer => <li key={offer.id}>
+          {offer.provider.photoUrl && <img src={offer.provider.photoUrl} alt="" width={40} height={40} referrerPolicy="no-referrer" />}
           <Link to={'/client/providers/' + encodeURIComponent(offer.provider.id)}>{offer.provider.displayName}</Link>
-          {' · '}Price {offer.offeredPrice} · Rating {offer.provider.avgRating ?? 'Unrated'} · {offer.provider.completedJobsCount} completed jobs · {offer.status}
+          {' · '}Price {offer.offeredPrice} · Rating {offer.provider.completedJobsCount === 0 || !offer.provider.avgRating ? 'Not rated yet' : offer.provider.avgRating} · {offer.provider.completedJobsCount} completed jobs · {offer.status}
           {offer.status === 'pending' && canManage && <>
             {' '}<button disabled={pending || post.isFetching || offers.isFetching} onClick={() => {
-              if (window.confirm(`Accept ${offer.provider.displayName}'s offer for ${offer.offeredPrice}? This requests a payment hold.`)) actions.submit({ offerId: offer.id, action: 'accept' })
+              if (window.confirm(`Accept ${offer.provider.displayName}'s offer for ${offer.offeredPrice}?\n\nThis requests a hold of ${offer.offeredPrice} and unlocks contact details after confirmation.\nCancel before departure: 100% refund. After departure: 50% refund and 50% provider payout. Once work starts, cancellation is unavailable.\nRefunds and payouts are processed asynchronously.`)) actions.submit({ offerId: offer.id, action: 'accept' })
             }}>Accept {offer.provider.displayName}</button>
             {' '}<button disabled={pending || post.isFetching || offers.isFetching} onClick={() => actions.submit({ offerId: offer.id, action: 'decline' })}>Decline {offer.provider.displayName}</button>
           </>}

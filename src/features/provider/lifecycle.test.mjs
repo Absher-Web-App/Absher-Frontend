@@ -167,11 +167,14 @@ test('a read failure mid-scan fails the whole jobs list instead of showing a par
   await assert.rejects(fetchActiveJobs(flaky, signal, { pageSize: 5 }), e => e.details.kind === 'network')
 })
 
-test('a failed refetch never wipes the contact of a job that is still active', async t => {
+test('a failed refetch hides contact until active access can be confirmed again', async t => {
   const { client, jobs } = harness(t)
   await client.fetchQuery(jobs)
   const failing = { ...jobs, staleTime: 0, queryFn: async () => { throw new ApiError('x', { kind: 'network' }) } }
   await assert.rejects(client.fetchQuery(failing))
+  assert.equal(findActiveJob(client.getQueryData(jobs.queryKey), 'mock-post-2').clientContact, null)
+  assert.equal(client.getQueryState(jobs.queryKey).status, 'error')
+  await client.fetchQuery({ ...jobs, staleTime: 0 })
   assert.ok(findActiveJob(client.getQueryData(jobs.queryKey), 'mock-post-2').clientContact)
 })
 
@@ -190,12 +193,14 @@ test('async settlement: queued releases settle later on their own, once', async 
   assert.equal((await snapshot(store, 'mock-post-2')).earning, 'held')
 })
 
-test('earnings poll only while a release is pending', async () => {
+test('earnings keep polling while any money is held, including before completion arrives', async () => {
   const store = createMockProviderStore()
   assert.equal(earningsPollInterval(undefined), false)
-  assert.equal(earningsPollInterval(await fetchEarnings(store.fetchEarnings, all, signal)), false)
+  assert.equal(earningsPollInterval(await fetchEarnings(store.fetchEarnings, all, signal)), RELEASE_PENDING_POLL_MS)
   store.simulateClientComplete('mock-post-2')
   assert.equal(earningsPollInterval(await fetchEarnings(store.fetchEarnings, all, signal)), RELEASE_PENDING_POLL_MS)
   store.settleQueuedReleases()
-  assert.equal(earningsPollInterval(await fetchEarnings(store.fetchEarnings, all, signal)), false)
+  const page = await fetchEarnings(store.fetchEarnings, all, signal)
+  assert.equal(earningsPollInterval(page), RELEASE_PENDING_POLL_MS)
+  assert.equal(earningsPollInterval({ ...page, items: page.items.filter(item => item.status !== 'held') }), false)
 })

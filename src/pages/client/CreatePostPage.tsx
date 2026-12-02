@@ -62,7 +62,7 @@ export function CreatePostPage() {
         <fieldset disabled={pending}>
           <legend>Service request</legend>
           <Categories asPicker />
-          <p><label>Description (optional) <textarea name="description" /></label></p>
+          <p><label>Description <textarea name="description" required /></label></p>
           <LocationFields locating={locating} onLocatingChange={setLocating} />
           <p><label>Maximum price <input name="max_price" inputMode="decimal" required /></label></p>
           <p><label>Timing <select name="timing_type" value={timing} onChange={event => setTiming(event.target.value)}>
