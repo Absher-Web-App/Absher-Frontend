@@ -30,7 +30,7 @@ export function DashboardLayout() {
           backgroundRepeat: 'no-repeat',
           backgroundPosition: 'center',
           backgroundSize: 'cover',
-          opacity: 0.04,
+          opacity: 0.06,
         },
       }}
     >

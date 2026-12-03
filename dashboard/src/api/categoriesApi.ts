@@ -9,8 +9,8 @@ export const CATEGORIES_QUERY_KEY = ['categories'] as const
 export async function listCategories(): Promise<CategoryResponse[]> {
   return realOrMock(
     async () => {
-      const { data } = await apiClient.get<{ data: CategoryResponse[] }>('/admin/categories', { timeout: 8000 })
-      return data.data
+const { data } = await apiClient.get<{ data?: CategoryResponse[] | null }>('/admin/categories', { timeout: 8000 })
+return Array.isArray(data?.data) ? data.data : []
     },
     mockListCategories,
   )
