@@ -34,6 +34,6 @@ export function formatDateTime(iso: string | null | undefined): string {
 const numberFormatter = new Intl.NumberFormat(LOCALE)
 
 /** 1250 -> "1,250" (Arabic grouping separator) */
-export function formatNumber(value: number): string {
-  return numberFormatter.format(value)
+export function formatNumber(value: number | null | undefined): string {
+  return Number.isFinite(value) ? numberFormatter.format(value as number) : '—'
 }
