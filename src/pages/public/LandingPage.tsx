@@ -1,4 +1,5 @@
-import { Link } from 'react-router'
+import { useEffect } from 'react'
+import { Link, useLocation } from 'react-router'
 import { getRoleHome } from '../../features/auth/returnTo'
 import { useSession } from '../../app/providers/session'
 import clientImage from '../../assets/landing/client-at-home.webp'
@@ -15,7 +16,21 @@ import { useCategories } from '../../features/categories/categories.queries'
 
 const statIcons = { star: <StarIcon />, shield: <ShieldIcon />, users: <UsersIcon /> }
 
+/** Glides to the section named in the address, e.g. "/#services", each time a section link is used. */
+function useSectionScroll() {
+  const { hash, key } = useLocation()
+  useEffect(() => {
+    if (!hash) return
+    const target = document.getElementById(decodeURIComponent(hash.slice(1)))
+    if (typeof target?.scrollIntoView !== 'function') return
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    // Sections keep their scroll-margin-top, so they stop below the pinned header.
+    target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' })
+  }, [hash, key])
+}
+
 export function LandingPage() {
+  useSectionScroll()
   const session = useSession()
   const categories = useCategories()
   const dashboard = session.status === 'authenticated'
@@ -61,7 +76,7 @@ export function LandingPage() {
           <h2 id="services-title" className="landing-title">خدماتنا اليومية</h2>
           <p className="landing-subtitle">اختر المهمة التي تشغلك، ودع مزودي الخدمات الموثوقين ينجزونها عنك</p>
           {categories.isPending && <SkeletonStatus label="جارٍ تحميل الخدمات…" />}
-          {categories.isError && <p role="alert">تعذّر تحميل الخدمات. <button disabled={categories.isFetching} onClick={() => { void categories.refetch() }}>إعادة المحاولة</button></p>}
+          {categories.isError && <p className="alert alert--error" role="alert">تعذّر تحميل الخدمات. <button disabled={categories.isFetching} onClick={() => { void categories.refetch() }}>إعادة المحاولة</button></p>}
           {categories.isSuccess && categories.data.length === 0 && <p>لا توجد خدمات متاحة حالياً.</p>}
           <ul className="landing-services">
             {categories.isPending && Array.from({ length: 4 }, (_, index) => <li key={index}><SkeletonCard /></li>)}
@@ -69,13 +84,15 @@ export function LandingPage() {
               .filter(service => categories.data?.some(category => service.slugs.includes(category.slug)))
               .map(service => (
                 <li key={service.id} className="landing-service">
-                  <Link className="landing-service-link" to={`/services/${service.id}`}>
-                    <SkeletonImage src={service.image} alt="" width={285} height={190} />
-                    <div>
-                      <h3>{service.title}</h3>
-                      <p>{service.description}</p>
-                    </div>
-                  </Link>
+                  <SkeletonImage src={service.image} alt="" width={285} height={190} />
+                  <div>
+                    <h3>{service.title}</h3>
+                    <p>{service.description}</p>
+                    <Link className="landing-service-button" to={`/services/${service.id}`} aria-label={`عرض تفاصيل ${service.title}`}>
+                      عرض التفاصيل
+                      <ArrowIcon />
+                    </Link>
+                  </div>
                 </li>
               ))}
             {/* Categories added later without a designed card still appear, by name. */}

@@ -93,11 +93,11 @@ export function PostActivity({ postId, info }: { postId: string; info: ReactNode
     )}
 
     <div className="post-details-alerts">
-      {actions.error && <p role="alert">تعذّر تأكيد قرارك بشأن العرض. راجع حالة الطلب الحالية.</p>}
-      {cancellation.error && <p role="alert">{cancellation.error.message}</p>}
-      {completion.error && <p role="alert">{completion.error.message}</p>}
-      {completion.rating && <p role="status">تم إرسال التقييم: {completion.rating} / 5</p>}
-      {pending && <p role="status">جارٍ تحديث الطلب…</p>}
+      {actions.error && <p className="alert alert--error" role="alert">تعذّر تأكيد قرارك بشأن العرض. راجع حالة الطلب الحالية.</p>}
+      {cancellation.error && <p className="alert alert--error" role="alert">{cancellation.error.message}</p>}
+      {completion.error && <p className="alert alert--error" role="alert">{completion.error.message}</p>}
+      {completion.rating && <p className="alert alert--success" role="status">تم إرسال التقييم: {completion.rating} / 5</p>}
+      {pending && <p className="alert alert--loading" role="status">جارٍ تحديث الطلب…</p>}
     </div>
 
     <div className="post-details-grid">

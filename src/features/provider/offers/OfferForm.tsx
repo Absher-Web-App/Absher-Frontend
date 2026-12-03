@@ -43,11 +43,11 @@ export function OfferForm({ accountId, post, eligibility, now, refreshing, check
   return (
     <section aria-label="Submit an offer">
       <h2>Your offer</h2>
-      {mutation.isSuccess && <p role="status">Offer submitted.</p>}
+      {mutation.isSuccess && <p className="alert alert--success" role="status">Offer submitted.</p>}
       {eligibility.existingOffer && <p>Your current offer: {eligibility.existingOffer.offeredPrice} — {eligibility.existingOffer.status}.</p>}
       {blocked && <p>{blocked}</p>}
-      {mutation.isError && <p role="alert">{message}</p>}
-      {cooldown.blocked && <p role="status">Try again in {cooldown.seconds} seconds.</p>}
+      {mutation.isError && <p className="alert alert--error" role="alert">{message}</p>}
+      {cooldown.blocked && <p className="alert alert--warning" role="status">Try again in {cooldown.seconds} seconds.</p>}
       {needsCheck && <button type="button" disabled={refreshing || submitting || cooldown.blocked}
         onClick={() => { void checkStatus().then(ok => { if (ok) { setNeedsCheck(false); mutation.reset() } }) }}>Check submission status</button>}
       {!blocked && <form onSubmit={submit} aria-label="Offer price">
@@ -59,7 +59,7 @@ export function OfferForm({ accountId, post, eligibility, now, refreshing, check
           <p id="offer-budget">Enter a positive price up to {post.maxPrice}, with at most two decimal places.</p>
           <button type="submit">{submitting ? 'Submitting…' : 'Submit offer'}</button>
         </fieldset>
-        {validation && <p role="alert">{validation}</p>}
+        {validation && <p className="alert alert--error" role="alert">{validation}</p>}
       </form>}
     </section>
   )

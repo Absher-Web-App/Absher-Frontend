@@ -71,7 +71,7 @@ export function PostFeed({ filters, cursor, previousCursor, onPageChange, onChan
         ))}
       </div>
       {categories.isError && (
-        <p className="feed-inline-alert" role="alert">
+        <p className="alert alert--error" role="alert">
           تعذّر تحميل الخدمات.{' '}
           <button type="button" disabled={categories.isFetching || cooldown.blocked} onClick={() => { if (!cooldown.blocked) void categories.refetch() }}>
             إعادة المحاولة

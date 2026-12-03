@@ -10,7 +10,7 @@ export const mockProviderProfiles = {
     displayName: 'Omar',
     city: 'Riyadh',
     bio: 'I handle parcel pickup and local deliveries across Riyadh.',
-    photoUrl: new URL('./assets/omar-profile.png', import.meta.url).href,
+    photoUrl: new URL('./assets/omar-profile.webp', import.meta.url).href,
     avgRating: 4.8,
     completedJobsCount: 24,
   },

@@ -1,0 +1,100 @@
+/*
+ * Scroll progress along the bottom of the pinned header. The line fills from the
+ * start side (right in RTL) and the rider rides on its leading edge.
+ */
+.scroll-rider {
+  --scroll-progress: 0;
+  --rider-width: 44px;
+
+  position: absolute;
+  bottom: -1px;
+  left: 50%;
+  width: 100vw;
+  height: 3px;
+  background: rgba(8, 37, 67, 0.08);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.scroll-rider-line {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: calc(var(--scroll-progress) * 100%);
+  border-radius: 999px;
+  background: linear-gradient(to left, #85dd6f, #378e5b);
+}
+
+.scroll-rider-rider {
+  position: absolute;
+  bottom: 1px;
+  /* Starts at the right edge and ends at the left edge without leaving the screen. */
+  inset-inline-start: calc(var(--scroll-progress) * (100% - var(--rider-width)));
+  width: var(--rider-width);
+  color: #051628;
+}
+
+.scroll-rider-icon {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* Drawn facing right; on an RTL page "forward" is to the left. */
+  transform: scaleX(-1);
+  transition: transform 0.25s ease;
+}
+
+.scroll-rider[data-direction='back'] .scroll-rider-icon {
+  transform: none;
+}
+
+.scroll-rider-spokes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: scroll-rider-spin 0.45s linear infinite paused;
+}
+
+.scroll-rider-body {
+  animation: scroll-rider-bob 0.36s ease-in-out infinite alternate paused;
+}
+
+.scroll-rider-speed {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.scroll-rider[data-moving] .scroll-rider-spokes,
+.scroll-rider[data-moving] .scroll-rider-body {
+  animation-play-state: running;
+}
+
+.scroll-rider[data-moving] .scroll-rider-speed {
+  opacity: 0.55;
+}
+
+@keyframes scroll-rider-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes scroll-rider-bob {
+  to { transform: translateY(-1px); }
+}
+
+/* Small screens: a smaller rider so it clears the header content. */
+@media (max-width: 640px) {
+  .scroll-rider {
+    --rider-width: 34px;
+  }
+}
+
+/* The line still tracks the scroll; only the motion of the rider itself stops. */
+@media (prefers-reduced-motion: reduce) {
+  .scroll-rider-spokes,
+  .scroll-rider-body {
+    animation: none;
+  }
+
+  .scroll-rider-icon,
+  .scroll-rider-speed {
+    transition: none;
+  }
+}

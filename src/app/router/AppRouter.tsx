@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { BackToTop } from '../../shared/ui/BackToTop'
 import { AuthSkeleton, PageSkeleton } from '../../shared/ui/Skeleton'
 import { PageTransition } from './PageTransition'
 import { RequireClient } from './RequireClient'
@@ -44,6 +45,7 @@ export function AppRouter() {
   return <BrowserRouter>
     {DemoToolbar && appConfig.showDevTools && <Suspense fallback={null}><DemoToolbar /></Suspense>}
     <PageTransition><AppRoutes /></PageTransition>
+    <BackToTop />
   </BrowserRouter>
 }
 
@@ -64,8 +66,9 @@ export function AppRoutes() {
         </Route>
         <Route element={<PublicLayout />}>
           <Route path="access-denied" element={<AccessDeniedPage />} />
-          <Route path="*" element={<NotFoundPage />} />
         </Route>
+        {/* The 404 brings its own header and footer, like the designed pages. */}
+        <Route path="*" element={<NotFoundPage />} />
 
         <Route path="provider" element={<RequireRole role="provider" />}>
           {/* The designed feed brings its own header and footer, like the client home. */}
@@ -78,8 +81,8 @@ export function AppRoutes() {
             <Route path="jobs/:postId" element={<ActiveJobDetailsPage />} />
             <Route path="profile" element={<OwnProviderProfilePage />} />
             <Route path="earnings" element={<EarningsPage />} />
-            <Route path="*" element={<NotFoundPage />} />
           </Route>
+          <Route path="*" element={<NotFoundPage />} />
         </Route>
 
         <Route path="client" element={<RequireClient />}>
@@ -91,8 +94,8 @@ export function AppRoutes() {
             <Route path="posts/new" element={<CreatePostPage />} />
             <Route path="providers/:providerId" element={<ProviderProfilePage />} />
             <Route path="payments" element={<PaymentHistoryPage />} />
-            <Route path="*" element={<NotFoundPage />} />
           </Route>
+          <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
     </Suspense>

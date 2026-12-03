@@ -63,7 +63,7 @@ export function PostFilters({ filters, onApply, onReset }: {
             <input id="feed-page-size" name="pageSize" type="number" min={1} max={maxPageSize} step={1} required defaultValue={Math.min(filters.pageSize, maxPageSize)} />
           </label>
         </div>
-        {error && <p className="feed-filters-error" role="alert">{error}</p>}
+        {error && <p className="alert alert--error" role="alert">{error}</p>}
         <div className="feed-filters-actions">
           <button type="submit" className="landing-button landing-button-navy">تطبيق الفلاتر</button>
           <button type="reset" className="landing-button feed-button-ghost" onClick={() => { setError(''); onReset() }}>مسح الفلاتر</button>

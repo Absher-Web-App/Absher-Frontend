@@ -120,7 +120,7 @@ export function signOut() {
   return changeSession(async () => {
     try {
       await logout(accessToken)
-      publish({ status: 'guest' })
+      publish({ status: 'guest', logout: 'done' })
     } catch {
       publish({ status: 'guest', logout: 'failed' })
     }

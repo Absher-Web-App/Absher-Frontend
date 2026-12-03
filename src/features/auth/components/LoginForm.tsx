@@ -67,11 +67,11 @@ export function LoginForm({
   return (
     <form className="auth-form" onSubmit={submit} noValidate>
       {message && (
-        <p className="auth-alert" role="alert">
+        <p className="alert alert--error" role="alert">
           {message}
         </p>
       )}
-      {cooldown.blocked && <p role="status">{cooldown.seconds} ث</p>}
+      {cooldown.blocked && <p className="alert alert--warning" role="status">{cooldown.seconds} ث</p>}
       <fieldset disabled={pending || disabled || cooldown.blocked}>
         <AuthField
           name="email"

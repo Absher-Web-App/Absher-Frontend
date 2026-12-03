@@ -15,39 +15,38 @@ import { formatAmount, getEarningInfo } from '../../features/provider/earnings/e
 import { earningsSource, myOffersSource } from '../../features/provider/providerSources'
 import { ContentSkeleton } from '../../shared/ui/Skeleton'
 
-// Unstyled shell until the UI/UX designs are ready. Each section loads and
-// fails on its own, so one broken request never blanks the whole dashboard.
+// Each section loads and fails on its own, so one broken request never blanks the whole dashboard.
 
 function OffersOverview() {
   const query = useMyOffers({ page: 1, pageSize: DASHBOARD_RECENT_OFFERS }, myOffersSource)
 
-  if (query.isPending) return <ContentSkeleton label="Loading your offers…" rows={2} />
+  if (query.isPending) return <ContentSkeleton label="جارٍ تحميل عروضك…" rows={2} />
   if (query.isError) {
     return (
-      <div role="alert">
+      <div className="alert alert--error" role="alert">
         <p>{describeLoadError(query.error, 'offers')}</p>
-        <button type="button" onClick={() => { void query.refetch() }}>Try again</button>
+        <button type="button" onClick={() => { void query.refetch() }}>إعادة المحاولة</button>
       </div>
     )
   }
 
   const summary = summarizeRecentOffers(query.data, query.dataUpdatedAt)
   if (summary.total === 0) {
-    return <p>You have not submitted any offers yet. Browse open posts to make your first offer.</p>
+    return <p>لم تقدّم أي عروض بعد. <Link to="/provider/posts">تصفّح الطلبات المفتوحة</Link> لتقديم عرضك الأول.</p>
   }
 
   return (
     <>
       <p>
-        <strong>{summary.total}</strong> offers in total.{' '}
-        {summary.hasMore ? `Your ${summary.recent.length} most recent:` : 'Of these:'}{' '}
-        {summary.active} active, {summary.pending} waiting for a client, {summary.history} closed.
-        {query.isFetching ? ' Refreshing…' : ''}
+        إجمالي العروض: <strong>{summary.total}</strong>.{' '}
+        {summary.hasMore ? `آخر ${summary.recent.length} عروض:` : 'منها:'}{' '}
+        {summary.active} نشطة، {summary.pending} بانتظار العميل، {summary.history} مغلقة.
+        {query.isFetching ? ' جارٍ التحديث…' : ''}
       </p>
       {summary.needsRefresh && (
-        <p role="alert">
-          Some offers changed since this loaded.{' '}
-          <button type="button" disabled={query.isFetching} onClick={() => { void query.refetch() }}>Refresh</button>
+        <p className="alert alert--warning" role="alert">
+          تغيّرت بعض العروض منذ التحميل.{' '}
+          <button type="button" disabled={query.isFetching} onClick={() => { void query.refetch() }}>تحديث</button>
         </p>
       )}
       <ul>
@@ -60,7 +59,7 @@ function OffersOverview() {
           )
         })}
       </ul>
-      <p><Link to="/provider/offers">View all offers</Link></p>
+      <p><Link to="/provider/offers">عرض كل العروض ←</Link></p>
     </>
   )
 }
@@ -70,21 +69,21 @@ const DASHBOARD_ACTIVE_JOBS = 3
 function ActiveJobsPreview() {
   const query = useActiveJobs(myOffersSource)
 
-  if (query.isPending) return <ContentSkeleton label="Loading your active jobs…" rows={2} />
+  if (query.isPending) return <ContentSkeleton label="جارٍ تحميل أعمالك الجارية…" rows={2} />
   if (query.isError) {
     return (
-      <div role="alert">
+      <div className="alert alert--error" role="alert">
         <p>{describeLoadError(query.error, 'active jobs')}</p>
-        <button type="button" onClick={() => { void query.refetch() }}>Try again</button>
+        <button type="button" onClick={() => { void query.refetch() }}>إعادة المحاولة</button>
       </div>
     )
   }
   const { jobs } = query.data
-  if (jobs.length === 0) return <p>No active jobs right now.</p>
+  if (jobs.length === 0) return <p>لا توجد أعمال جارية حاليًا.</p>
 
   return (
     <>
-      <p><strong>{jobs.length}</strong> active {jobs.length === 1 ? 'job' : 'jobs'}.</p>
+      <p>الأعمال الجارية: <strong>{jobs.length}</strong></p>
       <ul>
         {jobs.slice(0, DASHBOARD_ACTIVE_JOBS).map(job => (
           <li key={job.post.id}>
@@ -93,7 +92,7 @@ function ActiveJobsPreview() {
           </li>
         ))}
       </ul>
-      <p><Link to="/provider/jobs">View all active jobs</Link></p>
+      <p><Link to="/provider/jobs">عرض كل الأعمال ←</Link></p>
     </>
   )
 }
@@ -101,16 +100,16 @@ function ActiveJobsPreview() {
 /** GET /v1/payments/earnings page 1, shared with the Earnings page cache. */
 function EarningsOverview() {
   const query = useEarnings({ page: 1, pageSize: EARNINGS_PAGE_SIZE }, earningsSource)
-  if (query.isPending) return <ContentSkeleton label="Loading earnings…" rows={2} />
+  if (query.isPending) return <ContentSkeleton label="جارٍ تحميل الأرباح…" rows={2} />
   if (query.isError) {
     return (
-      <div role="alert">
+      <div className="alert alert--error" role="alert">
         <p>{describeLoadError(query.error, 'earnings')}</p>
-        <button type="button" onClick={() => { void query.refetch() }}>Try again</button>
+        <button type="button" onClick={() => { void query.refetch() }}>إعادة المحاولة</button>
       </div>
     )
   }
-  if (query.data.total === 0) return <p>No payments yet.</p>
+  if (query.data.total === 0) return <p>لا توجد مدفوعات بعد.</p>
   return (
     <>
       <EarningsTotalsView page={query.data} />
@@ -120,12 +119,12 @@ function EarningsOverview() {
           return (
             <li key={entry.id}>
               {entry.postId}: <strong>{info.label}</strong>
-              {info.payout !== null && <> — your payout {formatAmount(info.payout, query.data.currency)}</>}
+              {info.payout !== null && <> — مستحقاتك {formatAmount(info.payout, query.data.currency)}</>}
             </li>
           )
         })}
       </ul>
-      <p><Link to="/provider/earnings">View all earnings</Link></p>
+      <p><Link to="/provider/earnings">عرض كل الأرباح ←</Link></p>
     </>
   )
 }
@@ -136,29 +135,30 @@ export function ProviderDashboardPage() {
 
   return (
     <section>
-      <h1>Provider dashboard</h1>
-      <nav aria-label="Provider sections">
+      <h1>لوحة المزوّد</h1>
+      <nav aria-label="أقسام المزوّد">
         <ul>
-          <li><Link to="/provider/offers">My offers</Link></li>
-          <li><Link to="/provider/jobs">Active jobs</Link></li>
-          <li><Link to="/provider/earnings">Earnings</Link></li>
+          <li><Link to="/provider/posts">الطلبات المفتوحة</Link></li>
+          <li><Link to="/provider/offers">عروضي</Link></li>
+          <li><Link to="/provider/jobs">أعمالي</Link></li>
+          <li><Link to="/provider/earnings">الأرباح</Link></li>
         </ul>
       </nav>
 
       {!isProvider ? (
-        <p role="alert">Sign in as a provider to see your dashboard.</p>
+        <p className="alert alert--warning" role="alert">سجّل الدخول كمزوّد خدمة لعرض لوحتك.</p>
       ) : (
         <>
           <section aria-labelledby="dashboard-active-jobs">
-            <h2 id="dashboard-active-jobs">Active jobs</h2>
+            <h2 id="dashboard-active-jobs">الأعمال الجارية</h2>
             <ActiveJobsPreview />
           </section>
           <section aria-labelledby="dashboard-offers">
-            <h2 id="dashboard-offers">My offers</h2>
+            <h2 id="dashboard-offers">عروضي</h2>
             <OffersOverview />
           </section>
           <section aria-labelledby="dashboard-earnings">
-            <h2 id="dashboard-earnings">Earnings</h2>
+            <h2 id="dashboard-earnings">الأرباح</h2>
             <EarningsOverview />
           </section>
         </>

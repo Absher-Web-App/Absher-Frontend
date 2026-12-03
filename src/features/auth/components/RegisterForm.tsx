@@ -134,11 +134,11 @@ export function RegisterForm({ role, returnTo, disabled }: RegisterFormProps) {
   return (
     <form className="auth-form" onSubmit={submit} noValidate>
       {uploadFailed ? (
-        <p className="auth-alert" role="alert">
+        <p className="alert alert--error" role="alert">
           تم إنشاء حسابك، لكن تعذّر رفع صورة الهوية. {message && message + ' '}أعد المحاولة، ويمكنك اختيار صورة أخرى.
         </p>
-      ) : message && <p className="auth-alert" role="alert">{message}</p>}
-      {cooldown.blocked && <p role="status">{cooldown.seconds} ث</p>}
+      ) : message && <p className="alert alert--error" role="alert">{message}</p>}
+      {cooldown.blocked && <p className="alert alert--warning" role="status">{cooldown.seconds} ث</p>}
       <fieldset disabled={pending || disabled || cooldown.blocked}>
         <fieldset className="auth-details" disabled={locked}>
         <fieldset className="auth-group">

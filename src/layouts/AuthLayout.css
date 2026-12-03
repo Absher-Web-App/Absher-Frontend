@@ -70,7 +70,6 @@
   object-position: right top;
 }
 
-
 .auth-back {
   display: flex;
   align-items: center;
@@ -361,8 +360,7 @@
 }
 
 .auth-switch a,
-.auth-link-button,
-.auth-alert a {
+.auth-link-button {
   padding: 0;
   border: 0;
   background: none;
@@ -395,25 +393,6 @@
   color: var(--auth-danger);
   font-size: 0.8125rem;
   font-weight: 400;
-}
-
-.auth-alert,
-.auth-notice {
-  margin: 0 0 20px;
-  padding: 12px 14px;
-  border-radius: var(--auth-radius);
-  font-size: 0.9rem;
-  font-weight: 400;
-}
-
-.auth-alert {
-  background: var(--auth-danger-bg);
-  color: var(--auth-danger);
-}
-
-.auth-notice {
-  background: var(--auth-success-bg);
-  color: var(--auth-success);
 }
 
 .auth-visually-hidden {

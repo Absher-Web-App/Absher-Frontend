@@ -33,27 +33,27 @@ function PostRow({ post, now }: { post: OwnedPostSummary; now: number }) {
     <li>
       <h2><Link to={'/client/posts/' + encodeURIComponent(post.id)}>{post.category.nameEn}</Link></h2>
       <p>{post.description.length > 180 ? post.description.slice(0, 180) + '…' : post.description}</p>
-      <p>{postStatusLabel(post, now)} · {post.offersCount} {post.offersCount === 1 ? 'offer' : 'offers'}</p>
-      <p>Maximum price {post.maxPrice.toLocaleString()}</p>
+      <p>{postStatusLabel(post, now)} · {post.offersCount} {post.offersCount === 1 ? 'عرض' : 'عروض'}</p>
+      <p>السعر الأقصى {post.maxPrice.toLocaleString()}</p>
       <p>
-        {post.timingType === 'asap' ? 'ASAP' : 'Scheduled'}
-        {date && <>{post.timingType === 'asap' ? ' · Offer expiry ' : ' · '}<time dateTime={date}>{new Date(date).toLocaleString()}</time></>}
+        {post.timingType === 'asap' ? 'بأسرع وقت' : 'مجدول'}
+        {date && <>{post.timingType === 'asap' ? ' · ينتهي استقبال العروض ' : ' · '}<time dateTime={date}>{new Date(date).toLocaleString()}</time></>}
       </p>
       {post.status === 'open' && (
         confirming ? (
           <fieldset disabled={cancel.isPending}>
-            <legend>Permanently cancel this post?</legend>
-            <p>Pending offers will be rejected. This action is permanent.</p>
-            <button type="button" onClick={() => setConfirming(false)}>Keep post</button>{' '}
+            <legend>إلغاء الطلب نهائيًا؟</legend>
+            <p>سيتم رفض العروض المعلّقة، ولا يمكن التراجع عن هذا الإجراء.</p>
+            <button type="button" onClick={() => setConfirming(false)}>الإبقاء على الطلب</button>{' '}
             <button type="button" onClick={confirmCancellation}>
-              {cancel.isPending ? 'Cancelling…' : 'Confirm cancellation'}
+              {cancel.isPending ? 'جارٍ الإلغاء…' : 'تأكيد الإلغاء'}
             </button>
           </fieldset>
         ) : (
-          <button type="button" onClick={() => { cancel.reset(); setConfirming(true) }}>Cancel post</button>
+          <button type="button" onClick={() => { cancel.reset(); setConfirming(true) }}>إلغاء الطلب</button>
         )
       )}
-      {error && <p role="alert">{conflict ? 'The post has changed. Review its current status.' : 'Cancellation could not be confirmed.'}</p>}
+      {error && <p className="alert alert--error" role="alert">{conflict ? 'تغيّر الطلب. راجع حالته الحالية.' : 'تعذّر تأكيد الإلغاء.'}</p>}
     </li>
   )
 }
@@ -65,23 +65,23 @@ export function MyPostsPage() {
 
   return (
     <>
-      <h1>My Posts</h1>
+      <h1>طلباتي</h1>
       {MockControls && appConfig.useMockApi && <Suspense fallback={null}><MockControls /></Suspense>}
       {isError && !isFetchNextPageError ? (
-        <>
-          <p role="alert">Could not load your posts.</p>
-          <button type="button" disabled={isFetching} onClick={() => { void refetch() }}>Try again</button>
-        </>
+        <div className="alert alert--error" role="alert">
+          <p>تعذّر تحميل طلباتك.</p>
+          <button type="button" disabled={isFetching} onClick={() => { void refetch() }}>إعادة المحاولة</button>
+        </div>
       ) : !data ? (
-        isPaused ? <p role="status">Waiting for a connection to load your posts.</p> : <ContentSkeleton label="Loading your posts…" />
+        isPaused ? <p className="alert alert--loading" role="status">بانتظار الاتصال لتحميل طلباتك…</p> : <ContentSkeleton label="جارٍ تحميل طلباتك…" />
       ) : posts.length === 0 && !hasNextPage ? (
-        <p>You have no posts yet. <Link to="/client/posts/new">Create a post</Link></p>
+        <p>لا توجد لديك طلبات بعد. <Link to="/client/posts/new">أنشئ طلبك الأول</Link></p>
       ) : (
         <>
           <ul>{posts.map(post => <PostRow key={post.id} post={post} now={now} />)}</ul>
-          {isFetchNextPageError && <p role="alert">Could not load more posts.</p>}
+          {isFetchNextPageError && <p className="alert alert--error" role="alert">تعذّر تحميل المزيد من الطلبات.</p>}
           {hasNextPage && <button type="button" disabled={isFetching} onClick={() => void fetchNextPage()}>
-            {isFetchingNextPage ? 'Loading more posts…' : 'Load more posts'}
+            {isFetchingNextPage ? 'جارٍ تحميل المزيد…' : 'عرض المزيد من الطلبات'}
           </button>}
         </>
       )}

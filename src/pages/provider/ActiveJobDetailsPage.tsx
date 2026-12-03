@@ -10,7 +10,6 @@ import { jobStageInfo } from '../../features/provider/jobs/jobs.rules'
 import { jobActionSource, myOffersSource } from '../../features/provider/providerSources'
 import { ContentSkeleton } from '../../shared/ui/Skeleton'
 
-// Unstyled placeholder until the UI/UX designs are ready.
 export function ActiveJobDetailsPage() {
   const { postId = '' } = useParams()
   const session = useSession()
@@ -22,59 +21,59 @@ export function ActiveJobDetailsPage() {
 
   const actionFeedback = (
     <>
-      {action.error && <p role="alert">{action.error.message}</p>}
+      {action.error && <p className="alert alert--error" role="alert">{action.error.message}</p>}
       {action.lastSuccess?.action === 'depart' && job?.post.status === 'on_the_way' && (
-        <p role="status">You are marked as on the way.</p>
+        <p className="alert alert--success" role="status">تم تسجيلك في الطريق إلى العميل.</p>
       )}
       {action.lastSuccess?.action === 'start' && job?.post.status === 'in_progress' && (
-        <p role="status">The job has started. The client can no longer cancel it.</p>
+        <p className="alert alert--info" role="status">بدأ العمل، ولم يعد بإمكان العميل إلغاؤه.</p>
       )}
     </>
   )
 
   return (
     <section>
-      <p><Link to="/provider/jobs">← Active jobs</Link></p>
+      <p><Link to="/provider/jobs">→ أعمالي الجارية</Link></p>
 
       {!isProvider ? (
-        <p role="alert">Sign in as a provider to see this job.</p>
+        <p className="alert alert--warning" role="alert">سجّل الدخول كمزوّد خدمة لعرض هذا العمل.</p>
       ) : query.isPending ? (
-        <ContentSkeleton label="Loading the job…" rows={2} />
+        <ContentSkeleton label="جارٍ تحميل العمل…" rows={2} />
       ) : query.isError ? (
-        <div role="alert">
+        <div className="alert alert--error" role="alert">
           <p>{describeLoadError(query.error, 'job')}</p>
-          <button type="button" onClick={() => { void query.refetch() }}>Try again</button>
+          <button type="button" onClick={() => { void query.refetch() }}>إعادة المحاولة</button>
         </div>
       ) : !job ? (
         // Same message for "never yours", "cancelled" and "completed": no private data, no oracle.
         <div>
           {actionFeedback}
-          <h1>Job unavailable</h1>
-          <p role="alert">This job is not active. The client may have cancelled or completed it.</p>
-          <p><Link to="/provider/offers">See your offers</Link></p>
+          <h1>العمل غير متاح</h1>
+          <p className="alert alert--warning" role="alert">هذا العمل لم يعد نشطًا، ربما ألغاه العميل أو أكمله.</p>
+          <p><Link to="/provider/offers">عرض عروضي ←</Link></p>
         </div>
       ) : (
         <>
           <h1>{job.post.category.nameEn}</h1>
           <p>{job.post.description}</p>
           <dl>
-            <dt>Stage</dt>
-            <dd>Step {jobStageInfo[job.post.status].step}/3: <strong>{jobStageInfo[job.post.status].label}</strong></dd>
+            <dt>المرحلة</dt>
+            <dd>المرحلة {jobStageInfo[job.post.status].step}/3: <strong>{jobStageInfo[job.post.status].label}</strong></dd>
             <dd>{jobStageInfo[job.post.status].description}</dd>
-            <dt>Next step</dt>
+            <dt>الخطوة التالية</dt>
             <dd>{jobStageInfo[job.post.status].nextStep}</dd>
-            <dt>Your price</dt>
-            <dd>{job.offeredPrice} (client maximum {job.post.maxPrice})</dd>
-            <dt>When</dt>
-            <dd>{job.post.timingType === 'scheduled' ? `Scheduled for ${job.post.scheduledAt}` : 'As soon as possible'}</dd>
-            <dt>Area</dt>
+            <dt>سعرك</dt>
+            <dd>{job.offeredPrice} (الحد الأقصى للعميل {job.post.maxPrice})</dd>
+            <dt>الموعد</dt>
+            <dd>{job.post.timingType === 'scheduled' ? `مجدول في ${job.post.scheduledAt}` : 'بأسرع وقت'}</dd>
+            <dt>المنطقة</dt>
             <dd>{job.post.city}, {job.post.area}</dd>
           </dl>
 
-          <h2>Client contact</h2>
-          {query.isFetching ? <p role="status">Checking contact access…</p> : <ClientContactCard job={job} />}
+          <h2>بيانات تواصل العميل</h2>
+          {query.isFetching ? <p className="alert alert--loading" role="status">جارٍ التحقق من إمكانية التواصل…</p> : <ClientContactCard job={job} />}
 
-          <h2>Actions</h2>
+          <h2>الإجراءات</h2>
           {actionFeedback}
           <DepartAction
             job={job}
@@ -86,10 +85,10 @@ export function ActiveJobDetailsPage() {
             isSubmitting={action.isSubmitting || query.isFetching}
             onStart={() => action.submit({ job, action: 'start' })}
           />
-          {job.post.status === 'in_progress' && <p>No more steps for you. The client completes and rates the job.</p>}
+          {job.post.status === 'in_progress' && <p>لا توجد خطوات أخرى عليك. سيُكمل العميل العمل ويقيّمه.</p>}
           <p>
-            <button type="button" disabled={query.isFetching || action.isSubmitting} onClick={() => { void query.refetch() }}>Refresh</button>
-            {query.isFetching ? ' Refreshing…' : ''}
+            <button type="button" disabled={query.isFetching || action.isSubmitting} onClick={() => { void query.refetch() }}>تحديث</button>
+            {query.isFetching ? ' جارٍ التحديث…' : ''}
           </p>
         </>
       )}

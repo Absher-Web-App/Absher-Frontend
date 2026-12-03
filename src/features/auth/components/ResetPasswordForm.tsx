@@ -55,7 +55,7 @@ export function ResetPasswordForm({ resetToken, returnTo }: ResetPasswordFormPro
   return (
     <form className="auth-form" onSubmit={submit} noValidate>
       {message && (
-        <p className="auth-alert" role="alert">
+        <p className="alert alert--error" role="alert">
           {message}{' '}
           {expired && <Link to="/forgot-password" state={{ returnTo }}>طلب رمز جديد</Link>}
         </p>

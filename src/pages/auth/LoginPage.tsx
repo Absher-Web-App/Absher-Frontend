@@ -20,7 +20,7 @@ export function LoginPage() {
     <>
       <h1 className="auth-title">أهلاً بعودتك !</h1>
       <p className="auth-subtitle">{provider ? 'أدر خدماتك، وتابع طلباتك وعروضك بكل سهولة.' : 'تابع طلباتك واستمتع بتجربة خدمات أسهل.'}</p>
-      {notice && <p className="auth-notice" role="status">{notice}</p>}
+      {notice && <p className="alert alert--success" role="status">{notice}</p>}
       {session.status === 'loading' && <p className="auth-label" role="status">جارٍ التحقق من جلستك…</p>}
       <LoginForm
         initialEmail={typeof state?.email === 'string' ? state.email : undefined}

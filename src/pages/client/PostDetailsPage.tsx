@@ -42,7 +42,7 @@ export function PostDetailsPage() {
   } else {
     const title = category ? category.nameAr || category.nameEn : post.category.nameEn
     content = <>
-      {state?.published === true && <p className="post-details-published" role="status">تم نشر طلبك. ستصلك عروض المزودين هنا.</p>}
+      {state?.published === true && <p className="alert alert--success" role="status">تم نشر طلبك. ستصلك عروض المزودين هنا.</p>}
       <PostLifecycleSlot postId={post.id} info={<RequestInfoCard post={post} title={title} slug={category?.slug} now={now} />} />
     </>
   }
@@ -67,7 +67,7 @@ export function PostDetailsPage() {
         <div className="landing-container post-details-body">{content}</div>
       </main>
 
-      <LandingFooter sectionBase="/" />
+      <LandingFooter />
     </div>
   )
 }

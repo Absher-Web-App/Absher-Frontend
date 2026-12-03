@@ -136,12 +136,6 @@
   outline: 3px solid rgba(5, 22, 40, 0.12);
 }
 
-.feed-filters-error {
-  margin-top: 12px;
-  color: #b42318;
-  font-size: 0.9rem;
-}
-
 .feed-filters-actions {
   display: flex;
   flex-wrap: wrap;
@@ -172,12 +166,6 @@
 .provider-feed .landing-button:disabled {
   opacity: 0.5;
   cursor: default;
-}
-
-.feed-inline-alert {
-  margin-top: 10px;
-  color: #b42318;
-  font-size: 0.95rem;
 }
 
 /* Pagination */

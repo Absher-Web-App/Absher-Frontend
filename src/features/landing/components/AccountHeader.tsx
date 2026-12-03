@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Link, NavLink } from 'react-router'
-import logoImage from '../../../assets/client/logo.png'
+import logoImage from '../../../assets/client/logo.webp'
 import { signOut } from '../../auth/session'
 import { MenuIcon } from './LandingIcons'
+import { ScrollRider } from './ScrollRider'
 
 export type AccountNavItem = { to: string; label: string; end: boolean }
 
@@ -48,6 +49,7 @@ export function AccountHeader({ id, label, items }: { id: string; label: string;
           </button>
         </div>
       </div>
+      <ScrollRider />
     </header>
   )
 }

@@ -109,7 +109,7 @@ export function ClientHomePage() {
                   <RequestCard key={post.id} post={post} now={now} title={categoryNames.get(post.category.id) ?? post.category.nameEn} />
                 ))}
               </ul>
-              {isFetchNextPageError && <p className="client-requests-state" role="alert">تعذّر تحميل المزيد من الطلبات.</p>}
+              {isFetchNextPageError && <p className="alert alert--error" role="alert">تعذّر تحميل المزيد من الطلبات.</p>}
               {hasNextPage && (
                 <div className="client-requests-state">
                   <button type="button" className="landing-button landing-button-navy" disabled={isFetching} onClick={() => void fetchNextPage()}>
@@ -122,7 +122,7 @@ export function ClientHomePage() {
         </section>
       </main>
 
-      <LandingFooter sectionBase="/" />
+      <LandingFooter />
     </div>
   )
 }

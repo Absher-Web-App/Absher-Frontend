@@ -14,15 +14,15 @@ export function PostDetailsPage() {
   const now = useFeedExpiry(query.data ? [query.data] : [], query.refetch)
   return (
     <>
-      <h1>{query.data && !query.isError ? query.data.category.nameEn : 'Post details'}</h1>
-      <p><Link to="/provider/posts">Back to open posts</Link></p>
-      {!validPostId(postId) ? <p role="alert">This post is unavailable.</p>
+      <h1>{query.data && !query.isError ? query.data.category.nameEn : 'تفاصيل الطلب'}</h1>
+      <p><Link to="/provider/posts">→ الطلبات المفتوحة</Link></p>
+      {!validPostId(postId) ? <p className="alert alert--error" role="alert">هذا الطلب غير متاح.</p>
         : query.isError ? <ProviderQueryError error={query.error} pending={query.isFetching} retry={() => void query.refetch()} />
-        : !query.data ? query.isPaused ? <p role="status">Waiting for a connection.</p> : <ContentSkeleton label="Loading post details…" rows={2} />
+        : !query.data ? query.isPaused ? <p className="alert alert--loading" role="status">بانتظار الاتصال…</p> : <ContentSkeleton label="جارٍ تحميل تفاصيل الطلب…" rows={2} />
         : <>
-            {query.isFetching && <p role="status">Refreshing post…</p>}
+            {query.isFetching && <p className="alert alert--loading" role="status">جارٍ تحديث الطلب…</p>}
             <PublicPostSummary post={query.data} />
-            {!isOpenPost(query.data, now) && <p>This post is no longer accepting offers.</p>}
+            {!isOpenPost(query.data, now) && <p className="alert alert--warning" role="status">لم يعد هذا الطلب يستقبل عروضًا.</p>}
             <OfferSubmission post={query.data} now={now} refreshing={query.isFetching} refreshPost={query.refetch} />
           </>}
     </>

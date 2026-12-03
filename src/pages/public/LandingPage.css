@@ -20,7 +20,9 @@
   --landing-footer-muted: #c8d2d9;
   --landing-radius: 12px;
   --landing-heading-font: 'Cairo', 'Alexandria', system-ui, sans-serif;
-  --landing-header-height: 90px;
+  /* Room under the header content for the scroll rider (ScrollRider.css), so it never touches the logo. */
+  --landing-rider-lane: 24px;
+  --landing-header-height: calc(90px + var(--landing-rider-lane));
 
   min-height: 100svh;
   overflow-x: clip;
@@ -28,7 +30,6 @@
   color: var(--landing-text);
   font-family: 'Alexandria', system-ui, 'Segoe UI', Tahoma, sans-serif;
   font-weight: 300;
-  scroll-behavior: smooth;
 }
 
 .landing *,
@@ -147,6 +148,7 @@
   align-items: center;
   gap: 24px;
   min-height: var(--landing-header-height);
+  padding-bottom: var(--landing-rider-lane);
 }
 
 /* The header content keeps the container width; its background spans the screen. */
@@ -281,6 +283,8 @@
 }
 
 .landing-service {
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   border-radius: var(--landing-radius);
   background: var(--landing-surface);
@@ -295,7 +299,10 @@
 }
 
 .landing-service div {
-  padding: 26px 16px 30px;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 26px 16px 20px;
 }
 
 .landing-service h3 {
@@ -311,25 +318,38 @@
   font-size: 0.98rem;
 }
 
-/* Each card opens its service page. */
-.landing-service {
-  transition: box-shadow 0.15s, transform 0.15s;
-}
-
-.landing-service:has(.landing-service-link:hover) {
-  box-shadow: 0 8px 26px rgba(8, 37, 67, 0.16);
-  transform: translateY(-3px);
-}
-
-.landing-service-link {
-  display: block;
-  height: 100%;
-  color: inherit;
+/* Each card opens its service page through one clear button, aligned across cards. */
+.landing-service-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  margin-top: auto;
+  padding: 0 18px;
+  border: 1px solid var(--landing-navy);
+  border-radius: 8px;
+  color: var(--landing-navy);
+  font-family: var(--landing-heading-font);
+  font-size: 0.95rem;
+  font-weight: 600;
   text-decoration: none;
+  transition: background-color 0.15s, color 0.15s;
 }
 
-.landing-service-link:focus-visible {
-  outline-offset: -3px;
+/* Keeps space above the button; `margin-top: auto` on the button aligns it across cards. */
+.landing-service p:has(+ .landing-service-button) {
+  margin-bottom: 20px;
+}
+
+.landing-service-button:hover {
+  background: var(--landing-navy);
+  color: #ffffff;
+}
+
+.landing-service-button:focus-visible {
+  outline: 3px solid var(--landing-green);
+  outline-offset: 2px;
 }
 
 /* Client and provider features */
@@ -407,11 +427,6 @@
 
 .landing-marquee[data-reverse] .landing-marquee-track {
   animation-direction: reverse;
-}
-
-.landing-marquee:hover .landing-marquee-track,
-.landing-marquee:focus-within .landing-marquee-track {
-  animation-play-state: paused;
 }
 
 /* The track holds two copies of the row. Moving it by half shows the copy in place of the original. */
@@ -784,10 +799,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .landing {
-    scroll-behavior: auto;
-  }
-
   .landing-marquee {
     overflow-x: auto;
   }
@@ -796,7 +807,8 @@
     animation: none;
   }
 
-  .landing-button {
+  .landing-button,
+  .landing-service-button {
     transition: none;
   }
 }

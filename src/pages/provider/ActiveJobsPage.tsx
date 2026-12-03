@@ -6,7 +6,6 @@ import { jobStageInfo } from '../../features/provider/jobs/jobs.rules'
 import { myOffersSource } from '../../features/provider/providerSources'
 import { ContentSkeleton } from '../../shared/ui/Skeleton'
 
-// Unstyled placeholder until the UI/UX designs are ready.
 export function ActiveJobsPage() {
   const session = useSession()
   const query = useActiveJobs(myOffersSource)
@@ -14,25 +13,25 @@ export function ActiveJobsPage() {
 
   return (
     <section>
-      <p><Link to="/provider">← Dashboard</Link></p>
-      <h1>Active jobs</h1>
+      <p><Link to="/provider">→ لوحتي</Link></p>
+      <h1>أعمالي الجارية</h1>
 
       {!isProvider ? (
-        <p role="alert">Sign in as a provider to see your active jobs.</p>
+        <p className="alert alert--warning" role="alert">سجّل الدخول كمزوّد خدمة لعرض أعمالك.</p>
       ) : query.isPending ? (
-        <ContentSkeleton label="Loading your active jobs…" />
+        <ContentSkeleton label="جارٍ تحميل أعمالك الجارية…" />
       ) : query.isError ? (
-        <div role="alert">
+        <div className="alert alert--error" role="alert">
           <p>{describeLoadError(query.error, 'active jobs')}</p>
-          <button type="button" onClick={() => { void query.refetch() }}>Try again</button>
+          <button type="button" onClick={() => { void query.refetch() }}>إعادة المحاولة</button>
         </div>
       ) : (
         <>
           {query.data.truncated && (
-            <p role="alert">Only your {query.data.scannedOffers} most recent offers were checked. Older active jobs may be missing.</p>
+            <p className="alert alert--warning" role="alert">تم فحص آخر {query.data.scannedOffers} عروض فقط، وقد لا تظهر الأعمال الأقدم.</p>
           )}
           {query.data.jobs.length === 0 ? (
-            <p>You have no active jobs. When a client chooses your offer, the job appears here.</p>
+            <p>لا توجد لديك أعمال جارية. عندما يختار عميل عرضك سيظهر العمل هنا.</p>
           ) : (
             <ul>
               {query.data.jobs.map(job => {
@@ -40,8 +39,8 @@ export function ActiveJobsPage() {
                 return (
                   <li key={job.post.id}>
                     <strong>{job.post.category.nameEn}</strong> — {job.post.city}, {job.post.area} — {job.offeredPrice}{' '}
-                    — step {stage.step}/3: <strong>{stage.label}</strong>{' '}
-                    <Link to={`/provider/jobs/${encodeURIComponent(job.post.id)}`}>Open job</Link>
+                    — المرحلة {stage.step}/3: <strong>{stage.label}</strong>{' '}
+                    <Link to={`/provider/jobs/${encodeURIComponent(job.post.id)}`}>فتح العمل ←</Link>
                   </li>
                 )
               })}
@@ -49,10 +48,10 @@ export function ActiveJobsPage() {
           )}
           <p>
             <small>
-              Checked {query.data.scannedOffers} of {query.data.totalOffers} offers.
-              {query.isFetching ? ' Refreshing…' : ''}
+              تم فحص {query.data.scannedOffers} من {query.data.totalOffers} عرض.
+              {query.isFetching ? ' جارٍ التحديث…' : ''}
             </small>{' '}
-            <button type="button" disabled={query.isFetching} onClick={() => { void query.refetch() }}>Refresh</button>
+            <button type="button" disabled={query.isFetching} onClick={() => { void query.refetch() }}>تحديث</button>
           </p>
         </>
       )}

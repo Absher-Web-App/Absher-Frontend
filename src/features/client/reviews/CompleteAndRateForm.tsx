@@ -49,7 +49,7 @@ export function CompleteAndRateForm({ post, isPending, onSubmit }: CompleteAndRa
           </label>
         </div>
         <p>Completing the job requests release of the held payment.</p>
-        {error && <p role="alert">{error}</p>}
+        {error && <p className="alert alert--error" role="alert">{error}</p>}
         <button type="submit">Complete job and submit rating</button>
       </fieldset>
     </form>

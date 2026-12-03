@@ -26,7 +26,7 @@ test('direct detail URL loads without navigation state, reloads, and handles mis
   await h.render(() => null)
   h.dom.window.history.replaceState(null, '', '/provider/posts/expired-post')
   await h.render(AppRouter)
-  await h.waitFor(() => h.container.textContent.includes('no longer accepting offers'))
+  await h.waitFor(() => h.container.textContent.includes('لم يعد هذا الطلب يستقبل عروضًا'))
   await h.render(() => null)
   h.dom.window.history.replaceState(null, '', '/provider/posts/missing')
   await h.render(AppRouter)

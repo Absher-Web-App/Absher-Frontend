@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import logoLightImage from '../../../assets/landing/logo-light.png'
+import logoLightImage from '../../../assets/landing/logo-light.webp'
 import { footerColumns } from '../landingContent'
 import { FacebookIcon, GlobeIcon, InstagramIcon, MailIcon, YoutubeIcon } from './LandingIcons'
 
@@ -12,8 +12,8 @@ const socialLinks = [
   { label: 'إنستغرام', icon: <InstagramIcon />, href: undefined },
 ] satisfies { label: string; icon: ReactNode; href?: string }[]
 
-/** `sectionBase` prefixes the in-page section links when the footer sits on another page, e.g. "/". */
-export function LandingFooter({ sectionBase = '' }: { sectionBase?: string }) {
+/** Site footer. Its section links lead to the landing page, which scrolls to them. */
+export function LandingFooter() {
   return (
     <footer className="landing-footer">
       <div className="landing-container landing-footer-inner">
@@ -46,7 +46,7 @@ export function LandingFooter({ sectionBase = '' }: { sectionBase?: string }) {
                   {!link.href ? (
                     <span>{link.label}</span>
                   ) : link.href.startsWith('#') ? (
-                    <a href={sectionBase + link.href}>{link.label}</a>
+                    <Link to={{ pathname: '/', hash: link.href }}>{link.label}</Link>
                   ) : (
                     <Link to={link.href}>{link.label}</Link>
                   )}

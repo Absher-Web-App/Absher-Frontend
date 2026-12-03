@@ -1,7 +1,7 @@
 import { Link, Navigate, Outlet, useLocation } from 'react-router'
 import { useSession } from '../app/providers/session'
 import heroImage from '../assets/auth/auth-hero.webp'
-import logoImage from '../assets/auth/logo.png'
+import logoImage from '../assets/auth/logo.webp'
 import { getAuthIntent, getRoleHome, getRoleReturnTo } from '../features/auth/returnTo'
 import { signOut } from '../features/auth/session'
 import { SkeletonImage } from '../shared/ui/Skeleton'
@@ -49,10 +49,10 @@ export function AuthLayout() {
             <img src={logoImage} alt="" width={141} height={67} />
           </Link>
           {session.status === 'guest' && session.logout === 'pending' && (
-            <p className="auth-notice" role="status">جارٍ تسجيل الخروج…</p>
+            <p className="alert alert--loading" role="status">جارٍ تسجيل الخروج…</p>
           )}
           {session.status === 'guest' && session.logout === 'failed' && (
-            <p className="auth-alert" role="alert">تم تسجيل خروجك من هذا الجهاز، لكن تعذّر تأكيد ذلك مع الخادم.</p>
+            <p className="alert alert--warning" role="alert">تم تسجيل خروجك من هذا الجهاز، لكن تعذّر تأكيد ذلك مع الخادم.</p>
           )}
           {mismatch && session.status === 'authenticated' ? (
             <section aria-labelledby="account-choice-title">

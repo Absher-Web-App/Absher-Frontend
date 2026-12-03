@@ -41,7 +41,7 @@ test('client and provider preview complete the same request through the mounted 
   await press('Yes, I have left')
   await press('Start job')
   await press('Yes, start the job')
-  await h.waitFor(() => h.container.textContent.includes('No more steps for you.'))
+  await h.waitFor(() => h.container.textContent.includes('لا توجد خطوات أخرى عليك.'))
   await press('Preview as client')
   await h.waitFor(() => h.find(`a[href="/client/posts/${id}"]`))
   await h.click(`a[href="/client/posts/${id}"]`)

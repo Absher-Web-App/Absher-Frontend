@@ -75,7 +75,7 @@ export function PostFeedPage() {
         </section>
       </main>
 
-      <LandingFooter sectionBase="/" />
+      <LandingFooter />
     </div>
   )
 }

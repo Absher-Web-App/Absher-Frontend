@@ -1,39 +1,22 @@
-import { Link, Outlet, useLocation } from 'react-router'
+import { Outlet } from 'react-router'
 import { useSession } from '../app/providers/session'
-import { SignOutButton } from '../features/auth/components/SignOutButton'
-import { getAuthReturnTo, getRoleHome } from '../features/auth/returnTo'
+import { ClientHeader } from '../features/client/home/ClientHeader'
+import { LandingHeader } from '../features/landing/components/LandingHeader'
+import { ProviderHeader } from '../features/provider/components/ProviderHeader'
+import { AppShell } from './AppShell'
 
 export function PublicLayout() {
   const session = useSession()
-  const { state } = useLocation()
-  const authState = { returnTo: getAuthReturnTo(state?.returnTo) }
+  const role = session.status === 'authenticated' ? session.user.role : null
+  const header = role === 'provider' ? <ProviderHeader /> : role === 'client' ? <ClientHeader /> : <LandingHeader sectionBase="/" />
 
   return (
-    <>
-      <nav aria-label="Public navigation">
-        <ul>
-          <li><Link to="/">Home</Link></li>
-          {session.status === 'authenticated' ? (
-            <>
-              <li><Link to={getRoleHome(session.user.role)}>My workspace</Link></li>
-              <li><SignOutButton /></li>
-            </>
-          ) : (
-            <>
-              <li><Link to="/login" state={authState}>Log in</Link></li>
-              <li><Link to="/register/client" state={authState}>Register as a client</Link></li>
-              <li><Link to="/register/provider" state={authState}>Register as a provider</Link></li>
-            </>
-          )}
-        </ul>
-      </nav>
-      <main>
-        {session.status === 'guest' && session.logout === 'pending' && <p role="status">Logging out…</p>}
-        {session.status === 'guest' && session.logout === 'failed' && (
-          <p role="alert">You were logged out locally. The gateway could not confirm logout.</p>
-        )}
-        <Outlet />
-      </main>
-    </>
+    <AppShell header={header}>
+      {session.status === 'guest' && session.logout === 'pending' && <p className="alert alert--loading" role="status">جارٍ تسجيل الخروج…</p>}
+      {session.status === 'guest' && session.logout === 'failed' && (
+        <p className="alert alert--warning" role="alert">تم تسجيل خروجك من هذا الجهاز، لكن تعذّر تأكيد ذلك مع الخادم.</p>
+      )}
+      <Outlet />
+    </AppShell>
   )
 }

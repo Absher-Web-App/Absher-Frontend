@@ -105,7 +105,7 @@ export function ServiceDetailsPage() {
         </div>
       </main>
 
-      <LandingFooter sectionBase="/" />
+      <LandingFooter />
     </div>
   )
 }

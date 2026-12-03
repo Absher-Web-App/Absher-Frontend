@@ -188,7 +188,7 @@ test('shared provider authentication and cache integration', async t => {
     await Promise.all([read, leaving])
     assert.equal(refreshSignal.aborted, true)
     assert.equal(session.getSession().status, 'guest')
-    assert.equal(session.getSession().logout, undefined)
+    assert.equal(session.getSession().logout, 'done')
     assertPrivateDataCleared()
     t.mock.timers.reset()
     await signIn()
@@ -264,11 +264,11 @@ test('shared provider authentication and cache integration', async t => {
       })
     }
     const paths = [
-      ['/provider', 'Provider dashboard'], ['/provider/posts', 'الطلبات المفتوحة'],
-      ['/provider/posts/post-1?city=City#details', 'Post details'],
-      ['/provider/offers', 'My Offers'], ['/provider/jobs', 'Active jobs'],
-      ['/provider/jobs/post-1', 'Loading the job'],
-      ['/provider/profile', 'My profile'], ['/provider/earnings', 'Earnings'],
+      ['/provider', 'لوحة المزوّد'], ['/provider/posts', 'الطلبات المفتوحة'],
+      ['/provider/posts/post-1?city=City#details', 'تفاصيل الطلب'],
+      ['/provider/offers', 'عروضي'], ['/provider/jobs', 'أعمالي الجارية'],
+      ['/provider/jobs/post-1', 'جارٍ تحميل العمل'],
+      ['/provider/profile', 'ملفي الشخصي'], ['/provider/earnings', 'الأرباح'],
     ]
     for (const [path, title] of paths) {
       const allowed = await render(path, { status: 'authenticated', user: { id: 'provider-1', role: 'provider' } })

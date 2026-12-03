@@ -106,8 +106,8 @@ export function VerifyCodeForm({ label, onVerify, onResend }: VerifyCodeFormProp
 
   return (
     <form className="auth-form" onSubmit={submit} noValidate>
-      {message && <p className="auth-alert" role="alert">{message}</p>}
-      {notice && <p className="auth-notice" role="status">{notice}</p>}
+      {message && <p className="alert alert--error" role="alert">{message}</p>}
+      {notice && <p className="alert alert--success" role="status">{notice}</p>}
       <fieldset disabled={pending}>
         <fieldset className="auth-group">
           <legend className="auth-label" id={`${id}-legend`}>{label}</legend>

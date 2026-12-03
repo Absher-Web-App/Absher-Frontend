@@ -42,7 +42,7 @@ export function ForgotPasswordForm({ initialEmail, returnTo, disabled }: ForgotP
 
   return (
     <form className="auth-form" onSubmit={submit} noValidate>
-      {message && <p className="auth-alert" role="alert">{message}</p>}
+      {message && <p className="alert alert--error" role="alert">{message}</p>}
       <fieldset disabled={pending || disabled}>
         <AuthField
           name="email"

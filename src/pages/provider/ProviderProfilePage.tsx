@@ -7,14 +7,14 @@ export function ProviderProfilePage() {
   const { query, accountId, profileId } = useOwnProviderProfile()
   return (
     <>
-      <h1>My profile</h1>
-      {!profileId ? <p role="status">Your profile is currently unavailable.</p>
+      <h1>ملفي الشخصي</h1>
+      {!profileId ? <p className="alert alert--info" role="status">ملفك الشخصي غير متاح حاليًا.</p>
         : query.isError ? <ProviderQueryError error={query.error} pending={query.isFetching} retry={() => void query.refetch()} />
-        : !query.data ? query.isPaused ? <p role="status">Waiting for a connection.</p> : <ContentSkeleton label="Loading your profile…" rows={1} />
+        : !query.data ? query.isPaused ? <p className="alert alert--loading" role="status">بانتظار الاتصال…</p> : <ContentSkeleton label="جارٍ تحميل ملفك…" rows={1} />
         : <>
-            {query.isFetching && <p role="status">Refreshing profile…</p>}
+            {query.isFetching && <p className="alert alert--loading" role="status">جارٍ تحديث الملف…</p>}
             <ProfileEditor key={accountId + ':' + profileId} accountId={accountId} profile={query.data} />
-            <button type="button" disabled={query.isFetching} onClick={() => void query.refetch()}>Reload profile</button>
+            <button type="button" disabled={query.isFetching} onClick={() => void query.refetch()}>إعادة تحميل الملف</button>
           </>}
     </>
   )
