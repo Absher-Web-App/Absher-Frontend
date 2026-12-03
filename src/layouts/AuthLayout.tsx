@@ -11,6 +11,7 @@ import './AuthLayout.css'
 function backLink(pathname: string, state: unknown): { to: string; label: string; state?: object } {
   const { email, returnTo } = (state ?? {}) as { email?: unknown; returnTo?: unknown }
   const keep = { returnTo, ...(typeof email === 'string' ? { email } : {}) }
+  if (pathname === '/verify-email') return { to: '/register/client', label: 'عودة', state: { returnTo } }
   if (pathname === '/forgot-password') return { to: '/login', label: 'عودة', state: keep }
   if (pathname === '/forgot-password/verify' || pathname === '/reset-password') {
     return { to: '/forgot-password', label: 'عودة', state: keep }

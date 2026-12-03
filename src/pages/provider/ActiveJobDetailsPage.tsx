@@ -8,6 +8,7 @@ import { useJobAction } from '../../features/provider/jobs/job-actions.mutations
 import { useActiveJob } from '../../features/provider/jobs/jobs.queries'
 import { jobStageInfo } from '../../features/provider/jobs/jobs.rules'
 import { jobActionSource, myOffersSource } from '../../features/provider/providerSources'
+import { ContentSkeleton } from '../../shared/ui/Skeleton'
 
 // Unstyled placeholder until the UI/UX designs are ready.
 export function ActiveJobDetailsPage() {
@@ -38,7 +39,7 @@ export function ActiveJobDetailsPage() {
       {!isProvider ? (
         <p role="alert">Sign in as a provider to see this job.</p>
       ) : query.isPending ? (
-        <p role="status">Loading the job…</p>
+        <ContentSkeleton label="Loading the job…" rows={2} />
       ) : query.isError ? (
         <div role="alert">
           <p>{describeLoadError(query.error, 'job')}</p>

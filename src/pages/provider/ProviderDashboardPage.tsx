@@ -13,6 +13,7 @@ import { EarningsTotalsView } from '../../features/provider/earnings/components/
 import { EARNINGS_PAGE_SIZE, useEarnings } from '../../features/provider/earnings/earnings.queries'
 import { formatAmount, getEarningInfo } from '../../features/provider/earnings/earnings.rules'
 import { earningsSource, myOffersSource } from '../../features/provider/providerSources'
+import { ContentSkeleton } from '../../shared/ui/Skeleton'
 
 // Unstyled shell until the UI/UX designs are ready. Each section loads and
 // fails on its own, so one broken request never blanks the whole dashboard.
@@ -20,7 +21,7 @@ import { earningsSource, myOffersSource } from '../../features/provider/provider
 function OffersOverview() {
   const query = useMyOffers({ page: 1, pageSize: DASHBOARD_RECENT_OFFERS }, myOffersSource)
 
-  if (query.isPending) return <p role="status">Loading your offers…</p>
+  if (query.isPending) return <ContentSkeleton label="Loading your offers…" rows={2} />
   if (query.isError) {
     return (
       <div role="alert">
@@ -69,7 +70,7 @@ const DASHBOARD_ACTIVE_JOBS = 3
 function ActiveJobsPreview() {
   const query = useActiveJobs(myOffersSource)
 
-  if (query.isPending) return <p role="status">Loading your active jobs…</p>
+  if (query.isPending) return <ContentSkeleton label="Loading your active jobs…" rows={2} />
   if (query.isError) {
     return (
       <div role="alert">
@@ -100,7 +101,7 @@ function ActiveJobsPreview() {
 /** GET /v1/payments/earnings page 1, shared with the Earnings page cache. */
 function EarningsOverview() {
   const query = useEarnings({ page: 1, pageSize: EARNINGS_PAGE_SIZE }, earningsSource)
-  if (query.isPending) return <p role="status">Loading earnings…</p>
+  if (query.isPending) return <ContentSkeleton label="Loading earnings…" rows={2} />
   if (query.isError) {
     return (
       <div role="alert">

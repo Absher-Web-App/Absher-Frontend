@@ -76,6 +76,42 @@ export async function requestPasswordReset(email: string): Promise<void> {
   })
 }
 
+/**
+ * Email verification after client sign-up. Only the mock API has it until the gateway
+ * endpoints are wired; without it, registration goes straight to login as before.
+ */
+export const supportsEmailVerification = import.meta.env.DEV && appConfig.useMockApi
+
+/** Confirms the code emailed after sign-up. */
+export async function verifyEmail(input: { email: string; code: string }): Promise<void> {
+  if (import.meta.env.DEV && appConfig.useMockApi) {
+    const { mockAuth } = await import('../../mocks/auth')
+    return mockAuth.verifyEmail()
+  }
+
+  // TODO(api): confirm the path and body with the backend.
+  await gatewayRequest('/auth/email/verify', {
+    method: 'POST',
+    response: 'empty',
+    json: { email: normalizeEmail(input.email), code: input.code },
+  })
+}
+
+/** Emails a new sign-up verification code. */
+export async function resendEmailVerification(email: string): Promise<void> {
+  if (import.meta.env.DEV && appConfig.useMockApi) {
+    const { mockAuth } = await import('../../mocks/auth')
+    return mockAuth.resendEmailVerification()
+  }
+
+  // TODO(api): confirm the path and body with the backend.
+  await gatewayRequest('/auth/email/resend', {
+    method: 'POST',
+    response: 'empty',
+    json: { email: normalizeEmail(email) },
+  })
+}
+
 /** Exchanges the emailed code for a short-lived token that authorizes one password reset. */
 export async function verifyPasswordResetCode(input: PasswordResetCodeInput): Promise<string> {
   if (import.meta.env.DEV && appConfig.useMockApi) {

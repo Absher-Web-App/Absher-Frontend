@@ -1,6 +1,6 @@
 import { useId, useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { normalizeEmail, registerClient, registerProvider } from '../auth.api'
+import { normalizeEmail, registerClient, registerProvider, supportsEmailVerification } from '../auth.api'
 import { useRetryAfter } from '../../../shared/api/useRetryAfter'
 import type { LoginInput, RegistrationRole } from '../auth.types'
 import { submitProviderVerification, validateIdImage, idImageTypes } from '../providerVerification'
@@ -18,7 +18,7 @@ import {
   type FieldErrors,
 } from '../authForm'
 import { AuthField } from './AuthField'
-import { ImageIcon, LockIcon, MailIcon, PhoneIcon } from './AuthIcons'
+import { ImageIcon, LockIcon, MailIcon, PhoneIcon, PinIcon } from './AuthIcons'
 
 const countryCodes = ['+963', '+966', '+971', '+962', '+961', '+20'] as const
 const serverFields = ['fullName', 'email', 'phone', 'password', 'city'] as const
@@ -108,7 +108,8 @@ export function RegisterForm({ role, returnTo, disabled }: RegisterFormProps) {
         const input = { name: firstName + ' ' + lastName, email, phone, password }
         if (client) {
           await registerClient({ ...input, city })
-          navigate('/login?role=' + role, { replace: true, state: { registered: true, email, returnTo } })
+          if (supportsEmailVerification) navigate('/verify-email', { replace: true, state: { email, returnTo } })
+          else navigate('/login?role=' + role, { replace: true, state: { registered: true, email, returnTo } })
           return
         }
         await registerProvider({ ...input, city })
@@ -184,7 +185,7 @@ export function RegisterForm({ role, returnTo, disabled }: RegisterFormProps) {
           {errors.phone && <p id={phoneErrorId} className="auth-error">{errors.phone}</p>}
         </div>
 
-        <AuthField name="city" label="المدينة" autoComplete="address-level2" error={errors.city} />
+        <AuthField name="city" label="المدينة :" placeholder="المدينة" autoComplete="address-level2" icon={<PinIcon />} error={errors.city} />
 
         <AuthField
           name="password"

@@ -124,6 +124,54 @@
   margin-top: 40px;
 }
 
+/* In-page content */
+
+.content-skeleton {
+  display: grid;
+  gap: 14px;
+  margin-block: 16px;
+}
+
+.content-skeleton-row {
+  padding: 18px 20px;
+  border: 1px solid #e6eef0;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+/* Login and registration */
+
+.auth-skeleton {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 100svh;
+  background: #f7feff;
+}
+
+.auth-skeleton-form {
+  align-self: center;
+  width: min(100% - 48px, 404px);
+  margin-inline: auto;
+}
+
+.auth-skeleton-field {
+  margin-top: 20px;
+}
+
+.auth-skeleton-hero {
+  border-radius: 0;
+}
+
+@media (max-width: 900px) {
+  .auth-skeleton {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-skeleton-hero {
+    display: none;
+  }
+}
+
 @media (max-width: 1100px) {
   .page-skeleton-nav {
     display: none;

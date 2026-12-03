@@ -40,6 +40,13 @@ export const PhoneIcon = () => (
   </Icon>
 )
 
+export const PinIcon = () => (
+  <Icon>
+    <path d="M12 21s-7-6.6-7-12a7 7 0 0 1 14 0c0 5.4-7 12-7 12Z" />
+    <circle cx="12" cy="9" r="2.5" />
+  </Icon>
+)
+
 export const ImageIcon = () => (
   <Icon>
     <rect x="3.5" y="3.5" width="17" height="17" rx="2.5" />

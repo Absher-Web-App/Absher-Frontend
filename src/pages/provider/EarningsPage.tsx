@@ -6,6 +6,7 @@ import { EarningsTotalsView } from '../../features/provider/earnings/components/
 import { EARNINGS_PAGE_SIZE, useEarnings } from '../../features/provider/earnings/earnings.queries'
 import { formatAmount, getEarningInfo } from '../../features/provider/earnings/earnings.rules'
 import { earningsSource } from '../../features/provider/providerSources'
+import { ContentSkeleton } from '../../shared/ui/Skeleton'
 
 const date = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : '—')
 
@@ -24,7 +25,7 @@ export function EarningsPage() {
       {!isProvider ? (
         <p role="alert">Sign in as a provider to see your earnings.</p>
       ) : query.isPending ? (
-        <p role="status">Loading your earnings…</p>
+        <ContentSkeleton label="Loading your earnings…" />
       ) : query.isError ? (
         <div role="alert">
           <p>{describeLoadError(query.error, 'earnings')}</p>

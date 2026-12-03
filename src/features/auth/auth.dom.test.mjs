@@ -28,7 +28,7 @@ test('guest deep link redirects, validates registration, logs in, and survives r
   await h.render(AppRouter)
   await h.waitFor(() => h.container.textContent.includes('Job unavailable'))
   await h.act(async () => h.session.signOut())
-  await h.waitFor(() => h.dom.window.location.pathname === '/login')
+  await h.waitFor(() => h.dom.window.location.pathname === '/')
 })
 
 test('client sessions navigate to access denied on Provider routes', async t => {
@@ -82,7 +82,13 @@ test('client registration requires city and no longer collects identity document
   assert.equal(h.find('[name=city]').getAttribute('aria-invalid'), 'true')
   await h.fill('[name=city]', 'Riyadh')
   await h.submit()
+  // The mock API asks new clients to confirm their email before logging in.
+  await h.waitFor(() => h.dom.window.location.pathname === '/verify-email')
+  await h.waitFor(() => h.find('[aria-label="الرقم 1 من 6"]'))
+  for (const [index, digit] of [...'123456'].entries()) await h.fill(`[aria-label="الرقم ${index + 1} من 6"]`, digit)
+  await h.submit()
   await h.waitFor(() => h.dom.window.location.pathname === '/login')
+  await h.waitFor(() => h.container.textContent.includes('تم تأكيد بريدك الإلكتروني'))
   assert.equal(h.dom.window.location.search, '?role=client')
 })
 

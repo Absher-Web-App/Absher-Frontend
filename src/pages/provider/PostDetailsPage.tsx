@@ -6,6 +6,7 @@ import { ProviderQueryError } from '../../features/provider/components/ProviderQ
 import { useFeedExpiry } from '../../features/provider/feed/useFeedExpiry'
 import { isOpenPost } from '../../features/provider/feed/feed.types'
 import { OfferSubmission } from '../../features/provider/offers/OfferSubmission'
+import { ContentSkeleton } from '../../shared/ui/Skeleton'
 
 export function PostDetailsPage() {
   const { postId = '' } = useParams()
@@ -17,7 +18,7 @@ export function PostDetailsPage() {
       <p><Link to="/provider/posts">Back to open posts</Link></p>
       {!validPostId(postId) ? <p role="alert">This post is unavailable.</p>
         : query.isError ? <ProviderQueryError error={query.error} pending={query.isFetching} retry={() => void query.refetch()} />
-        : !query.data ? <p role="status">{query.isPaused ? 'Waiting for a connection.' : 'Loading post details…'}</p>
+        : !query.data ? query.isPaused ? <p role="status">Waiting for a connection.</p> : <ContentSkeleton label="Loading post details…" rows={2} />
         : <>
             {query.isFetching && <p role="status">Refreshing post…</p>}
             <PublicPostSummary post={query.data} />

@@ -4,6 +4,7 @@ import { describeLoadError } from '../../features/provider/dashboard/dashboard.s
 import { useActiveJobs } from '../../features/provider/jobs/jobs.queries'
 import { jobStageInfo } from '../../features/provider/jobs/jobs.rules'
 import { myOffersSource } from '../../features/provider/providerSources'
+import { ContentSkeleton } from '../../shared/ui/Skeleton'
 
 // Unstyled placeholder until the UI/UX designs are ready.
 export function ActiveJobsPage() {
@@ -19,7 +20,7 @@ export function ActiveJobsPage() {
       {!isProvider ? (
         <p role="alert">Sign in as a provider to see your active jobs.</p>
       ) : query.isPending ? (
-        <p role="status">Loading your active jobs…</p>
+        <ContentSkeleton label="Loading your active jobs…" />
       ) : query.isError ? (
         <div role="alert">
           <p>{describeLoadError(query.error, 'active jobs')}</p>

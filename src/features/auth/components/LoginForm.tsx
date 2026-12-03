@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { useRetryAfter } from "../../../shared/api/useRetryAfter";
-import { getClientReturnTo } from "../returnTo";
+import { getClientReturnTo, getProviderReturnTo } from "../returnTo";
 import { normalizeEmail, supportsPasswordReset } from "../auth.api";
 import {
   authErrorMessage,
@@ -20,12 +20,15 @@ type LoginFormProps = {
   initialEmail?: string;
   returnTo?: string;
   disabled?: boolean;
+  /** Signing in as a provider: the sign-up link opens provider registration. */
+  provider?: boolean;
 };
 
 export function LoginForm({
   initialEmail,
   returnTo,
   disabled,
+  provider,
 }: LoginFormProps) {
   const { pending, run } = usePendingSubmit();
   const [failure, setFailure] = useState<unknown>(null);
@@ -105,8 +108,8 @@ export function LoginForm({
       <p className="auth-switch">
         ليس لديك حساب بعد؟{" "}
         <Link
-          to="/register/client"
-          state={{ returnTo: getClientReturnTo(returnTo) }}
+          to={provider ? "/register/provider" : "/register/client"}
+          state={{ returnTo: provider ? getProviderReturnTo(returnTo) : getClientReturnTo(returnTo) }}
         >
           إنشاء حساب
         </Link>{" "}

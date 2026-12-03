@@ -18,6 +18,12 @@ export const mockAuth = {
   verifyPasswordResetCode() {
     return 'mock-reset-token'
   },
+  verifyEmail() {
+    // The fixture accepts any six-digit sign-up code.
+  },
+  resendEmailVerification() {
+    // The fixture acts as if a new code was emailed.
+  },
   resetPassword() {
     // The fixture acts as a successful reset. It never saves the new password.
   },

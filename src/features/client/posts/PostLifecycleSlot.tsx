@@ -1,5 +1,6 @@
+import type { ReactNode } from 'react'
 import { PostActivity } from '../jobs/PostActivity'
 
-export function PostLifecycleSlot({ postId }: { postId: string }) {
-  return <PostActivity key={postId} postId={postId} />
+export function PostLifecycleSlot({ postId, info }: { postId: string; info: ReactNode }) {
+  return <PostActivity key={postId} postId={postId} info={info} />
 }

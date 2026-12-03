@@ -5,6 +5,7 @@ import { DASHBOARD_RECENT_OFFERS, describeLoadError } from '../../features/provi
 import { useMyOffers } from '../../features/provider/offers/my-offers.queries'
 import { getOfferStatusInfo } from '../../features/provider/offers/offer-status.rules'
 import { myOffersSource } from '../../features/provider/providerSources'
+import { ContentSkeleton } from '../../shared/ui/Skeleton'
 
 // Unstyled placeholder until the UI/UX designs are ready.
 
@@ -26,7 +27,7 @@ export function MyOffersPage() {
       {!isProvider ? (
         <p role="alert">Sign in as a provider to see your offers.</p>
       ) : query.isPending ? (
-        <p role="status">Loading your offers…</p>
+        <ContentSkeleton label="Loading your offers…" />
       ) : query.isError ? (
         <div role="alert">
           <p>{describeLoadError(query.error, 'offers')}</p>

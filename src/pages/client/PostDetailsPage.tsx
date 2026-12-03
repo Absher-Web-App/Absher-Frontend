@@ -1,60 +1,73 @@
+import type { CSSProperties } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
+import heroImage from '../../assets/client/requests-hero.webp'
+import { useCategories } from '../../features/categories/categories.queries'
+import { RequestInfoCard } from '../../features/client/details/RequestInfoCard'
+import { ClientHeader } from '../../features/client/home/ClientHeader'
 import { PostLifecycleSlot } from '../../features/client/posts/PostLifecycleSlot'
 import { usePostDetails } from '../../features/client/posts/posts.queries'
-import { postStatusLabel } from '../../features/client/posts/postStatus'
 import { usePostExpiry } from '../../features/client/posts/usePostExpiry'
+import { HeroStats } from '../../features/landing/components/HeroStats'
+import { ArrowIcon } from '../../features/landing/components/LandingIcons'
+import { LandingFooter } from '../../features/landing/components/LandingFooter'
 import { ApiError } from '../../shared/api/apiError'
+import '../public/LandingPage.css'
+import './ClientHomePage.css'
+import './PostDetailsPage.css'
 
 export function PostDetailsPage() {
   const { postId } = useParams()
   const { state } = useLocation()
   const { data: post, error, isPending, isPaused, isFetching, refetch } = usePostDetails(postId)
   const now = usePostExpiry(post ? [post] : [], refetch)
+  const categories = useCategories()
+  const category = categories.data?.find(item => item.id === post?.category.id)
 
+  let content
   if (isPending) {
-    return <p role="status">{isPaused ? 'Waiting for a connection…' : 'Loading post…'}</p>
-  }
-
-  if (error || !post) {
+    content = <p className="post-details-state" role="status">{isPaused ? 'بانتظار الاتصال لتحميل الطلب…' : 'جارٍ تحميل الطلب…'}</p>
+  } else if (error || !post) {
     const unavailable = error instanceof ApiError && error.details.kind === 'http' &&
       (error.details.status === 403 || error.details.status === 404)
-    return (
-      <>
-        <h1>Post Details</h1>
-        <p role="alert">{unavailable ? 'This post is unavailable.' : 'Could not load this post.'}</p>
-        {!unavailable && <button disabled={isFetching} onClick={() => { void refetch() }}>Try again</button>}
-        <p><Link to="/client/posts">Back to My Posts</Link></p>
-      </>
+    content = (
+      <div className="post-details-state" role="alert">
+        <p>{unavailable ? 'هذا الطلب غير متاح.' : 'تعذّر تحميل الطلب.'}</p>
+        {!unavailable && (
+          <button type="button" className="landing-button landing-button-navy" disabled={isFetching} onClick={() => { void refetch() }}>
+            إعادة المحاولة
+          </button>
+        )}
+      </div>
     )
+  } else {
+    const title = category ? category.nameAr || category.nameEn : post.category.nameEn
+    content = <>
+      {state?.published === true && <p className="post-details-published" role="status">تم نشر طلبك. ستصلك عروض المزودين هنا.</p>}
+      <PostLifecycleSlot postId={post.id} info={<RequestInfoCard post={post} title={title} slug={category?.slug} now={now} />} />
+    </>
   }
 
-  const when = post.timingType === 'asap' ? post.expiresAt : post.scheduledAt
-
   return (
-    <>
-      <h1>Post Details</h1>
-      {state?.published === true && <p role="status">Post published.</p>}
-      <h2>{post.category.nameEn}</h2>
-      <p>{post.description}</p>
-      <dl>
-        <dt>Post ID</dt><dd>{post.id}</dd>
-        <dt>Status</dt><dd>{postStatusLabel(post, now)}</dd>
-        <dt>Offers</dt><dd>{post.offersCount}</dd>
-        <dt>Maximum price</dt><dd>{post.maxPrice}</dd>
-        <dt>Timing</dt><dd>{post.timingType === 'asap' ? 'ASAP' : 'Scheduled'}</dd>
-        {when && <>
-          <dt>{post.timingType === 'asap' ? 'Offer expiry' : 'Scheduled time'}</dt>
-          <dd><time dateTime={when}>{new Date(when).toLocaleString()}</time></dd>
-        </>}
-        <dt>City</dt><dd>{post.city}</dd>
-        <dt>Area</dt><dd>{post.area}</dd>
-        {post.exactAddress && <><dt>Exact address</dt><dd>{post.exactAddress}</dd></>}
-        {post.latitude !== null && post.longitude !== null && <>
-          <dt>Coordinates</dt><dd>{post.latitude}, {post.longitude}</dd>
-        </>}
-      </dl>
-      <PostLifecycleSlot postId={post.id} />
-      <p><Link to="/client/posts">Back to My Posts</Link></p>
-    </>
+    <div className="landing client-home post-details" dir="rtl" lang="ar" id="top">
+      <ClientHeader />
+
+      <main>
+        <section className="client-hero" style={{ '--client-hero-image': `url(${heroImage})` } as CSSProperties} aria-labelledby="post-hero-title">
+          <div className="landing-container client-hero-inner">
+            <h1 id="post-hero-title">اختر العرض الأنسب لمهمتك</h1>
+            <p>قارن بين مزودي الخدمة قبل اعتماد العرض.</p>
+            <Link className="landing-button landing-button-green landing-button-lg client-hero-cta" to="/client">
+              عودة لصفحة الطلبات
+              <ArrowIcon />
+            </Link>
+            <HeroStats />
+          </div>
+        </section>
+
+        <div className="landing-container post-details-body">{content}</div>
+      </main>
+
+      <LandingFooter sectionBase="/" />
+    </div>
   )
 }

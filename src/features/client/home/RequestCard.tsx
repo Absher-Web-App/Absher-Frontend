@@ -3,14 +3,14 @@ import { ArrowIcon } from '../../landing/components/LandingIcons'
 import type { OwnedPostSummary } from '../posts/posts.types'
 import { requestBadge, requestLocation, requestTiming, timingBadge } from './requestFilters'
 
-const CalendarIcon = () => (
+export const CalendarIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
     <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
     <path d="M3.5 10h17M8 3v4m8-4v4M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01" />
   </svg>
 )
 
-const PinIcon = () => (
+export const PinIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
     <path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z" />
   </svg>

@@ -1,6 +1,7 @@
 import { paymentStatusLabels } from '../../features/client/payments/payments.labels.ts'
 import { usePaymentHistory } from '../../features/client/payments/payments.queries.ts'
 import { paymentSource } from '../../features/client/clientSources'
+import { ContentSkeleton } from '../../shared/ui/Skeleton'
 
 function PaymentDate({ value }: { value?: string | null }) {
   return value ? <time dateTime={value}>{new Date(value).toLocaleString()}</time> : '—'
@@ -12,7 +13,7 @@ export function PaymentHistoryPage() {
   return (
     <section>
       <h1>Payment history</h1>
-      {history.isPending && <p role="status">Loading payments…</p>}
+      {history.isPending && <ContentSkeleton label="Loading payments…" />}
       {history.isError && (
         <>
           <p role="alert">Could not load payment history.</p>

@@ -40,7 +40,7 @@ export function ProfileEditor({ accountId, profile }: { accountId: string; profi
     <section aria-label="Your provider profile">
       <h2>{profile.displayName}</h2>
       {profile.photoUrl && failedPhoto !== profile.photoUrl ? (
-        <img src={profile.photoUrl} alt={`Profile photo of ${profile.displayName}`} width={128} height={128}
+        <img src={profile.photoUrl} alt={`Profile photo of ${profile.displayName}`} width={128} height={128} loading="lazy" decoding="async"
           referrerPolicy="no-referrer" onError={() => setFailedPhoto(profile.photoUrl)} />
       ) : <p>No profile photo</p>}
       <dl>

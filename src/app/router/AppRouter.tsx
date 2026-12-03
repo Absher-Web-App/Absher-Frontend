@@ -1,11 +1,11 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
-import { PageSkeleton } from '../../shared/ui/Skeleton'
+import { AuthSkeleton, PageSkeleton } from '../../shared/ui/Skeleton'
 import { PageTransition } from './PageTransition'
 import { RequireClient } from './RequireClient'
 import { RequireRole } from './RequireRole'
 import { appConfig } from '../config'
-import { supportsPasswordReset } from '../../features/auth/auth.api'
+import { supportsEmailVerification, supportsPasswordReset } from '../../features/auth/auth.api'
 
 const DemoToolbar = import.meta.env.DEV ? lazy(() => import('../../mocks/DemoToolbar')) : null
 
@@ -32,6 +32,7 @@ const NotFoundPage = lazy(() => import('../../pages/public/NotFoundPage').then(m
 const AuthLayout = lazy(() => import('../../layouts/AuthLayout').then(m => ({ default: m.AuthLayout })))
 const ForgotPasswordPage = lazy(() => import('../../pages/auth/ForgotPasswordPage').then(m => ({ default: m.ForgotPasswordPage })))
 const VerifyResetCodePage = lazy(() => import('../../pages/auth/VerifyResetCodePage').then(m => ({ default: m.VerifyResetCodePage })))
+const VerifyEmailPage = lazy(() => import('../../pages/auth/VerifyEmailPage').then(m => ({ default: m.VerifyEmailPage })))
 const ResetPasswordPage = lazy(() => import('../../pages/auth/ResetPasswordPage').then(m => ({ default: m.ResetPasswordPage })))
 const ActiveJobsPage = lazy(() => import('../../pages/provider/ActiveJobsPage').then(m => ({ default: m.ActiveJobsPage })))
 const ActiveJobDetailsPage = lazy(() => import('../../pages/provider/ActiveJobDetailsPage').then(m => ({ default: m.ActiveJobDetailsPage })))
@@ -52,10 +53,11 @@ export function AppRoutes() {
       <Routes>
         <Route index element={<LandingPage />} />
         <Route path="services/:serviceId" element={<ServiceDetailsPage />} />
-        <Route element={<AuthLayout />}>
+        <Route element={<Suspense fallback={<AuthSkeleton />}><AuthLayout /></Suspense>}>
           <Route path="login" element={<LoginPage />} />
           <Route path="register/client" element={<ClientRegisterPage />} />
           <Route path="register/provider" element={<ProviderRegisterPage />} />
+          <Route path="verify-email" element={supportsEmailVerification ? <VerifyEmailPage /> : <Navigate to="/login" replace />} />
           <Route path="forgot-password" element={supportsPasswordReset ? <ForgotPasswordPage /> : <Navigate to="/login" replace />} />
           <Route path="forgot-password/verify" element={supportsPasswordReset ? <VerifyResetCodePage /> : <Navigate to="/login" replace />} />
           <Route path="reset-password" element={supportsPasswordReset ? <ResetPasswordPage /> : <Navigate to="/login" replace />} />
@@ -82,10 +84,11 @@ export function AppRoutes() {
 
         <Route path="client" element={<RequireClient />}>
           <Route index element={<ClientHomePage />} />
+          {/* Designed pages bring their own header and footer. */}
+          <Route path="posts/:postId" element={<PostDetailsPage />} />
           <Route element={<ClientLayout />}>
             <Route path="posts" element={<MyPostsPage />} />
             <Route path="posts/new" element={<CreatePostPage />} />
-            <Route path="posts/:postId" element={<PostDetailsPage />} />
             <Route path="providers/:providerId" element={<ProviderProfilePage />} />
             <Route path="payments" element={<PaymentHistoryPage />} />
             <Route path="*" element={<NotFoundPage />} />

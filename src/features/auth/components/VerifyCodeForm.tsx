@@ -1,18 +1,20 @@
 import { useEffect, useId, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react'
-import { useNavigate } from 'react-router'
-import { requestPasswordReset, verifyPasswordResetCode } from '../auth.api'
 import { authErrorMessage, usePendingSubmit } from '../authForm'
 
 const codeLength = 6
 const resendCooldownSeconds = 60
 
 type VerifyCodeFormProps = {
-  email: string
-  returnTo?: string
+  /** Text above the code boxes. */
+  label: string
+  /** Checks the code and moves on; a thrown error is shown as a wrong or expired code. */
+  onVerify: (code: string) => Promise<void>
+  /** Emails a new code. */
+  onResend: () => Promise<void>
 }
 
-export function VerifyCodeForm({ email, returnTo }: VerifyCodeFormProps) {
-  const navigate = useNavigate()
+/** Six-digit emailed code, used by password reset and sign-up email verification. */
+export function VerifyCodeForm({ label, onVerify, onResend }: VerifyCodeFormProps) {
   const id = useId()
   const { pending, run } = usePendingSubmit()
   const [digits, setDigits] = useState<string[]>(() => Array(codeLength).fill(''))
@@ -77,8 +79,7 @@ export function VerifyCodeForm({ email, returnTo }: VerifyCodeFormProps) {
     setMessage('')
     void run(async () => {
       try {
-        const resetToken = await verifyPasswordResetCode({ email, code })
-        navigate('/reset-password', { replace: true, state: { resetToken, returnTo } })
+        await onVerify(code)
       } catch (error) {
         setMessage(authErrorMessage(error, 'verify-code'))
       }
@@ -91,7 +92,7 @@ export function VerifyCodeForm({ email, returnTo }: VerifyCodeFormProps) {
     setMessage('')
     setNotice('')
     try {
-      await requestPasswordReset(email)
+      await onResend()
       setDigits(Array(codeLength).fill(''))
       setCooldown(resendCooldownSeconds)
       setNotice('أرسلنا رمز تحقق جديداً إلى بريدك الإلكتروني.')
@@ -109,7 +110,7 @@ export function VerifyCodeForm({ email, returnTo }: VerifyCodeFormProps) {
       {notice && <p className="auth-notice" role="status">{notice}</p>}
       <fieldset disabled={pending}>
         <fieldset className="auth-group">
-          <legend className="auth-label" id={`${id}-legend`}>أدخل رمز التحقق :</legend>
+          <legend className="auth-label" id={`${id}-legend`}>{label}</legend>
           <div className="auth-otp" dir="ltr">
             {digits.map((digit, index) => (
               <input

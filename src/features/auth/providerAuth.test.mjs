@@ -279,7 +279,7 @@ test('shared provider authentication and cache integration', async t => {
         { status: 'authenticated', user: { id: 'admin-1', role: 'admin' } }]) {
         const denied = await render(path, value)
         assert.doesNotMatch(denied, /Provider navigation|تنقل مزود الخدمة|This feature is not available yet/)
-        if (value.status === 'loading') assert.match(denied, /Checking your session/)
+        if (value.status === 'loading') assert.match(denied, /جارٍ التحقق من جلستك/)
         if (value.status === 'unavailable') assert.match(denied, /Try again/)
       }
     }

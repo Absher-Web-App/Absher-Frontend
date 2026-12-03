@@ -6,6 +6,7 @@ import type { OwnedPostSummary } from '../../features/client/posts/posts.types'
 import { postStatusLabel } from '../../features/client/posts/postStatus'
 import { usePostExpiry } from '../../features/client/posts/usePostExpiry'
 import { ApiError } from '../../shared/api/apiError'
+import { ContentSkeleton } from '../../shared/ui/Skeleton'
 
 const MockControls = import.meta.env.DEV ? lazy(() => import('../../mocks/MockControls')) : null
 
@@ -72,7 +73,7 @@ export function MyPostsPage() {
           <button type="button" disabled={isFetching} onClick={() => { void refetch() }}>Try again</button>
         </>
       ) : !data ? (
-        <p role="status">{isPaused ? 'Waiting for a connection to load your posts.' : 'Loading your posts…'}</p>
+        isPaused ? <p role="status">Waiting for a connection to load your posts.</p> : <ContentSkeleton label="Loading your posts…" />
       ) : posts.length === 0 && !hasNextPage ? (
         <p>You have no posts yet. <Link to="/client/posts/new">Create a post</Link></p>
       ) : (

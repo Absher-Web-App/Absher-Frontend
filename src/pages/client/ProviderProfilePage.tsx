@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useProviderProfile } from '../../features/client/providers/providers.queries.ts'
 import { providerSource } from '../../features/client/clientSources'
 import { useParams } from 'react-router'
+import { ContentSkeleton } from '../../shared/ui/Skeleton'
 
 
 export function ProviderProfilePage() {
@@ -10,7 +11,7 @@ export function ProviderProfilePage() {
   const [failedPhotoUrl, setFailedPhotoUrl] = useState<string | null>(null)
 
   if (query.isPending) {
-    return <section><p role="status">Loading provider profile…</p></section>
+    return <section><ContentSkeleton label="Loading provider profile…" rows={1} /></section>
   }
 
   if (query.isError) {
@@ -44,6 +45,8 @@ export function ProviderProfilePage() {
           alt={`Profile photo of ${displayName}`}
           width={128}
           height={128}
+          loading="lazy"
+          decoding="async"
           onError={() => setFailedPhotoUrl(photoUrl)}
         />
       ) : (
