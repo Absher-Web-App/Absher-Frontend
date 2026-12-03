@@ -44,3 +44,15 @@ export function apiErrorFromResponse(status: number, body: unknown): ApiError {
 export function getErrorMessage(error: unknown, fallback = 'حدث خطأ غير متوقع، يرجى المحاولة مرة أخرى.'): string {
   return isApiError(error) ? error.message : fallback
 }
+
+export function isUncertainWrite(error: unknown): boolean {
+  return isApiError(error) && (
+    error.code === 'NETWORK_ERROR' || error.code === 'UNCONFIRMED_WRITE' || error.status === 408 || error.status >= 500
+  )
+}
+
+export function getWriteErrorMessage(error: unknown): string {
+  return isUncertainWrite(error)
+    ? 'تعذّر تأكيد نتيجة الإجراء. تحقّق من البيانات بعد تحديثها قبل المحاولة مجددًا.'
+    : getErrorMessage(error)
+}

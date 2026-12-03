@@ -17,8 +17,10 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { Search } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { getErrorMessage, isApiError } from '../api/errors'
+import { getErrorMessage, getWriteErrorMessage, isApiError, isUncertainWrite } from '../api/errors'
 import type { AdminUserItemResponse } from '../api/types'
+import { ADMIN_MODERATION_QUERY_KEY } from '../api/moderationApi'
+import { ADMIN_OVERVIEW_QUERY_KEY } from '../api/overviewApi'
 import { ADMIN_USERS_QUERY_KEY, listAdminUsers, setUserSuspension } from '../api/usersApi'
 import { PageHeader } from '../components/PageHeader'
 import { SuspensionConfirm } from '../features/users/SuspensionConfirm'
@@ -87,20 +89,26 @@ export default function UsersPage() {
     }
   }, [usersQuery.isSuccess, usersQuery.isPlaceholderData, filters.page, lastPage, updateFilters])
 
+  const refreshSuspensionData = () => Promise.all([
+    queryClient.invalidateQueries({ queryKey: ADMIN_USERS_QUERY_KEY }),
+    queryClient.invalidateQueries({ queryKey: ADMIN_MODERATION_QUERY_KEY }),
+    queryClient.invalidateQueries({ queryKey: ADMIN_OVERVIEW_QUERY_KEY }),
+  ])
+
   const suspensionMutation = useMutation({
     mutationFn: ({ user, reason }: SuspensionVariables) =>
       setUserSuspension(user.id, { isSuspended: !user.isSuspended, ...(reason ? { reason } : {}) }),
     onSuccess: async (_saved, { user }) => {
-      await queryClient.invalidateQueries({ queryKey: ADMIN_USERS_QUERY_KEY })
+      await refreshSuspensionData()
       setTarget(null)
       setNotice(user.isSuspended ? `تم رفع الإيقاف عن ${user.fullName}.` : `تم إيقاف ${user.fullName}.`)
     },
     onError: (error) => {
       // 403 (e.g. targeting your own account) and every other error end up here.
-      setActionError(getErrorMessage(error))
+      setActionError(getWriteErrorMessage(error))
       setTarget(null)
-      if (isApiError(error) && error.status === 404) {
-        void queryClient.invalidateQueries({ queryKey: ADMIN_USERS_QUERY_KEY })
+      if (isUncertainWrite(error) || (isApiError(error) && error.status === 404)) {
+        void refreshSuspensionData()
       }
     },
   })

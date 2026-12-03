@@ -46,6 +46,16 @@ export function parseOwnedPostList(value: unknown, clientId: string): OwnedPostS
   return result.data
 }
 
+const ownedPostPageSchema = z.object({ data: z.array(z.unknown()), nextCursor: z.string().min(1).nullable() })
+
+export function parseOwnedPostPage(value: unknown, clientId: string, limit: number, cursor: string | null) {
+  const result = ownedPostPageSchema.safeParse(value)
+  if (!result.success || result.data.data.length > limit || (cursor !== null && result.data.nextCursor === cursor)) {
+    throw new ApiError('The gateway returned an invalid post page.', { kind: 'invalid-response' })
+  }
+  return { items: parseOwnedPostList(result.data.data, clientId), nextCursor: result.data.nextCursor }
+}
+
 export function parseOwnedPost(value: unknown, clientId: string, postId: string): OwnedPost {
   const result = detailSchema.safeParse(value)
   if (!result.success) {

@@ -5,8 +5,6 @@ import type {
   PaginatedModerationResponse,
   UpdateModerationStatusRequest,
 } from './types'
-import { realOrMock } from './fallback'
-import { mockListModeration, mockUpdateModeration } from './mocks/dashboardMockStore'
 
 export const ADMIN_MODERATION_QUERY_KEY = ['admin', 'moderation'] as const
 
@@ -18,14 +16,9 @@ export type ModerationType = ModerationItemResponse['type']
 
 /** GET /admin/moderation: offset pagination `{ data, total, page, limit }`. */
 export async function listModerationItems(query: AdminModerationQuery): Promise<PaginatedModerationResponse> {
-  return realOrMock(
-    async () => {
-      const { data } = await apiClient.get<PaginatedModerationResponse>('/admin/moderation', { params: query, timeout: 8000 })
-      return data
-    },
-    () => mockListModeration(query),
-    { fallbackOn404: true },
-  )
+  if (__DASHBOARD_DEMO__) return (await import('./mocks/dashboardMockStore')).mockListModeration(query)
+  const { data } = await apiClient.get<PaginatedModerationResponse>('/admin/moderation', { params: query, timeout: 8000 })
+  return data
 }
 
 /** PATCH /admin/moderation/{type}/{id}. Never send `unread`; the API only accepts reviewed | action_taken. */
@@ -34,15 +27,11 @@ export async function updateModerationStatus(
   id: string,
   body: UpdateModerationStatusRequest,
 ): Promise<ModerationItemResponse> {
-  return realOrMock(
-    async () => {
-      const { data } = await apiClient.patch<ModerationItemResponse>(
-        `/admin/moderation/${type}/${encodeURIComponent(id)}`,
-        body,
-        { timeout: 8000 },
-      )
-      return data
-    },
-    () => mockUpdateModeration(type, id, body),
+  if (__DASHBOARD_DEMO__) return (await import('./mocks/dashboardMockStore')).mockUpdateModeration(type, id, body)
+  const { data } = await apiClient.patch<ModerationItemResponse>(
+    `/admin/moderation/${type}/${encodeURIComponent(id)}`,
+    body,
+    { timeout: 8000 },
   )
+  return data
 }

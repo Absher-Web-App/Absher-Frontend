@@ -3,7 +3,7 @@ import { mockDelay } from '../mockDelay.ts'
 import { ApiError } from '../../shared/api/apiError.ts'
 import { feedFiltersSchema, priceMinorUnits, type FeedFilters } from '../../features/provider/feed/feedFilters.schema.ts'
 import { isOpenPost, type PublicPost } from '../../features/provider/feed/feed.types.ts'
-import type { ProviderProfile } from '../../features/provider/profile/profile.types.ts'
+import type { OwnProviderProfile } from '../../features/provider/profile/profile.types.ts'
 import { profileUpdateSchema, type ProfileUpdate } from '../../features/provider/profile/profile.schema.ts'
 import { createOfferSchema, type SubmitOfferInput } from '../../features/provider/offers/offer.schema.ts'
 import { offerBlockReason } from '../../features/provider/offers/offer.rules.ts'
@@ -22,9 +22,10 @@ export function createProviderDatabase(profileId: string, now = Date.now()) {
   let scenario: ProviderScenario = 'normal'
   let revision = 0
   let rateLimitUntil = 0
-  let profile: ProviderProfile = {
+  let profile: OwnProviderProfile = {
     id: profileId, displayName: 'Demo provider', city: 'Riyadh', photoUrl: null,
     bio: 'Available for local service requests.', avgRating: null, completedJobsCount: 0,
+    verification: { verificationStatus: 'unverified', hasIdDocument: false, verificationRejectionReason: null },
   }
   const posts: PublicPost[] = Array.from({ length: 28 }, (_, index) => {
     const category = mockCategories[index % mockCategories.length]
@@ -154,7 +155,18 @@ export function createProviderDatabase(profileId: string, now = Date.now()) {
       if (scenario === 'lostResponse') throw new ApiError('The response was lost.', { kind: 'network' })
       return { ...offer, post: { ...post, category: { ...post.category } } }
     },
-    async getProfile(signal: AbortSignal) { await wait(signal); if (scenario === 'profileError') failure(503); return { ...profile } },
+    async getProfile(signal: AbortSignal) {
+      await wait(signal)
+      if (scenario === 'profileError') failure(503)
+      return { ...profile, verification: { ...profile.verification } }
+    },
+    async submitVerification(signal?: AbortSignal) {
+      await wait(signal)
+      if (suspended) failure(403)
+      if (profile.verification.verificationStatus === 'verified') failure(409)
+      profile = { ...profile, verification: { verificationStatus: 'pending', hasIdDocument: true, verificationRejectionReason: null } }
+      return { ...profile, verification: { ...profile.verification } }
+    },
     async updateProfile(input: ProfileUpdate) {
       const { bio } = profileUpdateSchema.parse(input)
       await wait()

@@ -1,63 +1,74 @@
 import { apiClient } from './client'
+import { ApiError, isApiError } from './errors'
 import type {
   ListProviderVerificationsData,
   PaginatedProviderVerificationsResponse,
   ProviderVerificationItemResponse,
   ReviewProviderVerificationRequest,
 } from './types'
-import { realOrMock } from './fallback'
-import { mockListVerifications, mockReviewVerification, mockVerificationDocument } from './mocks/dashboardMockStore'
 
 export const ADMIN_VERIFICATIONS_QUERY_KEY = ['admin', 'verifications'] as const
 
-/** Query parameters accepted by GET /admin/verifications (taken from the generated contract). */
 export type AdminVerificationsQuery = NonNullable<ListProviderVerificationsData['query']>
 
-/** GET /admin/verifications: offset pagination `{ data, total, page, limit }`. */
-export async function listProviderVerifications(
-  query: AdminVerificationsQuery,
-): Promise<PaginatedProviderVerificationsResponse> {
-  return realOrMock(
-    async () => {
-      const { data } = await apiClient.get<PaginatedProviderVerificationsResponse>('/admin/verifications', {
-        params: query,
-        timeout: 8000,
-      })
-      return data
-    },
-    () => mockListVerifications(query),
-    { fallbackOn404: true },
-  )
+export async function listProviderVerifications(query: AdminVerificationsQuery, signal?: AbortSignal) {
+  if (__DASHBOARD_DEMO__) {
+    const { mockListVerifications } = await import('./mocks/dashboardMockStore')
+    return { ...mockListVerifications(query), sortSupported: true }
+  }
+
+  const { sort, ...filters } = query
+  async function fetchPage(params: AdminVerificationsQuery) {
+    const { data } = await apiClient.get<PaginatedProviderVerificationsResponse>('/admin/verifications', {
+      params, signal, timeout: 8000,
+    })
+    return {
+      ...data,
+      data: data.data.map((item) => ({
+        ...item,
+        submissionId: item.submissionId ?? null,
+        submittedAt: item.submittedAt ?? null,
+      })),
+    }
+  }
+
+  try {
+    return { ...await fetchPage(query), sortSupported: true }
+  } catch (error) {
+    // Older gateways explicitly reject the new query field. Keep their live queue readable.
+    const unsupportedSort = sort && isApiError(error) && error.status === 400 &&
+      error.details.length === 1 && error.details[0].field === 'sort' &&
+      error.details[0].message === 'property sort should not exist'
+    if (!unsupportedSort) throw error
+    return { ...await fetchPage(filters), sortSupported: false }
+  }
 }
 
-/** GET /admin/verifications/{userId}/document. */
-export async function getVerificationDocument(userId: string): Promise<Blob> {
-  return realOrMock(
-    async () => {
-      const { data } = await apiClient.get<Blob>(`/admin/verifications/${encodeURIComponent(userId)}/document`, {
-        responseType: 'blob',
-        timeout: 8000,
-      })
-      return data
-    },
-    mockVerificationDocument,
-  )
+export async function getVerificationDocument(userId: string, submissionId: string, signal: AbortSignal): Promise<Blob> {
+  if (__DASHBOARD_DEMO__) {
+    const { mockVerificationDocument } = await import('./mocks/dashboardMockStore')
+    signal.throwIfAborted()
+    return mockVerificationDocument(userId, submissionId)
+  }
+  const { data } = await apiClient.get<Blob>('/admin/verifications/' + encodeURIComponent(userId) + '/document', {
+    params: { submissionId }, responseType: 'blob', signal, timeout: 8000,
+  })
+  return data
 }
 
-/** PATCH /admin/verifications/{userId}. `reason` is required (min 3 chars) when status is `rejected`. */
 export async function reviewProviderVerification(
   userId: string,
   body: ReviewProviderVerificationRequest,
 ): Promise<ProviderVerificationItemResponse> {
-  return realOrMock(
-    async () => {
-      const { data } = await apiClient.patch<ProviderVerificationItemResponse>(
-        `/admin/verifications/${encodeURIComponent(userId)}`,
-        body,
-        { timeout: 8000 },
-      )
-      return data
-    },
-    () => mockReviewVerification(userId, body),
+  if (__DASHBOARD_DEMO__) {
+    const { mockReviewVerification } = await import('./mocks/dashboardMockStore')
+    return mockReviewVerification(userId, body)
+  }
+  const { data } = await apiClient.patch<ProviderVerificationItemResponse>(
+    '/admin/verifications/' + encodeURIComponent(userId), body, { timeout: 8000 },
   )
+  if (data?.submissionId !== body.submissionId || data.verificationStatus !== body.status) {
+    throw new ApiError(0, 'UNCONFIRMED_WRITE', 'تعذّر تأكيد نتيجة قرار التوثيق.')
+  }
+  return data
 }

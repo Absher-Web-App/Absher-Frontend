@@ -15,8 +15,9 @@ import {
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { getErrorMessage, isApiError } from '../api/errors'
+import { getErrorMessage, getWriteErrorMessage, isApiError, isUncertainWrite } from '../api/errors'
 import { ADMIN_MODERATION_QUERY_KEY, listModerationItems, updateModerationStatus } from '../api/moderationApi'
+import { ADMIN_OVERVIEW_QUERY_KEY } from '../api/overviewApi'
 import type { ModerationItemResponse, UpdateModerationStatusRequest } from '../api/types'
 import { ADMIN_USERS_QUERY_KEY, setUserSuspension } from '../api/usersApi'
 import { PageHeader } from '../components/PageHeader'
@@ -71,11 +72,20 @@ export default function ModerationPage() {
     }
   }, [moderationQuery.isSuccess, moderationQuery.isPlaceholderData, filters.page, lastPage, updateFilters])
 
+  const refreshModerationData = () => Promise.all([
+    queryClient.invalidateQueries({ queryKey: ADMIN_MODERATION_QUERY_KEY }),
+    queryClient.invalidateQueries({ queryKey: ADMIN_OVERVIEW_QUERY_KEY }),
+  ])
+  const refreshSuspensionData = () => Promise.all([
+    refreshModerationData(),
+    queryClient.invalidateQueries({ queryKey: ADMIN_USERS_QUERY_KEY }),
+  ])
+
   // ---- Mark reviewed / action taken ----
   const statusMutation = useMutation({
     mutationFn: ({ item, body }: { item: ModerationItemResponse; body: UpdateModerationStatusRequest }) =>
       updateModerationStatus(item.type, item.id, body),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ADMIN_MODERATION_QUERY_KEY }),
+    onSuccess: refreshModerationData,
     onError: (error) => {
       if (isApiError(error) && error.status === 404) {
         void queryClient.invalidateQueries({ queryKey: ADMIN_MODERATION_QUERY_KEY })
@@ -85,7 +95,15 @@ export default function ModerationPage() {
 
   const submitStatus = async (body: UpdateModerationStatusRequest) => {
     if (!statusTarget) return
-    await statusMutation.mutateAsync({ item: statusTarget, body })
+    try {
+      await statusMutation.mutateAsync({ item: statusTarget, body })
+    } catch (error) {
+      if (!isUncertainWrite(error)) throw error
+      setStatusTarget(null)
+      setActionError(getWriteErrorMessage(error))
+      void refreshModerationData()
+      return
+    }
     setStatusTarget(null)
     setNotice('تم تحديث حالة الإشراف.')
   }
@@ -96,20 +114,17 @@ export default function ModerationPage() {
       setUserSuspension(item.providerId, { isSuspended: !item.providerSuspended, ...(reason ? { reason } : {}) }),
     onSuccess: async (_saved, { item }) => {
       // Moderation rows show `providerSuspended`, and the Users list shows the same account.
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ADMIN_MODERATION_QUERY_KEY }),
-        queryClient.invalidateQueries({ queryKey: ADMIN_USERS_QUERY_KEY }),
-      ])
+      await refreshSuspensionData()
       setSuspendTarget(null)
       setNotice(
         item.providerSuspended ? `تم رفع الإيقاف عن ${item.providerName}.` : `تم إيقاف ${item.providerName}.`,
       )
     },
     onError: (error) => {
-      setActionError(getErrorMessage(error))
+      setActionError(getWriteErrorMessage(error))
       setSuspendTarget(null)
-      if (isApiError(error) && error.status === 404) {
-        void queryClient.invalidateQueries({ queryKey: ADMIN_MODERATION_QUERY_KEY })
+      if (isUncertainWrite(error) || (isApiError(error) && error.status === 404)) {
+        void refreshSuspensionData()
       }
     },
   })

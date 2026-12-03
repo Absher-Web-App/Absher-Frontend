@@ -14,6 +14,8 @@ export function subscribeSessionCache(queryClient: QueryClient) {
     )) {
       queryClient.removeQueries({ queryKey: queryKeys.clientRoot })
       queryClient.removeQueries({ queryKey: queryKeys.providerRoot })
+      queryClient.removeQueries({ queryKey: queryKeys.notificationsRoot })
+      queryClient.removeQueries({ queryKey: queryKeys.chatRoot })
       queryClient.getMutationCache().clear()
     }
     previous = next

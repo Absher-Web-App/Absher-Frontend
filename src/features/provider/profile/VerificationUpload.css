@@ -1,0 +1,62 @@
+.verification-card {
+  box-sizing: border-box;
+  max-width: 39rem;
+  margin: 1.25rem 0;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid currentColor;
+  border-radius: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.verification-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.verification-header h2,
+.verification-card form p {
+  margin: 0;
+}
+
+.verification-card form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 0.6rem;
+}
+
+.verification-card input,
+.verification-selection,
+.verification-selection img {
+  max-width: 100%;
+}
+
+.verification-selection img {
+  display: block;
+  max-height: 12rem;
+  object-fit: contain;
+  margin-top: 0.5rem;
+}
+
+.verification-selection img:not([src]) {
+  display: none;
+}
+
+.verification-status {
+  padding: 0.23rem 0.55rem;
+  border: 1px solid currentColor;
+  border-radius: 1rem;
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+.verification-card :is(input, button):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.verification-feedback:empty {
+  margin: 0;
+}

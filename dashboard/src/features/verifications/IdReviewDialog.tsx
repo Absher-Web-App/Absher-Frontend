@@ -1,236 +1,258 @@
 import {
-  Alert,
-  Box,
-  Button,
-  Chip,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Link,
-  Skeleton,
-  TextField,
-  Typography,
-  useMediaQuery,
+  Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Skeleton,
+  TextField, Typography, useMediaQuery,
 } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
-import { useId, useState } from 'react'
-import { getErrorMessage } from '../../api/errors'
+import { useId, useRef, useState } from 'react'
+import { getWriteErrorMessage } from '../../api/errors'
 import type { ProviderVerificationItemResponse, ReviewProviderVerificationRequest } from '../../api/types'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { formatDateTime } from '../../utils/format'
 import { useProtectedImage } from './useProtectedImage'
 import { VERIFICATION_COLORS, VERIFICATION_LABELS } from './verificationLabels'
 
-/** Rejection reason limits from ReviewProviderVerificationRequest (min 3 characters). */
 const REASON_MIN_LENGTH = 3
 const REASON_MAX_LENGTH = 300
+const REASONS = ['الصورة غير واضحة', 'جزء من الهوية غير ظاهر', 'الوثيقة المرفوعة ليست هوية']
+const MAX_ZOOM = 3
 
 interface IdReviewDialogProps {
   item: ProviderVerificationItemResponse
   onClose: () => void
-  /** Sends the decision; must reject on failure so the error can be shown here. */
+  onStale: (status: 404 | 409) => void
   onDecision: (body: ReviewProviderVerificationRequest) => Promise<void>
 }
 
-type Decision = 'verified' | 'rejected'
-
-export function IdReviewDialog({ item, onClose, onDecision }: IdReviewDialogProps) {
-  const theme = useTheme()
-  const fullScreen = useMediaQuery(theme.breakpoints.down('sm'))
+export function IdReviewDialog({ item, onClose, onStale, onDecision }: IdReviewDialogProps) {
+  const fullScreen = useMediaQuery(useTheme().breakpoints.down('sm'))
   const titleId = useId()
-  const { state: image, retry } = useProtectedImage(item.userId)
-
+  const submissionId = item.hasIdDocument ? item.submissionId : null
+  const { state: image, retry } = useProtectedImage(item.userId, submissionId, onStale)
+  const [rendered, setRendered] = useState<{ url: string; ratio: number } | null>(null)
+  const [brokenUrl, setBrokenUrl] = useState<string | null>(null)
+  const [zoom, setZoom] = useState(1)
+  const [turns, setTurns] = useState(0)
+  const [showReason, setShowReason] = useState(false)
   const [reason, setReason] = useState('')
   const [reasonError, setReasonError] = useState<string | null>(null)
-  const [decision, setDecision] = useState<Decision | null>(null)
+  const [decision, setDecision] = useState<ReviewProviderVerificationRequest | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const submitting = useRef(false)
+  const reasonInput = useRef<HTMLTextAreaElement>(null)
 
+  const currentImage = image.status === 'available' && rendered?.url === image.url ? rendered : null
+  const broken = image.status === 'available' && brokenUrl === image.url
+  const canDecide = !!currentImage && !broken && !!submissionId && item.verificationStatus === 'pending' && !saving
+  const rotated = turns % 2 !== 0
+  const ratio = currentImage ? (rotated ? 1 / currentImage.ratio : currentImage.ratio) : 1
   const trimmedReason = reason.trim()
-  const imageReady = image.status === 'ready'
 
-  function handleApprove() {
-    setError(null)
-    setReasonError(null)
-    setDecision('verified')
-  }
-
-  function handleReject() {
-    setError(null)
-    if (trimmedReason.length < REASON_MIN_LENGTH) {
-      setReasonError(`أدخل ${REASON_MIN_LENGTH} أحرف على الأقل لتوضيح سبب الرفض.`)
+  function proposeRejection() {
+    if (!canDecide || !submissionId) return
+    if (trimmedReason.length < REASON_MIN_LENGTH || trimmedReason.length > REASON_MAX_LENGTH) {
+      setReasonError('أدخل سببًا من 3 إلى 300 حرف.')
+      reasonInput.current?.focus()
       return
     }
-    setReasonError(null)
-    setDecision('rejected')
+    setError(null)
+    setDecision({ status: 'rejected', reason: trimmedReason, submissionId })
   }
 
-  async function handleConfirm() {
-    if (!decision) return
+  async function confirmDecision() {
+    if (!decision || !canDecide || submitting.current) return
+    submitting.current = true
     setSaving(true)
     try {
-      await onDecision(decision === 'verified' ? { status: 'verified' } : { status: 'rejected', reason: trimmedReason })
-    } catch (err) {
+      await onDecision(decision)
+    } catch (failure) {
       setDecision(null)
-      setError(getErrorMessage(err))
+      setError(getWriteErrorMessage(failure))
     } finally {
+      submitting.current = false
       setSaving(false)
     }
   }
+
+  function resetViewer() {
+    setZoom(1)
+    setTurns(0)
+  }
+
+  const imageError = broken ? 'تعذّر عرض الصورة.' : image.status === 'error' ? image.message : null
 
   return (
     <>
       <Dialog
         open
-        onClose={() => {
-          if (!saving) onClose()
-        }}
+        onClose={() => { if (!saving) onClose() }}
         fullWidth
-        maxWidth="md"
+        maxWidth="lg"
         fullScreen={fullScreen}
         aria-labelledby={titleId}
+        disableRestoreFocus
       >
-        <DialogTitle id={titleId}>مراجعة مستند الهوية</DialogTitle>
-        <DialogContent>
-          {error ? (
-            <Alert severity="error" sx={{ mb: 2 }}>
-              {error}
-            </Alert>
-          ) : null}
-
-          <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1.3fr) minmax(0, 1fr)' } }}>
-            {/* ID image (private: loaded through the authenticated client) */}
-            <Box>
-              <Box
-                sx={{
-                  display: 'grid',
-                  placeItems: 'center',
-                  minHeight: 240,
-                  borderRadius: 3,
-                  overflow: 'hidden',
-                  bgcolor: 'action.hover',
-                }}
-              >
-                {image.status === 'loading' ? (
-                  <Skeleton
-                    variant="rounded"
-                    width="100%"
-                    height={280}
-                    role="status"
-                    aria-busy="true"
-                    aria-label="جارٍ تحميل صورة الهوية"
-                  />
-                ) : image.status === 'error' ? (
-                  <Box sx={{ p: 2, width: '100%' }}>
-                    <Alert
-                      severity="error"
-                      action={
-                        <Button color="inherit" size="small" onClick={retry}>
-                          إعادة المحاولة
-                        </Button>
-                      }
+        <DialogTitle id={titleId} sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
+          مراجعة مستند الهوية
+          {__DASHBOARD_DEMO__ && <Chip size="small" label="وضع العرض التجريبي" color="warning" />}
+        </DialogTitle>
+        <DialogContent dividers>
+          {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+          <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 7fr) minmax(0, 3fr)' } }}>
+            <Box sx={{ minWidth: 0 }}>
+              {image.status === 'unavailable' ? (
+                <Alert severity="info">
+                  {item.hasIdDocument ? 'لا يتوفر معرّف لهذا المستند. يتعذّر مراجعته حاليًا.' : 'لا يتوفر مستند هوية لهذا المزوّد.'}
+                </Alert>
+              ) : imageError ? (
+                <Alert severity="error" action={
+                  <Button color="inherit" size="small" onClick={() => { resetViewer(); retry() }}>إعادة المحاولة</Button>
+                }>
+                  {imageError}
+                </Alert>
+              ) : (
+                <>
+                  {!currentImage && (
+                    <Skeleton variant="rounded" width="100%" height={240} role="status" aria-busy="true"
+                      aria-label="جارٍ تحميل صورة الهوية" />
+                  )}
+                  {image.status === 'available' && (
+                    <Box
+                      key={image.url}
+                      dir="ltr"
+                      role="region"
+                      aria-label="عارض صورة الهوية"
+                      tabIndex={currentImage ? 0 : -1}
+                      sx={{
+                        height: 'clamp(220px, 48dvh, 560px)', containerType: 'size', overflow: 'auto',
+                        borderRadius: 2, bgcolor: 'action.hover',
+                        position: currentImage ? 'relative' : 'absolute',
+                        visibility: currentImage ? 'visible' : 'hidden',
+                      }}
                     >
-                      {image.message}
-                    </Alert>
-                  </Box>
-                ) : (
-                  <Box
-                    component="img"
-                    src={image.url}
-                    alt={`مستند هوية ${item.fullName}`}
-                    sx={{ display: 'block', maxWidth: '100%', maxHeight: { xs: '50vh', md: '65vh' }, objectFit: 'contain' }}
-                  />
-                )}
-              </Box>
-              {image.status === 'ready' ? (
-                <Link href={image.url} target="_blank" rel="noopener noreferrer" sx={{ display: 'inline-block', mt: 1 }}>
-                  فتح بالحجم الكامل
-                </Link>
-              ) : null}
+                      <Box sx={{ display: 'grid', placeItems: 'center', width: 'max-content', minWidth: '100%', minHeight: '100%' }}>
+                        <Box sx={{
+                          position: 'relative', width: 'min(' + zoom * 100 + 'cqw, ' + zoom * 100 * ratio + 'cqh)',
+                          aspectRatio: ratio,
+                        }}>
+                          <Box
+                            component="img"
+                            src={image.url}
+                            alt={'مستند هوية ' + item.fullName}
+                            onLoad={({ currentTarget }) => {
+                              const { naturalWidth, naturalHeight } = currentTarget
+                              if (naturalWidth && naturalHeight) setRendered({ url: image.url, ratio: naturalWidth / naturalHeight })
+                              else setBrokenUrl(image.url)
+                            }}
+                            onError={() => setBrokenUrl(image.url)}
+                            style={{ left: '50%', transform: 'translate(-50%, -50%) rotate(' + turns * 90 + 'deg)' }}
+                            sx={{
+                              position: 'absolute', top: '50%',
+                              width: '100%', height: '100%',
+                              ...(rotated && {
+                                width: 'min(' + zoom * 100 / ratio + 'cqw, ' + zoom * 100 + 'cqh)',
+                                height: 'min(' + zoom * 100 + 'cqw, ' + zoom * 100 * ratio + 'cqh)',
+                              }),
+                              maxWidth: 'none', objectFit: 'contain',
+                            }}
+                          />
+                        </Box>
+                      </Box>
+                    </Box>
+                  )}
+                </>
+              )}
+              {currentImage && !broken && (
+                <Box role="group" aria-label="أدوات عرض الهوية" sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', mt: 1 }}>
+                  <Button size="small" onClick={() => setZoom(Math.min(MAX_ZOOM, zoom + 0.5))} disabled={zoom === MAX_ZOOM}>تكبير</Button>
+                  <Button size="small" onClick={() => setZoom(Math.max(1, zoom - 0.5))} disabled={zoom === 1}>تصغير</Button>
+                  <Button size="small" onClick={() => setTurns((value) => (value + 1) % 4)}>تدوير</Button>
+                  <Button size="small" onClick={resetViewer}>إعادة الضبط</Button>
+                  <Typography role="status" variant="body2" sx={{ alignSelf: 'center', px: 1 }} dir="ltr">{zoom * 100}%</Typography>
+                </Box>
+              )}
             </Box>
 
-            {/* Provider details + decision */}
-            <Box sx={{ display: 'grid', gap: 2, alignContent: 'start', minWidth: 0 }}>
-              <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
-                <Typography variant="h3" component="p" dir="auto" sx={{ overflowWrap: 'anywhere' }}>
-                  {item.fullName}
-                </Typography>
-                <Chip
-                  size="small"
-                  label={VERIFICATION_LABELS[item.verificationStatus]}
-                  color={VERIFICATION_COLORS[item.verificationStatus]}
-                  variant="outlined"
-                />
-              </Box>
-              <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
-                <span dir="ltr">{item.email}</span> · <span dir="ltr">{item.phone}</span> · {item.city}
+            <Box sx={{ display: 'grid', gap: 1.5, alignContent: 'start', minWidth: 0, overflowWrap: 'anywhere' }}>
+              <Typography variant="h3" component="p" dir="auto">{item.fullName}</Typography>
+              <Chip size="small" label={VERIFICATION_LABELS[item.verificationStatus]}
+                color={VERIFICATION_COLORS[item.verificationStatus]} variant="outlined" sx={{ justifySelf: 'start' }} />
+              <Typography variant="body2" color="text.secondary">
+                <bdi>{item.city}</bdi> · <bdi dir="ltr">{item.email}</bdi> · <bdi dir="ltr">{item.phone}</bdi>
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                آخر تحديث: {formatDateTime(item.updatedAt)}
+                تاريخ الرفع: {item.submittedAt ? formatDateTime(item.submittedAt) : 'تاريخ الرفع غير معروف'}
               </Typography>
-              {item.bio ? (
-                <Typography dir="auto" sx={{ overflowWrap: 'anywhere' }}>
-                  {item.bio}
-                </Typography>
-              ) : null}
-              {item.verificationRejectionReason ? (
-                <Alert severity="warning" icon={false}>
-                  سبق رفضها، والسبب: {item.verificationRejectionReason}
+              {item.bio && <Typography dir="auto">{item.bio}</Typography>}
+              {item.verificationRejectionReason && (
+                <Alert severity="info" icon={false} sx={{ '& .MuiAlert-message': { minWidth: 0 } }}>
+                  سبب الرفض السابق: <bdi>{item.verificationRejectionReason}</bdi>
                 </Alert>
-              ) : null}
-
-              <TextField
-                label="سبب الرفض"
-                value={reason}
-                onChange={(event) => {
-                  setReason(event.target.value)
-                  setReasonError(null)
-                }}
-                multiline
-                minRows={3}
-                fullWidth
-                disabled={saving}
-                error={Boolean(reasonError)}
-                helperText={
-                  reasonError ??
-                  `مطلوب عند الرفض (${REASON_MIN_LENGTH} أحرف على الأقل). يظهر السبب للمزوّد ويمكنه رفع هوية جديدة. ${reason.length}/${REASON_MAX_LENGTH}`
-                }
-                slotProps={{ htmlInput: { maxLength: REASON_MAX_LENGTH } }}
-              />
+              )}
+              {showReason && (
+                <>
+                  <TextField
+                    label="سبب الرفض"
+                    value={reason}
+                    onChange={(event) => { setReason(event.target.value); setReasonError(null) }}
+                    inputRef={reasonInput}
+                    autoFocus
+                    multiline
+                    minRows={2}
+                    fullWidth
+                    disabled={saving}
+                    error={!!reasonError}
+                    helperText={reasonError ?? 'سيظهر السبب النهائي للمزوّد. أدخل من 3 إلى 300 حرف.'}
+                    slotProps={{ htmlInput: { dir: 'auto' } }}
+                  />
+                  <Box role="group" aria-label="أسباب الرفض المقترحة" sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
+                    {REASONS.map((suggestion) => (
+                      <Chip key={suggestion} size="small" label={suggestion} variant="outlined"
+                        disabled={saving} onClick={() => {
+                          setReason(suggestion)
+                          setReasonError(null)
+                          reasonInput.current?.focus()
+                        }} />
+                    ))}
+                  </Box>
+                </>
+              )}
             </Box>
           </Box>
         </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2.5, gap: 1, flexWrap: 'wrap' }}>
-          <Button onClick={onClose} disabled={saving} color="inherit">
-            إغلاق
-          </Button>
-          <Button onClick={handleReject} disabled={saving || !imageReady} variant="outlined" color="error">
-            رفض
+        <DialogActions sx={{ flexShrink: 0, px: 2, pb: 2, gap: 0.5, flexWrap: 'wrap' }}>
+          <Button onClick={() => onClose()} disabled={saving} color="inherit">إغلاق</Button>
+          <Button
+            onClick={() => { if (showReason) proposeRejection(); else setShowReason(true) }}
+            disabled={!canDecide} variant="outlined" color="error"
+          >
+            {showReason ? 'متابعة الرفض' : 'رفض'}
           </Button>
           <Button
-            onClick={handleApprove}
-            disabled={saving || !imageReady || item.verificationStatus === 'verified'}
-            variant="contained"
-            color="success"
+            onClick={() => {
+              if (canDecide && submissionId) {
+                setError(null)
+                setDecision({ status: 'verified', submissionId })
+              }
+            }}
+            disabled={!canDecide} variant="contained" color="success"
           >
             اعتماد
           </Button>
         </DialogActions>
       </Dialog>
-
       <ConfirmDialog
-        open={decision !== null}
-        title={decision === 'rejected' ? 'رفض هذه الهوية؟' : 'اعتماد هذه الهوية؟'}
+        open={decision !== null && (canDecide || saving)}
+        title={decision?.status === 'rejected' ? 'رفض هذه الهوية؟' : 'اعتماد هذه الهوية؟'}
         message={
-          decision === 'rejected'
-            ? `سيتم رفض هوية ${item.fullName}. سيظهر السبب للمزوّد ويمكنه رفع هوية جديدة: «${trimmedReason}»`
-            : `سيتم اعتبار ${item.fullName} موثّقًا.`
+          decision?.status === 'rejected'
+            ? <Box sx={{ overflowWrap: 'anywhere' }}>سيظهر للمزوّد <bdi>{item.fullName}</bdi> هذا السبب:<br /><bdi style={{ whiteSpace: 'pre-wrap' }}>{decision.reason}</bdi></Box>
+            : <>سيتم توثيق هوية <bdi>{item.fullName}</bdi>.</>
         }
-        confirmLabel={decision === 'rejected' ? 'رفض' : 'اعتماد'}
-        confirmColor={decision === 'rejected' ? 'error' : 'success'}
+        confirmLabel={decision?.status === 'rejected' ? 'رفض' : 'اعتماد'}
+        confirmColor={decision?.status === 'rejected' ? 'error' : 'success'}
         loading={saving}
-        onConfirm={() => void handleConfirm()}
+        onConfirm={() => void confirmDecision()}
         onCancel={() => setDecision(null)}
       />
     </>

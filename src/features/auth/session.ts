@@ -18,6 +18,11 @@ export function getSession(): Session {
 
 export function getSessionRevision() { return revision }
 
+/** For the shared realtime handshake. Keep the token out of the public session snapshot. */
+export function getSessionAccessToken(): string | null {
+  return grant?.accessToken ?? null
+}
+
 /** True while the session cannot accept a sign-in, such as during restore or logout. */
 export function isSessionBusy(current: Session): boolean {
   return current.status === 'loading' || (current.status === 'guest' && current.logout === 'pending')
@@ -58,6 +63,11 @@ function refreshSession(): Promise<AuthGrant | null> {
   }).finally(() => { refreshing = undefined })
 
   return refreshing
+}
+
+/** A socket action can be the first use of this session after its token expires. */
+export async function refreshAccessTokenIfExpired() {
+  if (grant && grant.expiresAt <= Date.now()) await refreshSession()
 }
 
 export function restoreSession(): Promise<void> {

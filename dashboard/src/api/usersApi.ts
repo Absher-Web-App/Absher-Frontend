@@ -5,8 +5,6 @@ import type {
   SuspendUserRequest,
   UserResponse,
 } from './types'
-import { realOrMock } from './fallback'
-import { mockListUsers, mockSetUserSuspension } from './mocks/dashboardMockStore'
 
 export const ADMIN_USERS_QUERY_KEY = ['admin', 'users'] as const
 
@@ -15,23 +13,14 @@ export type AdminUsersQuery = NonNullable<ListAdminUsersData['query']>
 
 /** GET /admin/users: offset pagination `{ data, total, page, limit }`. */
 export async function listAdminUsers(query: AdminUsersQuery): Promise<PaginatedAdminUsersResponse> {
-  return realOrMock(
-    async () => {
-      const { data } = await apiClient.get<PaginatedAdminUsersResponse>('/admin/users', { params: query, timeout: 8000 })
-      return data
-    },
-    () => mockListUsers(query),
-    { fallbackOn404: true },
-  )
+  if (__DASHBOARD_DEMO__) return (await import('./mocks/dashboardMockStore')).mockListUsers(query)
+  const { data } = await apiClient.get<PaginatedAdminUsersResponse>('/admin/users', { params: query, timeout: 8000 })
+  return data
 }
 
 /** PATCH /admin/users/{id}/suspend. `{ isSuspended: false }` unsuspends. 403 if targeting yourself. */
 export async function setUserSuspension(id: string, body: SuspendUserRequest): Promise<UserResponse> {
-  return realOrMock(
-    async () => {
-      const { data } = await apiClient.patch<UserResponse>(`/admin/users/${encodeURIComponent(id)}/suspend`, body, { timeout: 8000 })
-      return data
-    },
-    () => mockSetUserSuspension(id, body),
-  )
+  if (__DASHBOARD_DEMO__) return (await import('./mocks/dashboardMockStore')).mockSetUserSuspension(id, body)
+  const { data } = await apiClient.patch<UserResponse>(`/admin/users/${encodeURIComponent(id)}/suspend`, body, { timeout: 8000 })
+  return data
 }

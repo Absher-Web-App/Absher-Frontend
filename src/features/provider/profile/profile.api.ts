@@ -1,10 +1,8 @@
 import { appConfig } from '../../../app/config'
 import { authenticatedRequest } from '../../auth/session'
 import { providerRequestGuard } from '../providerSession'
-import { parseProviderProfile } from './profile.types'
-import { profileUpdateSchema, type ProfileUpdate } from './profile.schema'
-import { gatewayProviderProfileSchema } from '../../../shared/model/publicProviderProfile'
-import { ApiError } from '../../../shared/api/apiError'
+import { parseMockOwnProviderProfile, parseOwnProviderProfile, type OwnProviderProfile } from './profile.types'
+import { profileUpdateSchema, verificationFileSchema, type ProfileUpdate } from './profile.schema'
 
 export function resolveOwnProfileId(accountId: string): string | null {
   if (!accountId) return null
@@ -15,22 +13,36 @@ export function resolveOwnProfileId(accountId: string): string | null {
 export async function getProviderProfile(accountId: string, profileId: string, signal: AbortSignal) {
   const checkSession = providerRequestGuard(accountId)
   if (!profileId.trim() || profileId === '.' || profileId === '..') throw new Error('A provider profile ID is required.')
-  let response: unknown
   if (import.meta.env.DEV && appConfig.useMockApi) {
     const { getProviderDatabase } = await import('../../../mocks/provider/runtime')
     checkSession()
-    response = await getProviderDatabase(accountId).getProfile(signal)
-  } else {
-    const raw = await authenticatedRequest<unknown>('/providers/me', { signal })
-    const parsed = gatewayProviderProfileSchema.safeParse(raw)
-    if (!parsed.success || parsed.data.id !== accountId) {
-      throw new ApiError('The gateway returned an invalid provider profile.', { kind: 'invalid-response' })
-    }
-    response = parsed.data
+    const response = await getProviderDatabase(accountId).getProfile(signal)
+    signal.throwIfAborted()
+    checkSession()
+    return parseMockOwnProviderProfile(response, profileId)
   }
-  signal.throwIfAborted()
+  const response = await authenticatedRequest<unknown>('/providers/me', { signal })
   checkSession()
-  return parseProviderProfile(response, profileId)
+  return parseOwnProviderProfile(response, accountId)
+}
+
+export async function submitProviderVerification(accountId: string, file: File, signal?: AbortSignal): Promise<OwnProviderProfile> {
+  const checkSession = providerRequestGuard(accountId)
+  const image = verificationFileSchema.parse(file)
+  signal?.throwIfAborted()
+  if (import.meta.env.DEV && appConfig.useMockApi) {
+    const { getProviderDatabase } = await import('../../../mocks/provider/runtime')
+    checkSession()
+    const profile = await getProviderDatabase(accountId).submitVerification(signal)
+    signal?.throwIfAborted()
+    checkSession()
+    return parseMockOwnProviderProfile(profile, `mock-profile-${accountId}`)
+  }
+  const form = new FormData()
+  form.append('file', image)
+  const response = await authenticatedRequest<unknown>('/providers/me/verification', { method: 'POST', form, signal })
+  checkSession()
+  return parseOwnProviderProfile(response, accountId)
 }
 
 export async function updateProviderProfile(accountId: string, input: ProfileUpdate): Promise<void> {

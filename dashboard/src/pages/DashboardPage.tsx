@@ -5,7 +5,7 @@ import { getErrorMessage } from '../api/errors'
 import { ADMIN_OVERVIEW_QUERY_KEY, getAdminOverview } from '../api/overviewApi'
 import { PageHeader } from '../components/PageHeader'
 import { StatCard } from '../features/dashboard/StatCard'
-import { formatDateTime, formatNumber } from '../utils/format'
+import { formatAge, formatDateTime, formatNumber } from '../utils/format'
 
 // The chart library is heavy, so it loads on demand (separate chunk).
 const OverviewCharts = lazy(() => import('../features/dashboard/OverviewCharts'))
@@ -36,6 +36,8 @@ function OverviewSkeleton() {
 export default function DashboardPage() {
   const overviewQuery = useQuery({ queryKey: ADMIN_OVERVIEW_QUERY_KEY, queryFn: getAdminOverview })
   const overview = overviewQuery.data
+  const oldestAge = formatAge(overview?.oldestPendingVerificationSubmittedAt ?? null, overviewQuery.dataUpdatedAt)
+  const updatedAt = overview && formatDateTime(new Date(overviewQuery.dataUpdatedAt).toISOString())
 
   const isEmpty =
     overview !== undefined &&
@@ -63,7 +65,7 @@ export default function DashboardPage() {
 
       {overviewQuery.isPending ? (
         <OverviewSkeleton />
-      ) : overviewQuery.isError ? (
+      ) : overviewQuery.isError && !overview ? (
         <Alert
           severity="error"
           action={
@@ -79,7 +81,7 @@ export default function DashboardPage() {
           {/* Refreshing in the background keeps the old numbers visible. */}
           {overviewQuery.isRefetchError ? (
             <Alert severity="warning" sx={{ mb: 2 }}>
-              تعذّر التحديث. يتم عرض آخر الأرقام التي جرى تحميلها.
+              تعذّر التحديث. آخر تحديث ناجح: <bdi>{updatedAt}</bdi>.
             </Alert>
           ) : null}
 
@@ -88,8 +90,8 @@ export default function DashboardPage() {
             <StatCard
               label="هويات بانتظار التوثيق"
               value={overview.pendingVerificationsCount}
-              caption="مزوّدو خدمة بانتظار التحقق اليدوي من الهوية"
-              to="/admin/verifications"
+              caption={oldestAge ? 'أقدم رفع معروف: ' + oldestAge : 'مزوّدو خدمة بانتظار التحقق اليدوي من الهوية'}
+              to="/admin/verifications?status=pending"
               highlight={overview.pendingVerificationsCount > 0}
             />
             <StatCard
@@ -141,7 +143,7 @@ export default function DashboardPage() {
           )}
 
           <Typography variant="body2" color="text.secondary" sx={{ mt: 3 }}>
-            آخر تحديث: {formatDateTime(new Date(overviewQuery.dataUpdatedAt).toISOString())}
+            آخر تحديث: {updatedAt}
           </Typography>
         </>
       ) : null}

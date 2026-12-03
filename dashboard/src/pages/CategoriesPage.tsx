@@ -19,7 +19,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pencil, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { CATEGORIES_QUERY_KEY, createCategory, listCategories, updateCategory } from '../api/categoriesApi'
-import { getErrorMessage, isApiError } from '../api/errors'
+import { getErrorMessage, getWriteErrorMessage, isApiError, isUncertainWrite } from '../api/errors'
 import type { CategoryResponse } from '../api/types'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { PageHeader } from '../components/PageHeader'
@@ -46,6 +46,12 @@ export default function CategoriesPage() {
       setForm({ open: false })
       setNotice(submit.mode === 'create' ? 'تم إنشاء الفئة.' : 'تم تحديث الفئة.')
     },
+    onError: (error) => {
+      if (!isUncertainWrite(error)) return
+      setForm({ open: false })
+      setToggleError(getWriteErrorMessage(error))
+      void queryClient.invalidateQueries({ queryKey: CATEGORIES_QUERY_KEY })
+    },
   })
 
   const toggleMutation = useMutation({
@@ -56,10 +62,10 @@ export default function CategoriesPage() {
       setNotice(saved.isActive ? 'تم تفعيل الفئة.' : 'تم تعطيل الفئة.')
     },
     onError: (error) => {
-      setToggleError(getErrorMessage(error))
+      setToggleError(getWriteErrorMessage(error))
       setToggleTarget(null)
       // 404/409: the row is probably stale, so reload it.
-      if (isApiError(error) && (error.status === 404 || error.status === 409)) {
+      if (isUncertainWrite(error) || (isApiError(error) && (error.status === 404 || error.status === 409))) {
         void queryClient.invalidateQueries({ queryKey: CATEGORIES_QUERY_KEY })
       }
     },

@@ -46,9 +46,8 @@ test('offer UI reconciles 403, 409 and an uncertain successful submission withou
     h.client.setQueryData(['provider', 'account', accountId, 'offers', { page: 2 }], [])
     await h.fill('#offer-price', '25')
     await h.submit('form[aria-label="Offer price"]')
-    await h.waitFor(() => h.container.textContent.includes(expected))
+    await h.waitFor(() => h.container.textContent.includes(expected) && h.find('#offer-price') === null)
     assert.equal(writes, 1)
-    assert.equal(h.find('#offer-price'), null)
     for (const page of [1, 2]) assert.equal(h.client.getQueryState(['provider', 'account', accountId, 'offers', { page }]).isInvalidated, true)
     if (scenario === 'lostResponse') {
       assert.match(h.container.textContent, /25.00 — pending/)

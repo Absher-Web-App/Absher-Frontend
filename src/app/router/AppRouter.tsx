@@ -35,6 +35,8 @@ const EarningsPage = lazy(() => import('../../pages/provider/EarningsPage').then
 const ProviderDashboardPage = lazy(() => import('../../pages/provider/ProviderDashboardPage').then(m => ({ default: m.ProviderDashboardPage })))
 const MyOffersPage = lazy(() => import('../../pages/provider/MyOffersPage').then(m => ({ default: m.MyOffersPage })))
 
+const ConversationInbox = lazy(() => import('../../features/chat/components/ConversationInbox').then(m => ({ default: m.ConversationInbox })))
+
 export function AppRouter() {
   return <BrowserRouter>
     {DemoToolbar && appConfig.useMockApi && <Suspense fallback={null}><DemoToolbar /></Suspense>}
@@ -68,6 +70,7 @@ export function AppRoutes() {
             <Route path="offers" element={<MyOffersPage />} />
             <Route path="jobs" element={<ActiveJobsPage />} />
             <Route path="jobs/:postId" element={<ActiveJobDetailsPage />} />
+            <Route path="messages/:conversationId?" element={<ConversationInbox />} />
             <Route path="profile" element={<OwnProviderProfilePage />} />
             <Route path="earnings" element={<EarningsPage />} />
             <Route path="*" element={<NotFoundPage />} />
@@ -80,6 +83,7 @@ export function AppRoutes() {
             <Route path="posts" element={<MyPostsPage />} />
             <Route path="posts/new" element={<CreatePostPage />} />
             <Route path="posts/:postId" element={<PostDetailsPage />} />
+            <Route path="messages/:conversationId?" element={<ConversationInbox />} />
             <Route path="providers/:providerId" element={<ProviderProfilePage />} />
             <Route path="payments" element={<PaymentHistoryPage />} />
             <Route path="*" element={<NotFoundPage />} />

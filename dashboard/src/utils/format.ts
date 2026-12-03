@@ -37,3 +37,14 @@ const numberFormatter = new Intl.NumberFormat(LOCALE)
 export function formatNumber(value: number | null | undefined): string {
   return Number.isFinite(value) ? numberFormatter.format(value as number) : '—'
 }
+
+const relativeTime = new Intl.RelativeTimeFormat(LOCALE, { numeric: 'auto' })
+
+export function formatAge(iso: string | null, reference: number): string | null {
+  if (!iso) return null
+  const minutes = Math.max(0, Math.floor((reference - Date.parse(iso)) / 60000))
+  if (!Number.isFinite(minutes)) return null
+  if (minutes >= 1440) return relativeTime.format(-Math.floor(minutes / 1440), 'day')
+  if (minutes >= 60) return relativeTime.format(-Math.floor(minutes / 60), 'hour')
+  return minutes === 0 ? 'الآن' : relativeTime.format(-minutes, 'minute')
+}

@@ -8,4 +8,9 @@ export default defineConfig({
     apply: 'serve',
   },
   plugins: [react()],
+  server: {
+    proxy: {
+      '/socket.io': { target: 'http://localhost:8080', ws: true },
+    },
+  },
 })

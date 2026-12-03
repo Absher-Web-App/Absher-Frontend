@@ -1153,6 +1153,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFoundError'
 
+  # Versioned Admin review contract proposed in the frontend and backend handoffs.
   /admin/verifications:
     get:
       tags: [Admin]
@@ -1165,6 +1166,11 @@ paths:
             type: string
             enum: [all, pending, verified, rejected, unverified]
             default: pending
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [oldest, newest]
         - name: page
           in: query
           schema:
@@ -1200,6 +1206,11 @@ paths:
       operationId: getProviderVerificationDocument
       parameters:
         - $ref: '#/components/parameters/ResourceId'
+        - name: submissionId
+          in: query
+          required: true
+          schema:
+            type: string
       responses:
         '200':
           description: Private provider ID image stream
@@ -1229,12 +1240,14 @@ paths:
           $ref: '#/components/responses/ForbiddenError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
 
   /admin/verifications/{id}:
     patch:
       tags: [Admin]
       summary: Manually approve (`verified`) or reject (`rejected`) a Provider's ID (`@Roles('admin')`)
-      description: Requires an uploaded ID document when approving (`409` otherwise) and a non-empty `reason` when rejecting (`400` otherwise). Enqueues `provider.verification_updated` email notification. `{id}` is the provider's `userId`.
+      description: Requires the current pending submission and returns a conflict if it changed or was already decided. Rejection requires a trimmed reason.
       operationId: reviewProviderVerification
       parameters:
         - $ref: '#/components/parameters/ResourceId'
@@ -2348,6 +2361,7 @@ components:
         - cancelledPostsCount
         - unreadModerationCount
         - pendingVerificationsCount
+        - oldestPendingVerificationSubmittedAt
       properties:
         totalUsers:
           type: integer
@@ -2382,6 +2396,10 @@ components:
           type: integer
           description: Providers awaiting manual Admin ID verification
           example: 3
+        oldestPendingVerificationSubmittedAt:
+          type: string
+          format: date-time
+          nullable: true
 
     AdminUserItemResponse:
       type: object
@@ -2537,6 +2555,8 @@ components:
         - verificationStatus
         - hasIdDocument
         - updatedAt
+        - submissionId
+        - submittedAt
       properties:
         userId:
           type: string
@@ -2560,6 +2580,13 @@ components:
         verificationRejectionReason:
           type: string
           nullable: true
+        submissionId:
+          type: string
+          nullable: true
+        submittedAt:
+          type: string
+          format: date-time
+          nullable: true
         updatedAt:
           type: string
           format: date-time
@@ -2580,19 +2607,30 @@ components:
           type: integer
 
     ReviewProviderVerificationRequest:
-      type: object
-      additionalProperties: false
-      required: [status]
-      properties:
-        status:
-          type: string
-          enum: [verified, rejected]
-        reason:
-          type: string
-          minLength: 3
-          maxLength: 300
-          nullable: true
-          description: Required when status is `rejected` (shown to the provider so they can re-upload)
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [submissionId, status]
+          properties:
+            submissionId:
+              type: string
+            status:
+              type: string
+              enum: [verified]
+        - type: object
+          additionalProperties: false
+          required: [submissionId, status, reason]
+          properties:
+            submissionId:
+              type: string
+            status:
+              type: string
+              enum: [rejected]
+            reason:
+              type: string
+              minLength: 3
+              maxLength: 300
+              description: Trimmed reason shown to the provider.
 
     # ---------- Payments ----------
     CreatePaymentHoldRequest:

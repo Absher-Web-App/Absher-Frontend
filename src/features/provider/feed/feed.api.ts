@@ -27,5 +27,5 @@ export async function getOpenPosts(accountId: string, input: FeedFilters, signal
   const response = await authenticatedRequest<unknown>(`/posts?${query}`, { signal })
   signal.throwIfAborted()
   checkSession()
-  return parseCursorFeedPage(response, limit, cursor)
+  return parseCursorFeedPage(response, limit, cursor, filters.area)
 }

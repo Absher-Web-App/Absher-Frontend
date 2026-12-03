@@ -1,4 +1,4 @@
-import { Box, Typography } from '@mui/material'
+import { Alert, Box, Typography } from '@mui/material'
 import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { BrandMark } from '../components/BrandMark'
@@ -11,7 +11,7 @@ interface LocationState {
 }
 
 export default function AdminLoginPage() {
-  const { status, user } = useAuth()
+  const { status, user, sessionError } = useAuth()
   const location = useLocation()
   const from = (location.state as LocationState | null)?.from
   const redirectTo = from && from.startsWith('/admin') && from !== '/admin/login' ? from : '/admin'
@@ -46,6 +46,8 @@ export default function AdminLoginPage() {
             سجّل الدخول بحساب المسؤول للوصول إلى لوحة التحكم.
           </Typography>
 
+          {__DASHBOARD_DEMO__ && <Alert severity="info" sx={{ mb: 2 }}>وضع العرض التجريبي · بيانات تجريبية</Alert>}
+          {sessionError && <Alert severity="error" sx={{ mb: 2 }}>{sessionError}</Alert>}
           <LoginForm />
         </Box>
       </Box>

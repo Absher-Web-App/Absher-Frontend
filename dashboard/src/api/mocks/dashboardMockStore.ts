@@ -1,5 +1,7 @@
+import { ApiError } from '../errors'
 import type {
   AdminOverviewResponse,
+  ListProviderVerificationsData,
   AdminPostItemResponse,
   AdminStatus,
   AdminUserItemResponse,
@@ -53,9 +55,9 @@ const initialPosts: AdminPostItemResponse[] = [
 ]
 
 const initialVerifications: ProviderVerificationItemResponse[] = [
-  { userId: 'user-provider-2', fullName: 'Layla Hassan', email: 'layla@example.com', phone: '+966500000202', city: 'Dammam', bio: 'Reliable personal errands and shopping assistant.', verificationStatus: 'pending', hasIdDocument: true, updatedAt: '2026-11-26T13:20:00Z' },
-  { userId: 'provider-pending-2', fullName: 'Abdullah Ibrahim', email: 'abdullah@example.com', phone: '+966500000203', city: 'Riyadh', bio: 'Available for deliveries and waiting services.', verificationStatus: 'pending', hasIdDocument: true, updatedAt: '2026-11-25T08:45:00Z' },
-  { userId: 'provider-rejected', fullName: 'Hana Mansour', email: 'hana@example.com', phone: '+966500000204', city: 'Jeddah', verificationStatus: 'rejected', hasIdDocument: true, verificationRejectionReason: 'The uploaded ID is not readable.', updatedAt: '2026-11-22T16:10:00Z' },
+  { userId: 'user-provider-2', fullName: 'Layla Hassan', email: 'layla@example.com', phone: '+966500000202', city: 'Dammam', bio: 'Reliable personal errands and shopping assistant.', verificationStatus: 'pending', hasIdDocument: true, submissionId: 'demo-layla-v1', submittedAt: '2026-11-26T13:20:00Z', updatedAt: '2026-11-26T13:20:00Z' },
+  { userId: 'provider-pending-2', fullName: 'Abdullah Ibrahim', email: 'abdullah@example.com', phone: '+966500000203', city: 'Riyadh', bio: 'Available for deliveries and waiting services.', verificationStatus: 'pending', hasIdDocument: true, submissionId: 'demo-abdullah-v1', submittedAt: '2026-11-25T08:45:00Z', updatedAt: '2026-11-25T08:45:00Z' },
+  { userId: 'provider-rejected', fullName: 'Hana Mansour', email: 'hana@example.com', phone: '+966500000204', city: 'Jeddah', verificationStatus: 'rejected', hasIdDocument: true, submissionId: 'demo-hana-v1', submittedAt: null, verificationRejectionReason: 'The uploaded ID is not readable.', updatedAt: '2026-11-22T16:10:00Z' },
 ]
 
 const initialModeration: ModerationItemResponse[] = [
@@ -79,7 +81,17 @@ function loadState(): DashboardMockState {
   if (typeof window === 'undefined') return cloneState(initialState)
   try {
     const saved = window.localStorage.getItem(STORAGE_KEY)
-    return saved ? (JSON.parse(saved) as DashboardMockState) : cloneState(initialState)
+    if (!saved) return cloneState(initialState)
+    const state = JSON.parse(saved) as DashboardMockState
+    state.verifications = state.verifications.map((item) => {
+      const seed = initialVerifications.find((candidate) => candidate.userId === item.userId)
+      return {
+        ...item,
+        submissionId: item.submissionId ?? (item.hasIdDocument ? seed?.submissionId ?? null : null),
+        submittedAt: item.submittedAt ?? seed?.submittedAt ?? null,
+      }
+    })
+    return state
   } catch {
     return cloneState(initialState)
   }
@@ -110,6 +122,7 @@ function paginate<T>(items: T[], page = 1, limit = 20): { data: T[]; total: numb
 }
 
 export function mockOverview(): AdminOverviewResponse {
+  const pending = mockListVerifications({ status: 'pending', sort: 'oldest' })
   return {
     totalUsers: state.users.length,
     clientsCount: state.users.filter((u) => u.role === 'client').length,
@@ -120,7 +133,8 @@ export function mockOverview(): AdminOverviewResponse {
     completedPostsCount: state.posts.filter((p) => p.status === 'completed').length,
     cancelledPostsCount: state.posts.filter((p) => p.status === 'cancelled').length,
     unreadModerationCount: state.moderation.filter((m) => m.adminStatus === 'unread').length,
-    pendingVerificationsCount: state.verifications.filter((v) => v.verificationStatus === 'pending').length,
+    pendingVerificationsCount: pending.total,
+    oldestPendingVerificationSubmittedAt: pending.data[0]?.submittedAt ?? null,
   }
 }
 
@@ -196,25 +210,50 @@ export function mockUpdateModeration(type: ModerationItemResponse['type'], id: s
   return { ...item }
 }
 
-export function mockListVerifications(query: { status?: 'all' | 'pending' | 'verified' | 'rejected' | 'unverified'; page?: number; limit?: number }): PaginatedProviderVerificationsResponse {
-  let items = [...state.verifications]
-  if (query.status && query.status !== 'all') items = items.filter((v) => v.verificationStatus === query.status)
-  return paginate(items, query.page, query.limit)
+export function mockListVerifications(
+  query: NonNullable<ListProviderVerificationsData['query']>,
+): PaginatedProviderVerificationsResponse {
+  const items = state.verifications.filter((item) =>
+    !query.status || query.status === 'all' || item.verificationStatus === query.status,
+  )
+  const direction = query.sort === 'newest' ? -1 : 1
+  if (query.sort) {
+    items.sort((left, right) => {
+      if (!left.submittedAt || !right.submittedAt) {
+        return Number(!left.submittedAt) - Number(!right.submittedAt) || left.userId.localeCompare(right.userId)
+      }
+      return direction * (Date.parse(left.submittedAt) - Date.parse(right.submittedAt)) ||
+        left.userId.localeCompare(right.userId)
+    })
+  }
+  return paginate(items.map((item) => ({ ...item })), query.page, query.limit)
+}
+
+function findVerification(userId: string, submissionId: string): ProviderVerificationItemResponse {
+  const item = state.verifications.find((candidate) => candidate.userId === userId)
+  if (!item || !item.hasIdDocument) throw new ApiError(404, 'NOT_FOUND', 'مستند الهوية غير متاح.')
+  if (item.submissionId !== submissionId) throw new ApiError(409, 'CONFLICT', 'تغيّر مستند الهوية.')
+  return item
 }
 
 export function mockReviewVerification(userId: string, body: ReviewProviderVerificationRequest): ProviderVerificationItemResponse {
-  const item = state.verifications.find((v) => v.userId === userId)
-  if (!item) throw new Error(`Mock verification ${userId} was not found.`)
+  const item = findVerification(userId, body.submissionId)
+  if (item.verificationStatus !== 'pending') throw new ApiError(409, 'CONFLICT', 'تمت مراجعة هذا الطلب.')
+  const reason = body.status === 'rejected' ? (body.reason?.trim() ?? '') : null
+  if (reason !== null && (reason.length < 3 || reason.length > 300)) {
+    throw new ApiError(400, 'VALIDATION_FAILED', 'أدخل سبب رفض من 3 إلى 300 حرف.')
+  }
   item.verificationStatus = body.status
-  item.verificationRejectionReason = body.status === 'rejected' ? (body.reason ?? 'Rejected by administrator.') : null
+  item.verificationRejectionReason = reason
   item.updatedAt = new Date().toISOString()
-  const user = state.users.find((u) => u.id === userId)
+  const user = state.users.find((candidate) => candidate.id === userId)
   if (user) user.verificationStatus = body.status
   persist()
   return { ...item }
 }
 
-export function mockVerificationDocument(): Blob {
+export function mockVerificationDocument(userId: string, submissionId: string): Blob {
+  findVerification(userId, submissionId)
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420"><rect width="640" height="420" fill="#eef2f7"/><rect x="40" y="40" width="560" height="340" rx="16" fill="#fff" stroke="#94a3b8"/><circle cx="170" cy="165" r="58" fill="#cbd5e1"/><rect x="260" y="115" width="250" height="24" rx="12" fill="#94a3b8"/><rect x="260" y="165" width="210" height="18" rx="9" fill="#cbd5e1"/><rect x="260" y="205" width="230" height="18" rx="9" fill="#cbd5e1"/><text x="320" y="315" font-family="Arial" font-size="24" fill="#475569">MOCK ID DOCUMENT</text></svg>`
   return new Blob([svg], { type: 'image/svg+xml' })
 }

@@ -10,3 +10,6 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv
 }
+
+/** True only for an explicitly enabled development server or demo build. */
+declare const __DASHBOARD_DEMO__: boolean

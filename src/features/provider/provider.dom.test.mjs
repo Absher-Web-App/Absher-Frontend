@@ -22,6 +22,155 @@ test('mounted bio editor follows refreshed data and protects a draft against rem
   assert.equal(h.find('button[type="submit"]').disabled, false)
 })
 
+async function chooseVerificationFile(h, file) {
+  const input = h.find('#verification-photo')
+  Object.defineProperty(input, 'files', { configurable: true, value: file ? [file] : [] })
+  await h.act(async () => input.dispatchEvent(new h.dom.window.Event('change', { bubbles: true })))
+}
+
+test('verification renders all four statuses with the appropriate upload controls', async t => {
+  const h = await domHarness(t)
+  const { VerificationUpload } = await h.load('features/provider/profile/VerificationUpload.tsx')
+  const render = (verificationStatus, hasIdDocument = false, verificationRejectionReason = null) =>
+    h.render(VerificationUpload, { accountId: 'account-1', profileId: 'account-1',
+      verification: { verificationStatus, hasIdDocument, verificationRejectionReason } })
+
+  await render('unverified')
+  assert.match(h.container.textContent, /Unverified.*before submitting offers/)
+  assert.equal(h.find('label[for="verification-photo"]').textContent, 'ID photo')
+  assert.equal(h.find('#verification-photo').accept, 'image/jpeg,image/png,image/webp')
+
+  await render('pending', true)
+  assert.match(h.container.textContent, /Pending review.*ID photo is on file/)
+  assert.equal(h.find('button[type="submit"]').textContent, 'Replace photo')
+
+  await render('rejected', true, 'Photo is blurred')
+  assert.match(h.container.textContent, /Rejected.*Rejection reason.*Photo is blurred/)
+  assert.ok(h.find('form'))
+
+  await render('verified', true)
+  assert.match(h.container.textContent, /Verified/)
+  assert.equal(h.find('form'), null)
+})
+
+test('mock verification validates, prevents duplicate uploads and releases local previews', async t => {
+  const h = await domHarness(t, { path: '/provider/profile' })
+  await h.providerLogin()
+  const { ProviderProfilePage } = await h.load('pages/provider/ProviderProfilePage.tsx')
+  const { getProviderDatabase } = await h.load('mocks/provider/runtime.ts')
+  const upload = t.mock.method(getProviderDatabase(h.session.getSession().user.id), 'submitVerification')
+  const created = []
+  const revoked = []
+  t.mock.method(URL, 'createObjectURL', file => {
+    const url = 'blob:local/' + file.name
+    created.push(url)
+    return url
+  })
+  t.mock.method(URL, 'revokeObjectURL', url => revoked.push(url))
+  await h.render(ProviderProfilePage)
+  const form = 'section.verification-card form'
+  await h.waitFor(() => h.find(form))
+
+  await h.submit(form)
+  assert.match(h.find('#verification-error').textContent, /Choose an ID photo/)
+  await chooseVerificationFile(h, new File(['id'], 'id.svg', { type: 'image/svg+xml' }))
+  assert.match(h.find('#verification-error').textContent, /JPEG, PNG, or WebP/)
+  await chooseVerificationFile(h, new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'big.png', { type: 'image/png' }))
+  assert.match(h.find('#verification-error').textContent, /up to 5 MB/)
+  assert.deepEqual(created, [])
+
+  await chooseVerificationFile(h, new File(['id'], 'old.png', { type: 'image/png' }))
+  await chooseVerificationFile(h, new File(['image'], 'id.webp', { type: 'image/webp' }))
+  assert.match(h.container.textContent, /id\.webp \(5 bytes\)/)
+  assert.equal(h.find('.verification-selection img').getAttribute('src'), 'blob:local/id.webp')
+  assert.deepEqual(revoked, ['blob:local/old.png'])
+
+  const reset = t.mock.method(h.find(form), 'reset')
+  await h.act(async () => {
+    h.find(form).requestSubmit()
+    h.find(form).requestSubmit()
+  })
+  assert.equal(h.find(form + ' button').textContent, 'Uploading…')
+  assert.equal(h.find(form + ' button').disabled, true)
+  await h.waitFor(() => /Pending review/.test(h.container.textContent) &&
+    h.container.textContent.includes('ID photo submitted for review.'))
+  assert.equal(upload.mock.callCount(), 1)
+  assert.equal(reset.mock.callCount(), 1)
+  assert.equal(h.find('.verification-selection'), null)
+  assert.deepEqual(revoked, ['blob:local/old.png', 'blob:local/id.webp'])
+  assert.deepEqual(h.client.getMutationCache().getAll(), [])
+
+  await chooseVerificationFile(h, new File(['image'], 'replacement.jpg', { type: 'image/jpeg' }))
+  await h.render(() => null)
+  assert.deepEqual(revoked, created)
+})
+
+test('live verification displays upload errors and reconciles an already-verified profile', async t => {
+  const nativeFormData = globalThis.FormData
+  const h = await domHarness(t, { mock: false, path: '/provider/profile' })
+  globalThis.FormData = nativeFormData
+  const accountId = 'account-1'
+  const token = `head.${Buffer.from(JSON.stringify({ sub: accountId, role: 'provider', exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url')}.signature`
+  const profile = { userId: accountId, fullName: 'Demo provider', city: 'City', avatarUrl: null, bio: null,
+    verificationStatus: 'unverified', hasIdDocument: false, verificationRejectionReason: null, avgRating: 4.8, completedJobsCount: 12 }
+  let outcome
+  let writes = 0
+  globalThis.fetch = async request => {
+    const path = new URL(request.url).pathname
+    if (path === '/v1/auth/login' || path === '/v1/auth/refresh') return Response.json({ accessToken: token })
+    if (path === '/v1/providers/me') {
+      return Response.json(outcome === 409 ? { ...profile, verificationStatus: 'verified', hasIdDocument: true } : profile)
+    }
+    assert.equal(path, '/v1/providers/me/verification')
+    writes++
+    if (outcome === 'network') throw new TypeError('Network unavailable')
+    if (outcome === 'timeout') return new Promise(() => {})
+    return Response.json({ error: { code: 'TEST', message: 'Rejected', details: null } }, { status: outcome })
+  }
+  await h.session.signIn({ email: 'demo@example.test', password: 'password' })
+  const { ProviderProfilePage } = await h.load('pages/provider/ProviderProfilePage.tsx')
+  const { ownProfileKey } = await h.load('features/provider/profile/profile.queries.ts')
+  const key = ownProfileKey(accountId, accountId)
+  await h.render(ProviderProfilePage)
+  const form = 'section.verification-card form'
+  await h.waitFor(() => h.find(form))
+  const before = h.client.getQueryData(key)
+  await chooseVerificationFile(h, new File(['image'], 'id.png', { type: 'image/png' }))
+
+  for (const [failure, message] of [
+    [400, /valid JPEG/], [401, /could not authorize/], [403, /do not have permission/],
+    [404, /could not be found/], [413, /up to 5 MB/], ['network', /Could not reach the server/],
+  ]) {
+    outcome = failure
+    const initialWrites = writes
+    await h.submit(form)
+    await h.waitFor(() => message.test(h.find('#verification-error').textContent))
+    assert.equal(writes, initialWrites + 1)
+    assert.equal(h.client.getQueryData(key), before)
+  }
+
+  outcome = 'timeout'
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  try {
+    await h.submit(form)
+    await h.act(async () => t.mock.timers.tick(15_000))
+    assert.match(h.find('#verification-error').textContent, /upload timed out/)
+    assert.equal(h.client.getQueryData(key), before)
+  } finally {
+    t.mock.timers.reset()
+  }
+
+  outcome = 409
+  await h.submit(form)
+  await h.waitFor(() => h.find('#verification-error').textContent.includes('already been verified'))
+  assert.match(h.container.textContent, /Verified/)
+  assert.equal(h.find(form), null)
+  const current = h.client.getQueryData(key)
+  assert.equal(current.avgRating, before.avgRating)
+  assert.equal(current.completedJobsCount, before.completedJobsCount)
+  assert.equal(current.verification.verificationStatus, 'verified')
+})
+
 test('feed filter submission resets pagination and browser history restores prior filters', async t => {
   const h = await domHarness(t, { path: '/provider/posts?page=2&pageSize=10' })
   await h.providerLogin()

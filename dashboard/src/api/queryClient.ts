@@ -4,6 +4,7 @@ import { isApiError } from './errors'
 /** Server-state cache. Cleared on logout / session expiry (see AuthProvider). */
 export const queryClient = new QueryClient({
   defaultOptions: {
+    mutations: { retry: false },
     queries: {
       // Do not retry client errors (400/401/403/404/409...); retry transient failures twice.
       retry: (failureCount, error) =>

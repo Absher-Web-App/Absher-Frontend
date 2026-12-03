@@ -8,12 +8,15 @@ import {
   Tab,
   Tabs,
   TablePagination,
+  MenuItem,
+  TextField,
   Typography,
 } from '@mui/material'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { getErrorMessage, isApiError } from '../api/errors'
+import { getErrorMessage, getWriteErrorMessage, isApiError, isUncertainWrite } from '../api/errors'
+import { ADMIN_OVERVIEW_QUERY_KEY } from '../api/overviewApi'
 import type { ProviderVerificationItemResponse, ReviewProviderVerificationRequest } from '../api/types'
 import { ADMIN_USERS_QUERY_KEY } from '../api/usersApi'
 import {
@@ -23,7 +26,7 @@ import {
 } from '../api/verificationsApi'
 import { PageHeader } from '../components/PageHeader'
 import { IdReviewDialog } from '../features/verifications/IdReviewDialog'
-import { VerificationCard } from '../features/verifications/VerificationCard'
+import { VerificationQueue } from '../features/verifications/VerificationQueue'
 import {
   LIMIT_OPTIONS,
   STATUS_TABS,
@@ -40,6 +43,32 @@ export default function VerificationsPage() {
 
   const [target, setTarget] = useState<ProviderVerificationItemResponse | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [reviewWarning, setReviewWarning] = useState<string | null>(null)
+  const reviewTrigger = useRef<HTMLButtonElement | null>(null)
+  const queueHeading = useRef<HTMLDivElement>(null)
+
+  const closeReview = useCallback((returnToTrigger = true) => {
+    setTarget(null)
+    window.requestAnimationFrame(() => {
+      const trigger = reviewTrigger.current
+      if (returnToTrigger && trigger?.isConnected && !trigger.disabled) trigger.focus()
+      else queueHeading.current?.focus()
+    })
+  }, [])
+
+  const refreshReviewData = useCallback(() => Promise.all([
+    queryClient.invalidateQueries({ queryKey: ADMIN_VERIFICATIONS_QUERY_KEY }),
+    queryClient.invalidateQueries({ queryKey: ADMIN_USERS_QUERY_KEY }),
+    queryClient.invalidateQueries({ queryKey: ADMIN_OVERVIEW_QUERY_KEY }),
+  ]), [queryClient])
+
+  const handleStale = useCallback((status: 404 | 409) => {
+    setReviewWarning(status === 409
+      ? 'تغيّر الطلب أو سبق اتخاذ قرار بشأنه. افتح السجل المحدّث لمراجعته مجددًا.'
+      : 'لم يعد المستند أو السجل متاحًا. تحقّق من القائمة المحدّثة.')
+    closeReview(false)
+    void refreshReviewData()
+  }, [closeReview, refreshReviewData])
 
   const updateFilters = useCallback(
     (patch: Partial<VerificationFilters>) => {
@@ -52,7 +81,7 @@ export default function VerificationsPage() {
   const query = useMemo(() => toQuery(filters), [filters])
   const verificationsQuery = useQuery({
     queryKey: [...ADMIN_VERIFICATIONS_QUERY_KEY, query],
-    queryFn: () => listProviderVerifications(query),
+    queryFn: ({ signal }) => listProviderVerifications(query, signal),
     placeholderData: keepPreviousData,
   })
 
@@ -70,35 +99,38 @@ export default function VerificationsPage() {
   const reviewMutation = useMutation({
     mutationFn: ({ item, body }: { item: ProviderVerificationItemResponse; body: ReviewProviderVerificationRequest }) =>
       reviewProviderVerification(item.userId, body),
-    onSuccess: async () => {
-      // The queue changes, and the Users list shows the same verification status.
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ADMIN_VERIFICATIONS_QUERY_KEY }),
-        queryClient.invalidateQueries({ queryKey: ADMIN_USERS_QUERY_KEY }),
-      ])
-    },
-    onError: (error) => {
-      // 404/409: the record changed under us. Refresh so stale buttons update.
-      if (isApiError(error) && (error.status === 404 || error.status === 409)) {
-        void queryClient.invalidateQueries({ queryKey: ADMIN_VERIFICATIONS_QUERY_KEY })
-      }
-    },
   })
 
   const submitDecision = async (body: ReviewProviderVerificationRequest) => {
-    if (!target) return
-    await reviewMutation.mutateAsync({ item: target, body })
-    setNotice(
-      body.status === 'verified' ? `تم اعتماد هوية ${target.fullName}.` : `تم رفض هوية ${target.fullName}.`,
-    )
-    setTarget(null)
+    if (!target || target.submissionId !== body.submissionId || target.verificationStatus !== 'pending') return
+    try {
+      await reviewMutation.mutateAsync({ item: target, body })
+    } catch (error) {
+      if (isApiError(error) && (error.status === 404 || error.status === 409)) {
+        handleStale(error.status)
+        return
+      }
+      if (isUncertainWrite(error)) {
+        setReviewWarning(getWriteErrorMessage(error))
+        closeReview(false)
+        void refreshReviewData()
+        return
+      }
+      throw error
+    }
+    setNotice(body.status === 'verified' ? 'تم اعتماد هوية ' + target.fullName + '.' : 'تم رفض هوية ' + target.fullName + '.')
+    closeReview(false)
+    void refreshReviewData()
   }
 
   const activeTab = STATUS_TABS.find((tab) => tab.value === filters.status)
 
   return (
     <>
-      <PageHeader title="توثيق هويات المزوّدين" description="مراجعة مستندات هوية مزوّدي الخدمة." />
+      <Box ref={queueHeading} tabIndex={-1} role="region" aria-label="قائمة توثيق الهويات">
+        <PageHeader title="توثيق هويات المزوّدين" description="مراجعة مستندات هوية مزوّدي الخدمة." />
+      </Box>
+      {reviewWarning && <Alert severity="warning" sx={{ mb: 2 }} onClose={() => setReviewWarning(null)}>{reviewWarning}</Alert>}
 
       <Card sx={{ mb: 2.5 }}>
         <Tabs
@@ -113,6 +145,17 @@ export default function VerificationsPage() {
             <Tab key={tab.value} label={tab.label} value={tab.value} />
           ))}
         </Tabs>
+        <Box sx={{ px: 2, py: 1.5, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>
+          <TextField select size="small" label="ترتيب تاريخ الرفع" value={filters.sort}
+            sx={{ minWidth: 190 }} disabled={verificationsQuery.data?.sortSupported === false}
+            onChange={(event) => updateFilters({ sort: event.target.value === 'newest' ? 'newest' : 'oldest' })}>
+            <MenuItem value="oldest">الأقدم أولًا</MenuItem>
+            <MenuItem value="newest">الأحدث أولًا</MenuItem>
+          </TextField>
+          {verificationsQuery.data?.sortSupported === false && (
+            <Typography variant="body2" color="text.secondary">ترتيب تاريخ الرفع غير متاح حاليًا.</Typography>
+          )}
+        </Box>
       </Card>
 
       {verificationsQuery.isPending ? (
@@ -120,10 +163,10 @@ export default function VerificationsPage() {
           role="status"
           aria-busy="true"
           aria-label="جارٍ تحميل طلبات التوثيق"
-          sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))' }}
+          sx={{ display: 'grid', gap: 1 }}
         >
           {Array.from({ length: 6 }, (_, i) => (
-            <Skeleton key={i} variant="rounded" height={230} />
+            <Skeleton key={i} variant="rounded" height={52} />
           ))}
         </Box>
       ) : verificationsQuery.isError ? (
@@ -155,11 +198,12 @@ export default function VerificationsPage() {
         </Card>
       ) : (
         <Box sx={{ opacity: verificationsQuery.isPlaceholderData ? 0.6 : 1, transition: 'opacity 150ms' }}>
-          <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))' }}>
-            {items.map((item) => (
-              <VerificationCard key={item.userId} item={item} onReview={setTarget} />
-            ))}
-          </Box>
+          <VerificationQueue items={items} disabled={verificationsQuery.isFetching}
+            onReview={(item, trigger) => {
+              reviewTrigger.current = trigger
+              setReviewWarning(null)
+              setTarget(item)
+            }} />
           <Card sx={{ mt: 2 }}>
             <TablePagination
               component="div"
@@ -175,7 +219,7 @@ export default function VerificationsPage() {
       )}
 
       {target ? (
-        <IdReviewDialog key={target.userId} item={target} onClose={() => setTarget(null)} onDecision={submitDecision} />
+        <IdReviewDialog item={target} onClose={closeReview} onDecision={submitDecision} onStale={handleStale} />
       ) : null}
 
       <Snackbar

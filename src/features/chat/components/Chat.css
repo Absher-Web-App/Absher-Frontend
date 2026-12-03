@@ -1,0 +1,31 @@
+.chat-nav-count { padding: 0.1rem 0.4rem; border-radius: 1rem; background: #185e85; color: #fff; font-size: 0.8em; }
+.chat-page { max-width: 72rem; margin: 1.5rem auto; padding: 0 1rem; color: #172f46; }
+.chat-columns { display: grid; grid-template-columns: minmax(14rem, 19rem) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.chat-list, .chat-thread { min-width: 0; border: 1px solid #dce5ed; border-radius: 0.8rem; padding: 1rem; }
+.chat-filters { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+.chat-page button { font: inherit; min-height: 2rem; }
+.chat-page button[aria-pressed="true"] { font-weight: 650; background: #e4eff7; border-color: #124e78; }
+.chat-page :is(a, button, textarea):focus-visible { outline: 2px solid #124e78; outline-offset: 2px; }
+.chat-list ul, .chat-timeline { padding: 0; list-style: none; }
+.chat-list ul li + li { margin-top: 0.25rem; }
+.chat-list li a { display: grid; gap: 0.25rem; padding: 0.65rem; color: #124e78; overflow-wrap: anywhere; }
+.chat-list li a[aria-current="page"] { background: #e4eff7; border-radius: 0.35rem; }
+.chat-preview { color: #172f46; }
+.chat-thread-header { display: flex; gap: 0.75rem; align-items: center; margin-bottom: 0.8rem; }
+.chat-avatar { display: grid; place-items: center; flex-shrink: 0; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: #e4eff7; object-fit: cover; }
+.chat-thread header h2 { margin: 0; overflow-wrap: anywhere; }
+.chat-thread header p { margin: 0.3rem 0 0; }
+.chat-timeline { display: grid; gap: 0.55rem; }
+.chat-message { max-width: min(85%, 40rem); justify-self: start; border-radius: 0.65rem; background: #f1f4f7; padding: 0.65rem 0.8rem; overflow-wrap: anywhere; }
+.chat-message-own { justify-self: end; background: #e4eff7; }
+.chat-message p { margin: 0.35rem 0; white-space: pre-wrap; }
+.chat-message-meta { display: flex; flex-wrap: wrap; gap: 0.35rem; color: #485d70; font-size: 0.8rem; }
+.chat-typing { min-height: 1.2rem; color: #485d70; font-size: 0.85rem; }
+.chat-composer { display: grid; gap: 0.5rem; justify-items: start; margin-top: 0.6rem; }
+.chat-composer label { display: grid; gap: 0.35rem; width: 100%; }
+.chat-composer textarea { box-sizing: border-box; width: 100%; max-width: 100%; resize: vertical; padding: 0.55rem; font: inherit; color: inherit; }
+.chat-notice { background: #f1f4f7; border-radius: 0.35rem; padding: 0.6rem; }
+@media (max-width: 670px) {
+  .chat-columns { grid-template-columns: minmax(0, 1fr); }
+  .chat-page { margin-block: 1rem; padding-inline: 0.65rem; }
+}

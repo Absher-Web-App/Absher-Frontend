@@ -3,115 +3,131 @@ import type { InternalAxiosRequestConfig } from 'axios'
 import { ApiError, apiErrorFromResponse } from './errors'
 import { clearAccessToken, getAccessToken, setAccessToken } from './tokenStore'
 import type { AccessTokenResponse } from './types'
-import { realOrMock } from './fallback'
-
-import { mockRefreshResponse } from './mocks/authMockData'
 
 const baseURL = import.meta.env.VITE_API_BASE_URL
-if (!baseURL) {
+if (!baseURL && !__DASHBOARD_DEMO__) {
   console.error('VITE_API_BASE_URL is not set. Copy .env.example to .env and restart the dev server.')
 }
 
-/** Single API client. `withCredentials` lets the browser send/receive the HttpOnly refresh cookie. */
 export const apiClient = axios.create({ baseURL, withCredentials: true })
 
-/** Auth routes that must not carry a Bearer header. */
 const NO_BEARER_PATHS = ['/auth/login', '/auth/refresh', '/auth/register']
-/** Auth routes whose 401 must never trigger a refresh (prevents loops / pointless refreshes). */
 const NO_REFRESH_PATHS = [...NO_BEARER_PATHS, '/auth/logout']
 
-function matches(url: string | undefined, paths: string[]): boolean {
-  return paths.some((path) => (url ?? '').startsWith(path))
+type SessionRequest = InternalAxiosRequestConfig & {
+  session?: number
+  authenticated?: boolean
+  refreshGeneration?: number
+  replayed?: boolean
 }
 
-type RetriableConfig = InternalAxiosRequestConfig & { _retry?: boolean }
+let session = 0
+let refreshGeneration = 0
+let sessionExpiredHandler: ((error: unknown) => void) | null = null
+let refresh: { session: number; promise: Promise<string> } | null = null
 
-// ---- Session-expired notification (set by AuthProvider) ----
-let sessionExpiredHandler: (() => void) | null = null
-export function setSessionExpiredHandler(handler: (() => void) | null): void {
+export function setSessionExpiredHandler(handler: ((error: unknown) => void) | null): void {
   sessionExpiredHandler = handler
 }
 
-// ---- Single-flight refresh mutex ----
-// The refresh cookie rotates on every call, so parallel 401s must share ONE refresh request.
-let refreshPromise: Promise<string> | null = null
+export function invalidateAdminSession(): void {
+  session += 1
+  clearAccessToken()
+}
+
+function sessionEnded(): ApiError {
+  return new ApiError(401, 'SESSION_ENDED', 'انتهت جلسة المسؤول. سجّل الدخول مجددًا.')
+}
 
 export function refreshAccessToken(): Promise<string> {
-  if (refreshPromise) return refreshPromise
-  const request = realOrMock(
-    async () => {
-      const { data } = await apiClient.post<AccessTokenResponse>('/auth/refresh', undefined, { timeout: 8000 })
+  if (refresh?.session === session) return refresh.promise
+
+  // The cookie rotates, so concurrent requests in the same session share one refresh.
+  const requestedSession = session
+  const promise = apiClient
+    .post<AccessTokenResponse>('/auth/refresh', undefined, { timeout: 8000 })
+    .then(({ data }) => {
+      if (session !== requestedSession) throw sessionEnded()
       setAccessToken(data.accessToken)
+      refreshGeneration += 1
       return data.accessToken
-    },
-    () => {
-      setAccessToken(mockRefreshResponse.accessToken)
-      return mockRefreshResponse.accessToken
-    },
-    { fallbackOn404: true },
-  ).finally(() => {
-    refreshPromise = null
-  })
-  refreshPromise = request
-  return request
+    })
+    .finally(() => {
+      if (refresh?.promise === promise) refresh = null
+    })
+
+  refresh = { session: requestedSession, promise }
+  return promise
 }
 
-// ---- Request: attach Bearer token ----
-apiClient.interceptors.request.use((config) => {
+apiClient.interceptors.request.use((config: SessionRequest) => {
+  config.session ??= session
   const token = getAccessToken()
-  if (token && !matches(config.url, NO_BEARER_PATHS)) {
-    config.headers.set('Authorization', `Bearer ${token}`)
+  config.authenticated = !!token
+  config.refreshGeneration = refreshGeneration
+  if (token && !NO_BEARER_PATHS.includes(config.url ?? '')) {
+    config.headers.set('Authorization', 'Bearer ' + token)
   }
   return config
-})
-
-// ---- Response: normalise errors + silent refresh on 401 ----
-async function readErrorBody(data: unknown): Promise<unknown> {
-  if (data instanceof Blob) {
-    // Blob requests (ID photo) return errors as a Blob; try to read the JSON envelope.
-    try {
-      return JSON.parse(await data.text())
-    } catch {
-      return undefined
-    }
-  }
-  return data
-}
+}, undefined, { synchronous: true })
 
 async function normalizeError(error: unknown): Promise<ApiError> {
   if (error instanceof ApiError) return error
   if (axios.isAxiosError(error)) {
+    if (axios.isCancel(error)) return new ApiError(0, 'CANCELLED', 'أُلغي الطلب.')
     if (!error.response) {
-      return new ApiError(0, 'NETWORK_ERROR', 'تعذّر الوصول إلى الخادم. تحقّق من اتصالك بالإنترنت ثم حاول مرة أخرى.')
+      return new ApiError(0, 'NETWORK_ERROR', 'تعذّر الوصول إلى الخادم. تحقّق من الاتصال ثم حاول مجددًا.')
     }
-    return apiErrorFromResponse(error.response.status, await readErrorBody(error.response.data))
+    let body: unknown = error.response.data
+    if (body instanceof Blob) {
+      // Private image requests also receive the standard error envelope as a Blob.
+      try {
+        body = JSON.parse(await body.text())
+      } catch {
+        body = undefined
+      }
+    }
+    return apiErrorFromResponse(error.response.status, body)
   }
-  return new ApiError(0, 'UNKNOWN_ERROR', error instanceof Error ? error.message : 'حدث خطأ غير متوقع.')
+  return new ApiError(0, 'UNKNOWN_ERROR', 'حدث خطأ غير متوقع.')
 }
 
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const request = response.config as SessionRequest
+    if (request.url !== '/auth/logout' && request.session !== session) throw sessionEnded()
+    return response
+  },
   async (error: unknown) => {
-    if (axios.isAxiosError(error)) {
-      const original = error.config as RetriableConfig | undefined
-      if (
-        error.response?.status === 401 &&
-        original &&
-        !original._retry &&
-        !matches(original.url, NO_REFRESH_PATHS)
-      ) {
-        original._retry = true
+    const request = axios.isAxiosError(error) ? error.config as SessionRequest | undefined : undefined
+    if (request && request.url !== '/auth/logout' && request.session !== session) throw sessionEnded()
+    if (
+      request && request.authenticated && !request.replayed &&
+      axios.isAxiosError(error) && error.response?.status === 401 &&
+      !NO_REFRESH_PATHS.includes(request.url ?? '')
+    ) {
+      if (request.refreshGeneration === refreshGeneration) {
         try {
-          const token = await refreshAccessToken()
-          original.headers.set('Authorization', `Bearer ${token}`)
-          return await apiClient(original)
-        } catch {
-          // Refresh failed: the session is over.
-          clearAccessToken()
-          sessionExpiredHandler?.()
+          await refreshAccessToken()
+        } catch (refreshError) {
+          if (request.session === session) {
+            invalidateAdminSession()
+            sessionExpiredHandler?.(refreshError)
+          }
+          throw sessionEnded()
         }
       }
+      if (request.session !== session) throw sessionEnded()
+      if (request.signal?.aborted) throw new ApiError(0, 'CANCELLED', 'أُلغي الطلب.')
+
+      if (request.method === 'get' || request.method === 'head') {
+        request.replayed = true
+        return apiClient(request)
+      }
+      throw new ApiError(401, 'WRITE_REQUIRES_CONFIRMATION', 'تم تجديد الجلسة. راجع الإجراء وأكّده مجددًا.')
     }
-    return Promise.reject(await normalizeError(error))
+    const normalized = await normalizeError(error)
+    if (request && request.url !== '/auth/logout' && request.session !== session) throw sessionEnded()
+    throw normalized
   },
 )

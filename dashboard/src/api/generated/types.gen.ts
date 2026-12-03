@@ -344,6 +344,7 @@ export type AdminOverviewResponse = {
      * Providers awaiting manual Admin ID verification
      */
     pendingVerificationsCount: number;
+    oldestPendingVerificationSubmittedAt: string | null;
 };
 
 export type AdminUserItemResponse = {
@@ -408,6 +409,8 @@ export type ProviderVerificationItemResponse = {
     verificationStatus: VerificationStatus;
     hasIdDocument: boolean;
     verificationRejectionReason?: string | null;
+    submissionId: string | null;
+    submittedAt: string | null;
     updatedAt: string;
 };
 
@@ -419,11 +422,15 @@ export type PaginatedProviderVerificationsResponse = {
 };
 
 export type ReviewProviderVerificationRequest = {
-    status: 'verified' | 'rejected';
+    submissionId: string;
+    status: 'verified';
+} | {
+    submissionId: string;
+    status: 'rejected';
     /**
-     * Required when status is `rejected` (shown to the provider so they can re-upload)
+     * Trimmed reason shown to the provider.
      */
-    reason?: string | null;
+    reason: string;
 };
 
 export type CreatePaymentHoldRequest = {
@@ -1819,6 +1826,7 @@ export type ListProviderVerificationsData = {
     path?: never;
     query?: {
         status?: 'all' | 'pending' | 'verified' | 'rejected' | 'unverified';
+        sort?: 'oldest' | 'newest';
         page?: number;
         limit?: number;
     };
@@ -1856,7 +1864,9 @@ export type GetProviderVerificationDocumentData = {
     path: {
         id: string;
     };
-    query?: never;
+    query: {
+        submissionId: string;
+    };
     url: '/admin/verifications/{id}/document';
 };
 
@@ -1877,6 +1887,10 @@ export type GetProviderVerificationDocumentErrors = {
      * Resource not found (or unowned by non-admin caller — anti-oracle)
      */
     404: ErrorEnvelope;
+    /**
+     * Duplicate record (PG 23505) or invalid state transition (e.g., expired post, cancel during in_progress)
+     */
+    409: ErrorEnvelope;
 };
 
 export type GetProviderVerificationDocumentError = GetProviderVerificationDocumentErrors[keyof GetProviderVerificationDocumentErrors];

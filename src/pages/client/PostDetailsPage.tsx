@@ -1,5 +1,6 @@
 import { Link, useLocation, useParams } from 'react-router'
 import { PostLifecycleSlot } from '../../features/client/posts/PostLifecycleSlot'
+import { ChatPostLink } from '../../features/chat/components/ChatLinks'
 import { usePostDetails } from '../../features/client/posts/posts.queries'
 import { postStatusLabel } from '../../features/client/posts/postStatus'
 import { usePostExpiry } from '../../features/client/posts/usePostExpiry'
@@ -54,6 +55,7 @@ export function PostDetailsPage() {
         </>}
       </dl>
       <PostLifecycleSlot postId={post.id} />
+      {post.status !== 'open' && <ChatPostLink postId={post.id} />}
       <p><Link to="/client/posts">Back to My Posts</Link></p>
     </>
   )

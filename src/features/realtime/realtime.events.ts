@@ -1,0 +1,6 @@
+export const NOTIFICATION_NEW = 'notification:new'
+export const CHAT_MESSAGE_NEW = 'chat:message:new'
+export const CHAT_CONVERSATION_OPENED = 'chat:conversation:opened'
+export const CHAT_CONVERSATION_CLOSED = 'chat:conversation:closed'
+export const CHAT_CONVERSATION_READ = 'chat:conversation:read'
+export const CHAT_TYPING = 'chat:typing'

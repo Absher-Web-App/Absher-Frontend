@@ -11,6 +11,7 @@ export function ownProfileOptions(accountId: string, profileId: string | null) {
     queryKey: ownProfileKey(accountId, profileId),
     enabled: Boolean(accountId && profileId),
     queryFn: ({ signal }) => getProviderProfile(accountId, profileId ?? '', signal),
+    refetchInterval: query => query.state.status !== 'error' && query.state.data?.verification.verificationStatus === 'pending' ? 30_000 : false,
   })
 }
 

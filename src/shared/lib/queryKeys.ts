@@ -14,7 +14,32 @@ const providerRoot = ['provider'] as const
 const providerAccount = (providerId: string) => [...providerRoot, 'account', providerId] as const
 const providerOffers = (providerId: string) => [...providerAccount(providerId), 'offers'] as const
 
+const notificationsRoot = ['notifications'] as const
+const notifications = (userId: string) => [...notificationsRoot, userId] as const
+
+const chatRoot = ['chat'] as const
+const chatAccount = (accountId: string) => [...chatRoot, accountId] as const
+const chatConversationsRoot = (accountId: string) => [...chatAccount(accountId), 'conversations'] as const
+const chatByPostRoot = (accountId: string) => [...chatAccount(accountId), 'by-post'] as const
+
 export const queryKeys = {
+  chatRoot,
+  chatAccount,
+  chatConversationsRoot,
+  chatByPostRoot,
+  chatConversations: (accountId: string, params: QueryParams = {}) =>
+    [...chatConversationsRoot(accountId), params] as const,
+  chatConversation: (accountId: string, conversationId: string) =>
+    [...chatAccount(accountId), 'conversation', conversationId] as const,
+  chatByPost: (accountId: string, postId: string) => [...chatByPostRoot(accountId), postId] as const,
+  chatMessages: (accountId: string, conversationId: string) =>
+    [...chatAccount(accountId), 'messages', conversationId] as const,
+  chatOutbox: (accountId: string, conversationId: string) =>
+    [...chatAccount(accountId), 'outbox', conversationId] as const,
+  notificationsRoot,
+  notifications,
+  notificationsList: (userId: string, params: QueryParams = {}) =>
+    [...notifications(userId), params] as const,
   categories: ['categories'] as const,
   clientRoot,
   client,

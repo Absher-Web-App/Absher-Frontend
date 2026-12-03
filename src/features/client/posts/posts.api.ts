@@ -1,9 +1,8 @@
-import { z } from 'zod'
 import { appConfig } from '../../../app/config'
 import { authenticatedRequest, getSession } from '../../auth/session'
 import { ApiError } from '../../../shared/api/apiError'
 import type { CreatePost } from './createPost.schema'
-import { parseOwnedPost, parseOwnedPostList, unavailablePost } from './posts.types'
+import { parseOwnedPost, parseOwnedPostList, parseOwnedPostPage, unavailablePost } from './posts.types'
 
 function currentClientId() {
   const session = getSession()
@@ -38,7 +37,6 @@ export async function createPost(post: CreatePost): Promise<{ id: string }> {
 }
 
 const postListLimit = 20
-const postListPage = z.object({ data: z.array(z.unknown()).max(postListLimit), nextCursor: z.string().min(1).nullable() })
 
 export async function getMyPosts(clientId: string, signal: AbortSignal, cursor: string | null = null) {
   if (clientId !== currentClientId()) throw unavailablePost()
@@ -49,12 +47,10 @@ export async function getMyPosts(clientId: string, signal: AbortSignal, cursor: 
   }
   const query = new URLSearchParams({ limit: String(postListLimit) })
   if (cursor) query.set('cursor', cursor)
-  const result = postListPage.safeParse(await authenticatedRequest<unknown>(`/posts/mine?${query}`, { signal }))
-  if (!result.success || (cursor !== null && result.data.nextCursor === cursor)) {
-    throw new ApiError('The gateway returned an invalid post list.', { kind: 'invalid-response' })
-  }
+  const response = await authenticatedRequest<unknown>(`/posts/mine?${query}`, { signal })
+  signal.throwIfAborted()
   if (clientId !== currentClientId()) throw unavailablePost()
-  return { items: parseOwnedPostList(result.data.data, clientId), nextCursor: result.data.nextCursor }
+  return parseOwnedPostPage(response, clientId, postListLimit, cursor)
 }
 
 export async function getOwnedPost(clientId: string, postId: string, signal: AbortSignal) {

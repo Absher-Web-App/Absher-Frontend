@@ -43,7 +43,7 @@ const cursorFeedPage = z.object({
   nextCursor: z.string().min(1).nullable(),
 })
 
-export function parseCursorFeedPage(value: unknown, limit: number, cursor: string | null) {
+export function parseCursorFeedPage(value: unknown, limit: number, cursor: string | null, area?: string) {
   const parsed = cursorFeedPage.safeParse(value)
   if (!parsed.success || parsed.data.data.length > limit ||
     (cursor !== null && parsed.data.nextCursor === cursor) ||
@@ -51,7 +51,11 @@ export function parseCursorFeedPage(value: unknown, limit: number, cursor: strin
     throw new ApiError('The gateway returned an invalid open-post page.', { kind: 'invalid-response' })
   }
   const now = Date.now()
-  return { items: parsed.data.data.filter(post => isOpenPost(post, now)), nextCursor: parsed.data.nextCursor }
+  const matchingArea = area?.toLowerCase()
+  return {
+    items: parsed.data.data.filter(post => isOpenPost(post, now) && (!matchingArea || post.area.toLowerCase() === matchingArea)),
+    nextCursor: parsed.data.nextCursor,
+  }
 }
 
 export function isPostExpired(post: Pick<PublicPost, 'status' | 'isExpired' | 'timingType' | 'expiresAt'>, now: number) {

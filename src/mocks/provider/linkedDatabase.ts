@@ -5,6 +5,7 @@ import type { EarningsPage, EarningsParams } from '../../features/provider/earni
 import { isOpenPost } from '../../features/provider/feed/feed.types'
 import { feedFiltersSchema, priceMinorUnits, type FeedFilters } from '../../features/provider/feed/feedFilters.schema'
 import type { ProfileUpdate } from '../../features/provider/profile/profile.schema'
+import type { OwnProviderProfile } from '../../features/provider/profile/profile.types'
 import type { SubmitOfferInput } from '../../features/provider/offers/offer.schema'
 import type { JobAction } from '../../features/provider/jobs/jobs.rules'
 import { mockDelay } from '../mockDelay'
@@ -15,6 +16,9 @@ export function createLinkedProviderDatabase(profileId: string, marketplace: Moc
   marketplace.registerProvider({ id: profileId, displayName: 'Demo provider', city: 'Riyadh',
     photoUrl: null, bio: 'Available for local service requests.', avgRating: null, completedJobsCount: 0 })
   const normal = () => fixtures.getScenario() === 'normal' && fixtures.getHistoryScenario() === 'normal'
+  function ownProfile(profile: OwnProviderProfile): OwnProviderProfile {
+    return normal() ? { ...marketplace.providerProfile(profileId)!, verification: profile.verification } : profile
+  }
   const pageOf = <T,>(items: T[], params: MyOffersParams) => ({ ...params, total: items.length,
     items: items.slice((params.page - 1) * params.pageSize, params.page * params.pageSize) })
   return {
@@ -63,8 +67,10 @@ export function createLinkedProviderDatabase(profileId: string, marketplace: Moc
       return marketplace.hasPost(postId) ? marketplace.performProviderAction(postId, profileId, action) : fixtures.performJobAction(postId, action)
     },
     async getProfile(signal: AbortSignal) {
-      const profile = await fixtures.getProfile(signal)
-      return normal() ? marketplace.providerProfile(profileId)! : profile
+      return ownProfile(await fixtures.getProfile(signal))
+    },
+    async submitVerification(signal?: AbortSignal) {
+      return ownProfile(await fixtures.submitVerification(signal))
     },
     async updateProfile(input: ProfileUpdate) {
       await fixtures.updateProfile(input)

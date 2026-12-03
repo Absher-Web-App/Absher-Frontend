@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router'
 import { useSession } from '../../app/providers/session'
+import { ChatPostLink } from '../../features/chat/components/ChatLinks'
 import { describeLoadError } from '../../features/provider/dashboard/dashboard.summary'
 import { ClientContactCard } from '../../features/provider/jobs/components/ClientContactCard'
 import { DepartAction } from '../../features/provider/jobs/components/DepartAction'
@@ -34,6 +35,7 @@ export function ActiveJobDetailsPage() {
   return (
     <section>
       <p><Link to="/provider/jobs">← Active jobs</Link></p>
+      {isProvider && <ChatPostLink postId={postId} />}
 
       {!isProvider ? (
         <p role="alert">Sign in as a provider to see this job.</p>

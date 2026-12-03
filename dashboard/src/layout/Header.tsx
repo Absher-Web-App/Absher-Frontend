@@ -1,4 +1,4 @@
-import { Box, Button } from '@mui/material'
+import { Box, Button, Chip } from '@mui/material'
 import { Link as RouterLink } from 'react-router-dom'
 import { BrandMark } from '../components/BrandMark'
 import { UI_COLORS } from '../theme/brand'
@@ -30,6 +30,7 @@ export function Header({ menuOpen, onMenuClick }: HeaderProps) {
       <Box component={RouterLink} to="/admin" aria-label="أبشر، الصفحة الرئيسية للوحة التحكم" sx={{ display: 'inline-flex' }}>
         <BrandMark height={44} />
       </Box>
+      {__DASHBOARD_DEMO__ && <Chip size="small" label="وضع العرض التجريبي" color="warning" />}
      <Button
   variant="outlined"
   onClick={onMenuClick}

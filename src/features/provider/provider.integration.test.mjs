@@ -6,9 +6,12 @@ import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
 
-const profile = { userId: 'account-1', fullName: 'Demo provider', city: 'City', avatarUrl: null, bio: 'Original bio', avgRating: 4.8, completedJobsCount: 12 }
 const post = { id: 'post-1', category: { id: 'category-1', nameEn: 'Gateway category' }, description: 'Public request',
   city: 'City', area: 'Area', maxPrice: '50.00', timingType: 'scheduled', expiresAt: null, scheduledAt: '2099-01-01T10:00:00Z', status: 'open', offersCount: 2 }
+
+function requestToken(id, role) {
+  return `head.${Buffer.from(JSON.stringify({ sub: id, role, exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url')}.signature`
+}
 
 async function setup(t, mock = false) {
   const server = await createServer({
@@ -33,7 +36,7 @@ async function setup(t, mock = false) {
   t.after(() => { unsubscribe(); client.clear() })
   async function login(role = 'provider', id = 'account-1') {
     if (mock) await auth.registerProvider({ name: 'Demo', email: 'demo@example.test', phone: '123', city: 'City', password: 'password' })
-    else globalThis.fetch = async () => Response.json({ accessToken: `head.${Buffer.from(JSON.stringify({ sub: id, role, exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url')}.signature` })
+    else globalThis.fetch = async () => Response.json({ accessToken: requestToken(id, role) })
     await session.signIn({ email: 'demo@example.test', password: 'password' })
   }
   await login()
@@ -44,7 +47,7 @@ test('Provider gateway adapters and cache boundaries', async t => {
   const { load, session, client, queryKeys, login } = await setup(t)
   const profileApi = await load('features/provider/profile/profile.api.ts')
   const profileQueries = await load('features/provider/profile/profile.queries.ts')
-  const { updateProfileOptions } = await load('features/provider/profile/profile.mutations.ts')
+  const { updateProfileOptions, uploadVerificationForProfile } = await load('features/provider/profile/profile.mutations.ts')
   const { getOpenPosts } = await load('features/provider/feed/feed.api.ts')
   const { openPostsOptions } = await load('features/provider/feed/feed.queries.ts')
   const { feedFiltersSchema } = await load('features/provider/feed/feedFilters.schema.ts')
@@ -73,13 +76,19 @@ test('Provider gateway adapters and cache boundaries', async t => {
       { items: [], nextCursor: null })
   })
 
-  await t.test('own-profile lookup uses the signed-in account for its cache key', () => {
+  await t.test('own-profile lookup uses the signed-in account', () => {
     assert.equal(profileApi.resolveOwnProfileId('account-1'), 'account-1')
+    assert.equal(profileQueries.ownProfileOptions('account-1', 'account-1').enabled, true)
+    assert.equal(profileQueries.ownProfileOptions('', null).enabled, false)
     assert.equal(profileQueries.ownProfileOptions('account-1', null).enabled, false)
   })
 
+  const liveProfile = { userId: 'account-1', fullName: 'Demo provider', city: 'City', avatarUrl: null,
+    bio: 'Original bio', avgRating: 4.8, completedJobsCount: 12, verificationStatus: 'unverified',
+    hasIdDocument: false, verificationRejectionReason: null }
+
   await t.test('profile reads validate identity and only bio is sent in PATCH', async () => {
-    let updated = profile
+    let updated = liveProfile
     let reads = 0, writes = 0
     globalThis.fetch = async request => {
       const path = new URL(request.url).pathname
@@ -94,30 +103,109 @@ test('Provider gateway adapters and cache boundaries', async t => {
       assert.equal(path, '/v1/providers/me')
       return Response.json({ ...updated, phone: 'secret', adminNotes: 'secret' })
     }
-    const options = profileQueries.ownProfileOptions('account-1', profile.userId)
+    const options = profileQueries.ownProfileOptions('account-1', 'account-1')
     const before = await client.fetchQuery(options)
     assert.equal(before.completedJobsCount, 12)
     assert.equal(before.avgRating, 4.8)
+    assert.equal(before.verification.verificationStatus, 'unverified')
     assert.doesNotMatch(JSON.stringify(before), /secret/)
-    client.setQueryData(queryKeys.providerProfile(profile.userId), before)
-    const mutation = client.getMutationCache().build(client, updateProfileOptions(client, 'account-1', profile.userId))
+    const { verification: _verification, ...publicProfile } = before
+    client.setQueryData(queryKeys.providerProfile('account-1'), publicProfile)
+    const mutation = client.getMutationCache().build(client, updateProfileOptions(client, 'account-1', 'account-1'))
     await mutation.execute({ bio: ' Updated bio ', avgRating: 5, completedJobsCount: 100, photoUrl: 'ignored' })
     assert.equal(client.getQueryState(options.queryKey).isInvalidated, true)
-    assert.equal(client.getQueryState(queryKeys.providerProfile(profile.userId)).isInvalidated, true)
+    assert.equal(client.getQueryState(queryKeys.providerProfile('account-1')).isInvalidated, true)
     assert.equal((await client.fetchQuery(options)).bio, 'Updated bio')
     assert.equal(writes, 1)
     assert.equal(reads, 2)
+  })
+
+  const verificationFile = new File(['image'], 'id.png', { type: 'image/png' })
+  const verificationKey = profileQueries.ownProfileKey('account-1', 'account-1')
+
+  await t.test('verification rejects invalid files before calling the gateway', async () => {
+    let calls = 0
+    globalThis.fetch = async () => { calls++; throw new Error('Unexpected request') }
+    for (const file of [new File(['id'], 'id.png', { type: 'text/plain' }),
+      new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'large.png', { type: 'image/png' })]) {
+      await assert.rejects(profileApi.submitProviderVerification('account-1', file), { name: 'ZodError' })
+    }
+    assert.equal(calls, 0)
+  })
+
+  await t.test('verification sends one multipart file and keeps only review metadata', async () => {
+    const publicKey = queryKeys.providerProfile('account-1')
+    const publicProfile = client.getQueryData(publicKey)
+    const mutations = client.getMutationCache().getAll().length
+    globalThis.fetch = async request => {
+      assert.equal(new URL(request.url).pathname, '/v1/providers/me/verification')
+      assert.equal(request.method, 'POST')
+      assert.match(request.headers.get('Content-Type'), /^multipart\/form-data; boundary=.+/)
+      assert.match(request.headers.get('Authorization'), /^Bearer /)
+      const body = await request.formData()
+      assert.deepEqual([...body.keys()], ['file'])
+      assert.equal(body.get('file').type, 'image/png')
+      assert.equal(body.get('file').name, 'id.png')
+      assert.equal(await body.get('file').text(), 'image')
+      return Response.json({ ...liveProfile, verificationStatus: 'pending', hasIdDocument: true, idDocumentUrl: 'private' })
+    }
+    const signal = new AbortController().signal
+    await uploadVerificationForProfile(client, 'account-1', 'account-1', verificationFile, signal)
+    const result = client.getQueryData(verificationKey)
+    assert.deepEqual(result.verification, { verificationStatus: 'pending', hasIdDocument: true, verificationRejectionReason: null })
+    assert.equal(result.avgRating, 4.8)
+    assert.equal(result.completedJobsCount, 12)
+    assert.equal(result.bio, 'Updated bio')
+    assert.doesNotMatch(JSON.stringify(result), /private/)
+    assert.equal(client.getQueryData(publicKey), publicProfile)
+    assert.equal(client.getMutationCache().getAll().length, mutations)
+    globalThis.fetch = async () => Response.json({ ...liveProfile, verificationStatus: 'unknown' })
+    await assert.rejects(profileApi.submitProviderVerification('account-1', verificationFile), error => error.details.kind === 'invalid-response')
+    globalThis.fetch = async () => Response.json({ ...liveProfile, userId: 'other-account' })
+    await assert.rejects(profileApi.getProviderProfile('account-1', 'account-1', signal), error => error.details.kind === 'invalid-response')
+  })
+
+  await t.test('409 and 413 upload errors preserve cached profile statistics', async () => {
+    const before = client.getQueryData(verificationKey)
+    for (const status of [409, 413]) {
+      let writes = 0
+      globalThis.fetch = async request => {
+        assert.equal(request.method, 'POST')
+        writes++
+        return Response.json({ error: { code: 'TEST', message: 'Rejected', details: null } }, { status })
+      }
+      await assert.rejects(uploadVerificationForProfile(client, 'account-1', 'account-1', verificationFile, new AbortController().signal),
+        error => error.details.status === status)
+      assert.equal(writes, 1)
+      assert.equal(client.getQueryData(verificationKey), before)
+    }
+  })
+
+  await t.test('verification POST is never replayed after a 401', async () => {
+    const before = client.getQueryData(verificationKey)
+    const paths = []
+    globalThis.fetch = async request => {
+      const path = new URL(request.url).pathname
+      paths.push(path)
+      if (path === '/v1/auth/refresh') {
+        return Response.json({ accessToken: requestToken('account-1', 'provider') })
+      }
+      return Response.json({}, { status: 401 })
+    }
+    await assert.rejects(profileApi.submitProviderVerification('account-1', verificationFile), error => error.details.status === 401)
+    assert.deepEqual(paths, ['/v1/providers/me/verification', '/v1/auth/refresh'])
+    assert.equal(client.getQueryData(verificationKey), before)
   })
 
   await t.test('profile errors propagate without retrying writes or overwriting statistics', async () => {
     for (const status of [400, 403, 404, 409, 429, 503]) {
       let requests = 0
       globalThis.fetch = async () => { requests++; return Response.json({}, { status }) }
-      await assert.rejects(profileApi.getProviderProfile('account-1', profile.userId, new AbortController().signal), error => error.details.status === status)
-      const mutation = client.getMutationCache().build(client, updateProfileOptions(client, 'account-1', profile.userId))
+      await assert.rejects(profileApi.getProviderProfile('account-1', 'account-1', new AbortController().signal), error => error.details.status === status)
+      const mutation = client.getMutationCache().build(client, updateProfileOptions(client, 'account-1', 'account-1'))
       await assert.rejects(mutation.execute({ bio: 'Attempted update' }), error => error.details.status === status)
       assert.equal(requests, 2)
-      assert.equal(client.getQueryData(profileQueries.ownProfileKey('account-1', profile.userId)).bio, 'Updated bio')
+      assert.equal(client.getQueryData(profileQueries.ownProfileKey('account-1', 'account-1')).bio, 'Updated bio')
     }
   })
 
@@ -133,7 +221,7 @@ test('Provider gateway adapters and cache boundaries', async t => {
     globalThis.fetch = async () => Response.json({ data: [{ id: 'broken' }] })
     await assert.rejects(getCategories(), error => error.details.kind === 'invalid-response')
     for (const items of [[{ ...category, id: '' }], [{ ...category, id: ' ' }], [category, category]]) {
-        globalThis.fetch = async () => Response.json({ data: items })
+      globalThis.fetch = async () => Response.json({ data: items })
       await assert.rejects(getCategories(), error => error.details.kind === 'invalid-response')
     }
     globalThis.fetch = async () => Response.json({}, { status: 503 })
@@ -150,6 +238,16 @@ test('Provider gateway adapters and cache boundaries', async t => {
     const read = getOpenPosts('account-1', filters, controller.signal)
     controller.abort()
     await assert.rejects(read, { name: 'AbortError' })
+  })
+
+  await t.test('a delayed upload cannot repopulate the previous session cache', async () => {
+    let respond
+    globalThis.fetch = () => new Promise(resolve => { respond = resolve })
+    const upload = uploadVerificationForProfile(client, 'account-1', 'account-1', verificationFile, new AbortController().signal)
+    await login('provider', 'account-1')
+    respond(Response.json({ ...liveProfile, verificationStatus: 'pending', hasIdDocument: true }))
+    await assert.rejects(upload, { name: 'AbortError' })
+    assert.equal(client.getQueryData(verificationKey), undefined)
   })
 
   await t.test('wrong-role requests and responses after account changes cannot enter the Provider cache', async () => {
@@ -169,6 +267,7 @@ test('Provider gateway adapters and cache boundaries', async t => {
 })
 
 test('live marketplace adapters support the lifecycle and scope contact to active jobs', async t => {
+  const profile = { userId: 'account-1', fullName: 'Demo provider', city: 'City', avatarUrl: null, bio: 'Original bio', avgRating: 4.8, completedJobsCount: 12 }
   const { load, login } = await setup(t)
   const { createPost, cancelOpenPost, getMyPosts } = await load('features/client/posts/posts.api.ts')
   const { createPostSchema } = await load('features/client/posts/createPost.schema.ts')
@@ -322,6 +421,14 @@ test('mock Provider flow and rendered profile/feed states', async t => {
   assert.match(profileHtml, /name="bio"/)
   assert.doesNotMatch(profileHtml, /name="(?:avgRating|completedJobsCount|photoUrl)"/)
   assert.match(profileHtml, /No profile photo/)
+  assert.match(profileHtml, /Unverified/)
+  const { uploadVerificationForProfile } = await load('features/provider/profile/profile.mutations.ts')
+  globalThis.fetch = async () => { throw new Error('Mock verification must not call the gateway') }
+  await uploadVerificationForProfile(client, accountId, profileId, new File(['image'], 'id.png', { type: 'image/png' }), new AbortController().signal)
+  assert.equal(client.getQueryData(profileOptions.queryKey).verification.verificationStatus, 'pending')
+  assert.equal(client.getQueryData(ownProfileOptions(accountId, accountId).queryKey), undefined)
+  assert.equal(client.getQueryData(queryKeys.providerProfile(profileId)), undefined)
+  assert.equal((await client.fetchQuery(profileOptions)).verification.hasIdDocument, true)
   await profileApi.updateProviderProfile(accountId, { bio: 'Updated in mock' })
   await client.fetchQuery(profileOptions)
   assert.match(render(ProviderProfilePage, '/provider/profile'), /Updated in mock/)

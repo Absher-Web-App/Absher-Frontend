@@ -1,49 +1,48 @@
-import { useCallback, useEffect, useState } from 'react'
-import { getErrorMessage } from '../../api/errors'
+import { useEffect, useState } from 'react'
+import { getErrorMessage, isApiError } from '../../api/errors'
 import { getVerificationDocument } from '../../api/verificationsApi'
 
-export type ProtectedImageState =
-  | { status: 'loading' }
-  | { status: 'ready'; url: string }
-  | { status: 'error'; message: string }
+const loading = { status: 'loading' } as const
+const unavailable = { status: 'unavailable' } as const
 
-/**
- * Loads a private ID image through the authenticated API client and exposes it as an object URL.
- * The URL is revoked when the component unmounts, the user changes, or the load is retried.
- * Deliberately not cached by TanStack Query: private documents should not linger in memory.
- */
-export function useProtectedImage(userId: string) {
-  const [state, setState] = useState<ProtectedImageState>({ status: 'loading' })
+type Preview = typeof loading | typeof unavailable |
+  { status: 'available'; url: string } |
+  { status: 'error'; message: string }
+
+export function useProtectedImage(userId: string, submissionId: string | null, onStale: (status: 404 | 409) => void) {
   const [attempt, setAttempt] = useState(0)
+  const [result, setResult] = useState<{ attempt: number; state: Preview } | null>(null)
 
   useEffect(() => {
-    let cancelled = false
-    let objectUrl: string | null = null
+    if (!submissionId) return
+    const controller = new AbortController()
+    let objectUrl: string | undefined
 
-    getVerificationDocument(userId)
-      .then((blob) => {
-        if (cancelled) return
-        if (!blob.type.startsWith('image/')) {
-          setState({ status: 'error', message: 'المستند المرفوع ليس صورة قابلة للعرض.' })
-          return
-        }
-        objectUrl = URL.createObjectURL(blob)
-        setState({ status: 'ready', url: objectUrl })
-      })
-      .catch((error: unknown) => {
-        if (!cancelled) setState({ status: 'error', message: getErrorMessage(error, 'تعذّر تحميل صورة الهوية.') })
-      })
+    void getVerificationDocument(userId, submissionId, controller.signal).then((blob) => {
+      if (controller.signal.aborted) return
+      if (!blob.type.startsWith('image/')) {
+        setResult({ attempt, state: { status: 'error', message: 'المستند المرفوع ليس صورة قابلة للعرض.' } })
+        return
+      }
+      objectUrl = URL.createObjectURL(blob)
+      setResult({ attempt, state: { status: 'available', url: objectUrl } })
+    }).catch((error: unknown) => {
+      if (controller.signal.aborted) return
+      if (isApiError(error) && (error.status === 404 || error.status === 409)) {
+        onStale(error.status)
+        return
+      }
+      setResult({ attempt, state: { status: 'error', message: getErrorMessage(error, 'تعذّر تحميل صورة الهوية.') } })
+    })
 
     return () => {
-      cancelled = true
+      controller.abort()
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
-  }, [userId, attempt])
+  }, [userId, submissionId, attempt, onStale])
 
-  const retry = useCallback(() => {
-    setState({ status: 'loading' })
-    setAttempt((current) => current + 1)
-  }, [])
-
-  return { state, retry }
+  return {
+    state: !submissionId ? unavailable : result?.attempt === attempt ? result.state : loading,
+    retry: () => setAttempt((previous) => previous + 1),
+  }
 }
