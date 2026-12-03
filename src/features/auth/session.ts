@@ -96,9 +96,21 @@ async function changeSession(action: () => Promise<void>, pending: Session) {
   }
 }
 
-export function signIn(input: LoginInput) {
+/**
+ * `beforeSession` runs with the new grant before the app adopts it. If it throws, the
+ * app stays signed out and the error reaches the caller.
+ */
+export function signIn(input: LoginInput, beforeSession?: (grant: AuthGrant) => Promise<void>) {
   return changeSession(async () => {
-    setGrant(await login(input))
+    const next = await login(input)
+    try {
+      await beforeSession?.(next)
+    } catch (error) {
+      // Drop the server session too, so a reload does not restore it.
+      await logout(next.accessToken).catch(() => undefined)
+      throw error
+    }
+    setGrant(next)
   }, { status: 'guest' })
 }
 
@@ -118,7 +130,7 @@ export function signOut() {
   return changeSession(async () => {
     try {
       await logout(accessToken)
-      publish({ status: 'guest' })
+      publish({ status: 'guest', logout: 'done' })
     } catch {
       publish({ status: 'guest', logout: 'failed' })
     }

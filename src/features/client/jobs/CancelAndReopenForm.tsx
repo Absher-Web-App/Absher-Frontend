@@ -61,12 +61,12 @@ export function CancelAndReopenForm({ post, heldAmount = post.acceptedAmount ?? 
             <p>Choose a future expiry to reopen this ASAP post. Leave it blank to close the post.</p>
           </div>
         )}
-        {error && <p role="alert">{error}</p>}
+        {error && <p className="alert alert--error" role="alert">{error}</p>}
         <button type="submit">
           {expiredAsap && !newExpiresAt ? 'Cancel and close post' : 'Cancel and reopen post'}
         </button>
       </fieldset>
-      {isPending && <p role="status">Submitting cancellation…</p>}
+      {isPending && <p className="alert alert--loading" role="status">Submitting cancellation…</p>}
     </form>
   )
 }

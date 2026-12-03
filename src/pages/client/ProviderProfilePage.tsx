@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useProviderProfile } from '../../features/client/providers/providers.queries.ts'
 import { providerSource } from '../../features/client/clientSources'
 import { useParams } from 'react-router'
-
+import { ContentSkeleton } from '../../shared/ui/Skeleton'
 
 export function ProviderProfilePage() {
   const { providerId = '' } = useParams()
@@ -10,27 +10,29 @@ export function ProviderProfilePage() {
   const [failedPhotoUrl, setFailedPhotoUrl] = useState<string | null>(null)
 
   if (query.isPending) {
-    return <section><p role="status">Loading provider profile…</p></section>
+    return <section><ContentSkeleton label="جارٍ تحميل ملف المزوّد…" rows={1} /></section>
   }
 
   if (query.isError) {
     return (
       <section>
-        <p role="alert">Could not load provider profile.</p>
-        <button
-          type="button"
-          disabled={query.isFetching}
-          onClick={() => void query.refetch()}
-        >
-          {query.isFetching ? 'Retrying…' : 'Retry'}
-        </button>
+        <div className="alert alert--error" role="alert">
+          <p>تعذّر تحميل ملف المزوّد.</p>
+          <button
+            type="button"
+            disabled={query.isFetching}
+            onClick={() => void query.refetch()}
+          >
+            {query.isFetching ? 'جارٍ إعادة المحاولة…' : 'إعادة المحاولة'}
+          </button>
+        </div>
       </section>
     )
   }
 
   const profile = query.data
   if (!profile) {
-    return <section><h1>Provider profile not found</h1></section>
+    return <section><h1>لم يتم العثور على ملف المزوّد</h1></section>
   }
 
   const { displayName, city, bio, photoUrl, avgRating, completedJobsCount } = profile
@@ -41,21 +43,23 @@ export function ProviderProfilePage() {
       {photoUrl && photoUrl !== failedPhotoUrl ? (
         <img
           src={photoUrl}
-          alt={`Profile photo of ${displayName}`}
+          alt={`صورة ${displayName}`}
           width={128}
           height={128}
+          loading="lazy"
+          decoding="async"
           onError={() => setFailedPhotoUrl(photoUrl)}
         />
       ) : (
-        <p>No profile photo</p>
+        <p>لا توجد صورة شخصية</p>
       )}
-      <p>{bio ?? 'No bio provided.'}</p>
+      <p>{bio ?? 'لم يُضف المزوّد نبذة بعد.'}</p>
       <dl>
-        <dt>City</dt>
+        <dt>المدينة</dt>
         <dd>{city}</dd>
-        <dt>Average rating</dt>
-        <dd>{avgRating === null ? 'Unrated' : `${avgRating} / 5`}</dd>
-        <dt>Completed jobs</dt>
+        <dt>متوسط التقييم</dt>
+        <dd>{avgRating === null ? 'بلا تقييم بعد' : `${avgRating} / 5`}</dd>
+        <dt>المهام المنجزة</dt>
         <dd>{completedJobsCount}</dd>
       </dl>
     </section>

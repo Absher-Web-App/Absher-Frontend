@@ -188,7 +188,7 @@ test('shared provider authentication and cache integration', async t => {
     await Promise.all([read, leaving])
     assert.equal(refreshSignal.aborted, true)
     assert.equal(session.getSession().status, 'guest')
-    assert.equal(session.getSession().logout, undefined)
+    assert.equal(session.getSession().logout, 'done')
     assertPrivateDataCleared()
     t.mock.timers.reset()
     await signIn()
@@ -264,29 +264,30 @@ test('shared provider authentication and cache integration', async t => {
       })
     }
     const paths = [
-      ['/provider', 'Provider dashboard'], ['/provider/posts', 'Open posts'],
-      ['/provider/posts/post-1?city=City#details', 'Post details'],
-      ['/provider/offers', 'My Offers'], ['/provider/jobs', 'Active jobs'],
-      ['/provider/jobs/post-1', 'Loading the job'],
-      ['/provider/profile', 'My profile'], ['/provider/earnings', 'Earnings'],
+      ['/provider', 'لوحة المزوّد'], ['/provider/posts', 'الطلبات المفتوحة'],
+      ['/provider/posts/post-1?city=City#details', 'تفاصيل الطلب'],
+      ['/provider/offers', 'عروضي'], ['/provider/jobs', 'أعمالي الجارية'],
+      ['/provider/jobs/post-1', 'جارٍ تحميل العمل'],
+      ['/provider/profile', 'ملفي الشخصي'], ['/provider/earnings', 'الأرباح'],
     ]
     for (const [path, title] of paths) {
       const allowed = await render(path, { status: 'authenticated', user: { id: 'provider-1', role: 'provider' } })
       assert.ok(allowed.includes(title), path)
-      assert.match(allowed, /Provider navigation/)
+      assert.match(allowed, /Provider navigation|تنقل مزود الخدمة/)
       for (const value of [{ status: 'guest' }, { status: 'loading' }, { status: 'unavailable' },
         { status: 'authenticated', user: { id: 'client-1', role: 'client' } },
         { status: 'authenticated', user: { id: 'admin-1', role: 'admin' } }]) {
         const denied = await render(path, value)
-        assert.doesNotMatch(denied, /Provider navigation|This feature is not available yet/)
-        if (value.status === 'loading') assert.match(denied, /Checking your session/)
+        assert.doesNotMatch(denied, /Provider navigation|تنقل مزود الخدمة|This feature is not available yet/)
+        if (value.status === 'loading') assert.match(denied, /جارٍ التحقق من جلستك/)
         if (value.status === 'unavailable') assert.match(denied, /Try again/)
       }
     }
     const deniedClient = await render('/client/posts', { status: 'authenticated', user: { id: 'provider-1', role: 'provider' } })
     assert.doesNotMatch(deniedClient, /Client navigation/)
     const form = await render('/register/provider', { status: 'guest' })
-    for (const name of ['firstName', 'lastName', 'email', 'phone', 'city', 'password', 'confirmPassword']) assert.ok(form.includes(`name="${name}"`))
+    for (const name of ['firstName', 'lastName', 'email', 'phone', 'city', 'password']) assert.ok(form.includes(`name="${name}"`))
+    assert.doesNotMatch(form, /name="confirmPassword"/)
     assert.match(form, /minLength="8"/)
     assert.doesNotMatch(form, /name="role"/)
   })

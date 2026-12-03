@@ -1,5 +1,5 @@
 import { Box } from '@mui/material'
-import absherLogo from '../assets/brand/absher-logo.png'
+import absherLogo from '../assets/brand/absher-logo.webp'
 
 interface BrandMarkProps {
   /** Rendered height in px. The width follows the logo's own aspect ratio (141 x 67). */

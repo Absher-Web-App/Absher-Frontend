@@ -1,0 +1,43 @@
+import { services } from '../../landing/landingContent'
+import { CalendarIcon, PinIcon } from '../home/RequestCard'
+import { requestBadge, requestLocation, requestTiming, timingBadge } from '../home/requestFilters'
+import type { OwnedPost } from '../posts/posts.types'
+import { SkeletonImage } from '../../../shared/ui/Skeleton'
+
+const price = new Intl.NumberFormat('en', { maximumFractionDigits: 2 })
+
+/** The service photo for a backend category slug, if the landing page has one. */
+function servicePhoto(slug: string | undefined) {
+  return slug ? services.find(service => service.slugs.includes(slug))?.photo : undefined
+}
+
+/** "معلومات الطلب": the request summary beside the offers. */
+export function RequestInfoCard({ post, title, slug, now }: { post: OwnedPost; title: string; slug?: string; now: number }) {
+  const photo = servicePhoto(slug)
+  const badge = requestBadge(post, now)
+  const timing = timingBadge(post)
+  const location = [requestLocation(post), post.exactAddress?.trim()].filter(Boolean).join('، ')
+  return (
+    <article className="post-info">
+      {photo && <SkeletonImage className="post-info-photo" src={photo} alt="" width={322} height={125} />}
+      <div className="client-request-head post-info-head">
+        <h3>{title}</h3>
+        <div className="client-request-badges">
+          <span className="client-badge client-badge-timing" data-tone={timing.tone}>{timing.label}</span>
+          <span className="client-badge" data-tone={badge.tone}>{badge.label}</span>
+        </div>
+      </div>
+      <p className="post-info-description">{post.description}</p>
+
+      <div className="client-request-meta post-info-meta">
+        <p><CalendarIcon />{requestTiming(post, now)}</p>
+        <div className="client-request-row">
+          {location ? <p><PinIcon />{location}</p> : <span />}
+          <strong className="client-request-price" aria-label={`السعر الأقصى ${price.format(post.maxPrice)} دولار`}>
+            {price.format(post.maxPrice)}$
+          </strong>
+        </div>
+      </div>
+    </article>
+  )
+}

@@ -37,7 +37,7 @@ export function LocationFields({ adapter = browserLocation, locating, onLocating
       <button type="button" disabled={locating} onClick={() => { void locate() }}>
         {locating ? 'Finding location…' : 'Use my location'}
       </button>
-      {error && <p role="status">{error}</p>}
+      {error && <p className="alert alert--warning" role="status">{error}</p>}
     </fieldset>
   )
 }

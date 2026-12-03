@@ -6,10 +6,10 @@ import { EarningsTotalsView } from '../../features/provider/earnings/components/
 import { EARNINGS_PAGE_SIZE, useEarnings } from '../../features/provider/earnings/earnings.queries'
 import { formatAmount, getEarningInfo } from '../../features/provider/earnings/earnings.rules'
 import { earningsSource } from '../../features/provider/providerSources'
+import { ContentSkeleton } from '../../shared/ui/Skeleton'
 
 const date = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : '—')
 
-// Unstyled placeholder until the UI/UX designs are ready.
 export function EarningsPage() {
   const session = useSession()
   const isProvider = session.status === 'authenticated' && session.user.role === 'provider'
@@ -18,26 +18,26 @@ export function EarningsPage() {
 
   return (
     <section>
-      <p><Link to="/provider">← Dashboard</Link></p>
-      <h1>Earnings</h1>
+      <p><Link to="/provider">→ لوحتي</Link></p>
+      <h1>الأرباح</h1>
 
       {!isProvider ? (
-        <p role="alert">Sign in as a provider to see your earnings.</p>
+        <p className="alert alert--warning" role="alert">سجّل الدخول كمزوّد خدمة لعرض أرباحك.</p>
       ) : query.isPending ? (
-        <p role="status">Loading your earnings…</p>
+        <ContentSkeleton label="جارٍ تحميل أرباحك…" />
       ) : query.isError ? (
-        <div role="alert">
+        <div className="alert alert--error" role="alert">
           <p>{describeLoadError(query.error, 'earnings')}</p>
-          <button type="button" onClick={() => { void query.refetch() }}>Try again</button>
+          <button type="button" onClick={() => { void query.refetch() }}>إعادة المحاولة</button>
         </div>
       ) : query.data.total === 0 ? (
-        <p>No payments yet. A payment is held when a client accepts one of your offers.</p>
+        <p>لا توجد مدفوعات بعد. يُحجز المبلغ عندما يقبل العميل أحد عروضك.</p>
       ) : (
         <>
           <EarningsTotalsView page={query.data} />
           <table>
             <thead>
-              <tr><th>Job</th><th>Status</th><th>Held amount</th><th>Platform fee</th><th>Your payout</th><th>Refunded to client</th><th>Held at</th><th>Settled at</th></tr>
+              <tr><th>العمل</th><th>الحالة</th><th>المبلغ المحجوز</th><th>رسوم المنصة</th><th>مستحقاتك</th><th>المسترد للعميل</th><th>تاريخ الحجز</th><th>تاريخ التسوية</th></tr>
             </thead>
             <tbody>
               {query.data.items.map(entry => {
@@ -49,7 +49,7 @@ export function EarningsPage() {
                     <td><strong>{info.label}</strong><br /><small>{info.description}</small></td>
                     <td>{money(entry.totalAmount)}</td>
                     <td>{info.payout === null ? '—' : money(entry.platformFeeAmount)}</td>
-                    <td>{info.payout === null ? <em>Not settled yet</em> : <strong>{money(info.payout)}</strong>}</td>
+                    <td>{info.payout === null ? <em>لم تتم التسوية بعد</em> : <strong>{money(info.payout)}</strong>}</td>
                     <td>{info.payout === null ? '—' : money(entry.clientRefundAmount)}</td>
                     <td>{date(entry.heldAt)}</td>
                     <td>{date(entry.settledAt)}</td>
@@ -59,13 +59,13 @@ export function EarningsPage() {
             </tbody>
           </table>
           <p>
-            <button type="button" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>Previous</button>{' '}
-            Page {page} of {Math.max(1, Math.ceil(query.data.total / EARNINGS_PAGE_SIZE))}{' '}
-            <button type="button" disabled={page * EARNINGS_PAGE_SIZE >= query.data.total} onClick={() => setPage(p => p + 1)}>Next</button>{' '}
-            <button type="button" disabled={query.isFetching} onClick={() => { void query.refetch() }}>Refresh</button>
-            {query.isFetching ? ' Refreshing…' : ''}
+            <button type="button" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>السابق</button>{' '}
+            صفحة {page} من {Math.max(1, Math.ceil(query.data.total / EARNINGS_PAGE_SIZE))}{' '}
+            <button type="button" disabled={page * EARNINGS_PAGE_SIZE >= query.data.total} onClick={() => setPage(p => p + 1)}>التالي</button>{' '}
+            <button type="button" disabled={query.isFetching} onClick={() => { void query.refetch() }}>تحديث</button>
+            {query.isFetching ? ' جارٍ التحديث…' : ''}
           </p>
-          <p><small>Amounts are exactly what the server settled. No currency is shown unless the server provides one.</small></p>
+          <p><small>المبالغ كما سوّاها الخادم تمامًا، ولا تظهر العملة إلا إذا أرسلها الخادم.</small></p>
         </>
       )}
     </section>

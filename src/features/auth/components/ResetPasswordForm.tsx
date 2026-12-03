@@ -32,7 +32,7 @@ export function ResetPasswordForm({ resetToken, returnTo }: ResetPasswordFormPro
     event.preventDefault()
     const read = readForm(event)
     const password = read('password')
-    const nextErrors = validateNewPassword(password, read('confirmPassword'))
+    const nextErrors = validateNewPassword(password)
     setErrors(nextErrors)
     setMessage('')
     if (hasErrors(nextErrors)) {
@@ -55,7 +55,7 @@ export function ResetPasswordForm({ resetToken, returnTo }: ResetPasswordFormPro
   return (
     <form className="auth-form" onSubmit={submit} noValidate>
       {message && (
-        <p className="auth-alert" role="alert">
+        <p className="alert alert--error" role="alert">
           {message}{' '}
           {expired && <Link to="/forgot-password" state={{ returnTo }}>طلب رمز جديد</Link>}
         </p>
@@ -70,15 +70,6 @@ export function ResetPasswordForm({ resetToken, returnTo }: ResetPasswordFormPro
           minLength={minPasswordLength}
           icon={<LockIcon />}
           error={errors.password}
-        />
-        <AuthField
-          name="confirmPassword"
-          label="تأكيد كلمة السر :"
-          placeholder="تأكيد كلمة السر"
-          type="password"
-          autoComplete="new-password"
-          icon={<LockIcon />}
-          error={errors.confirmPassword}
         />
         <button className="auth-submit auth-submit-spaced" type="submit">{pending ? 'جارٍ الحفظ…' : 'إعادة تعيين'}</button>
       </fieldset>

@@ -1,5 +1,5 @@
 import { Box } from '@mui/material'
-import loginPromoImage from '../../assets/brand/absher-login-promo.png'
+import loginPromoImage from '../../assets/brand/absher-login-promo.webp'
 import { BRAND_PALETTE, UI_COLORS } from '../../theme/brand'
 
 /** Share of the screen taken by the promo image (md and up). Raise it for a bigger image, lower it for a smaller one. */

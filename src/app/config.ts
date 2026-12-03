@@ -2,6 +2,8 @@ interface AppConfig {
   appName: string
   apiBaseUrl: string
   useMockApi: boolean
+  /** Demo toolbar and mock scenario panels. Off unless VITE_SHOW_DEV_TOOLS=true with the mock API. */
+  showDevTools: boolean
 }
 
 function getGatewayBaseUrl(value: string | undefined): string {
@@ -34,6 +36,9 @@ export const appConfig: AppConfig = {
   appName: import.meta.env.VITE_APP_NAME?.trim() || 'Absher',
   apiBaseUrl: getGatewayBaseUrl(import.meta.env.VITE_API_BASE_URL?.trim()),
   useMockApi: import.meta.env.DEV && (
+    import.meta.env.VITE_USE_MOCK_API === 'true' || Boolean(import.meta.env.VITE_MOCK_SESSION)
+  ),
+  showDevTools: import.meta.env.DEV && import.meta.env.VITE_SHOW_DEV_TOOLS === 'true' && (
     import.meta.env.VITE_USE_MOCK_API === 'true' || Boolean(import.meta.env.VITE_MOCK_SESSION)
   ),
 }

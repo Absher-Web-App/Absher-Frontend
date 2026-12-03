@@ -1,18 +1,21 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import logoImage from '../../../assets/auth/logo.png'
+import logoImage from '../../../assets/auth/logo.webp'
 import { landingLinks, navSections } from '../landingContent'
 import { MenuIcon } from './LandingIcons'
+import { ScrollRider } from './ScrollRider'
 
-export function LandingHeader() {
+/** Pass `sectionBase` ("/") when the header sits on a page other than the landing page. */
+export function LandingHeader({ sectionBase = '' }: { sectionBase?: string }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const closeMenu = () => setMenuOpen(false)
 
   return (
     <header className="landing-header landing-container">
-      <a className="landing-logo" href="#top" aria-label="أبشر - الرئيسية">
+      {/* Section links go through the router; the landing page scrolls to them smoothly. */}
+      <Link className="landing-logo" to={{ pathname: '/', hash: sectionBase ? '' : '#top' }} aria-label="أبشر - الرئيسية">
         <img src={logoImage} alt="" width={117} height={56} />
-      </a>
+      </Link>
 
       <button
         className="landing-menu-button"
@@ -30,22 +33,23 @@ export function LandingHeader() {
           <ul className="landing-nav">
             {navSections.map((section, index) => (
               <li key={section.id}>
-                <a
-                  href={`#${section.id}`}
-                  aria-current={index === 0 ? 'location' : undefined}
+                <Link
+                  to={{ pathname: '/', hash: '#' + section.id }}
+                  aria-current={index === 0 && !sectionBase ? 'location' : undefined}
                   onClick={closeMenu}
                 >
                   {section.label}
-                </a>
+                </Link>
               </li>
             ))}
           </ul>
         </nav>
         <div className="landing-header-actions">
           <Link className="landing-button landing-button-navy" to={landingLinks.requestService}>اطلب خدمة</Link>
-          <Link className="landing-button landing-button-green" to={landingLinks.joinAsProvider}>انضم كمزود خدمة</Link>
+          <Link className="landing-button landing-button-green landing-join-provider" to={landingLinks.joinAsProvider}>انضم كمزود خدمة</Link>
         </div>
       </div>
+      <ScrollRider />
     </header>
   )
 }

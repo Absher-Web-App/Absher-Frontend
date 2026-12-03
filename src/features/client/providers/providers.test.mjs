@@ -32,7 +32,7 @@ test('each offer links to a matching public provider profile', async (t) => {
     assert.equal(client.getQueryData(['provider', provider.id]), profile)
   }
 
-  assert.match(profiles[0].photoUrl, /omar-profile\.png$/)
+  assert.match(profiles[0].photoUrl, /omar-profile\.webp$/)
   assert.match(profiles[0].bio, /local deliveries/)
   assert.equal(profiles[3].photoUrl, null)
   assert.equal(profiles[3].bio, null)

@@ -40,7 +40,7 @@ export function ProfileEditor({ accountId, profile }: { accountId: string; profi
     <section aria-label="Your provider profile">
       <h2>{profile.displayName}</h2>
       {profile.photoUrl && failedPhoto !== profile.photoUrl ? (
-        <img src={profile.photoUrl} alt={`Profile photo of ${profile.displayName}`} width={128} height={128}
+        <img src={profile.photoUrl} alt={`Profile photo of ${profile.displayName}`} width={128} height={128} loading="lazy" decoding="async"
           referrerPolicy="no-referrer" onError={() => setFailedPhoto(profile.photoUrl)} />
       ) : <p>No profile photo</p>}
       <dl>
@@ -50,7 +50,7 @@ export function ProfileEditor({ accountId, profile }: { accountId: string; profi
         <dt>Completed jobs</dt><dd>{profile.completedJobsCount}</dd>
       </dl>
       <form onSubmit={submit}>
-        {changedRemotely && <p role="alert">Your saved bio changed. Current saved bio: {profile.bio || 'No bio'}. Reset the editor before saving again.</p>}
+        {changedRemotely && <p className="alert alert--warning" role="alert">Your saved bio changed. Current saved bio: {profile.bio || 'No bio'}. Reset the editor before saving again.</p>}
         <fieldset disabled={update.isPending || cooldown.blocked}>
           <legend>Edit bio</legend>
           <p><label htmlFor="provider-bio">Bio</label></p>
@@ -59,10 +59,10 @@ export function ProfileEditor({ accountId, profile }: { accountId: string; profi
           <p><button type="submit" disabled={changedRemotely}>{update.isPending ? 'Saving…' : 'Save bio'}</button>{' '}
             <button type="button" onClick={() => { setDraft(null); update.reset(); setValidation('') }}>Reset bio</button></p>
         </fieldset>
-        {validation && <p role="alert">{validation}</p>}
-        {update.isError && <p role="alert">{message}</p>}
-        {cooldown.blocked && <p role="status">Try again in {cooldown.seconds} seconds.</p>}
-        {update.isSuccess && <p role="status">Bio saved.</p>}
+        {validation && <p className="alert alert--error" role="alert">{validation}</p>}
+        {update.isError && <p className="alert alert--error" role="alert">{message}</p>}
+        {cooldown.blocked && <p className="alert alert--warning" role="status">Try again in {cooldown.seconds} seconds.</p>}
+        {update.isSuccess && <p className="alert alert--success" role="status">Bio saved.</p>}
       </form>
     </section>
   )

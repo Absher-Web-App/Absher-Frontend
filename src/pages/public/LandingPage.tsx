@@ -1,4 +1,5 @@
-import { Link } from 'react-router'
+import { useEffect } from 'react'
+import { Link, useLocation } from 'react-router'
 import { getRoleHome } from '../../features/auth/returnTo'
 import { useSession } from '../../app/providers/session'
 import clientImage from '../../assets/landing/client-at-home.webp'
@@ -9,12 +10,27 @@ import { LandingHeader } from '../../features/landing/components/LandingHeader'
 import { ArrowIcon, ShieldIcon, StarIcon, UsersIcon } from '../../features/landing/components/LandingIcons'
 import { ReviewsMarquee } from '../../features/landing/components/ReviewsMarquee'
 import { heroStats, landingLinks, reviewRows, services } from '../../features/landing/landingContent'
+import { SkeletonCard, SkeletonImage, SkeletonStatus } from '../../shared/ui/Skeleton'
 import './LandingPage.css'
 import { useCategories } from '../../features/categories/categories.queries'
 
 const statIcons = { star: <StarIcon />, shield: <ShieldIcon />, users: <UsersIcon /> }
 
+/** Glides to the section named in the address, e.g. "/#services", each time a section link is used. */
+function useSectionScroll() {
+  const { hash, key } = useLocation()
+  useEffect(() => {
+    if (!hash) return
+    const target = document.getElementById(decodeURIComponent(hash.slice(1)))
+    if (typeof target?.scrollIntoView !== 'function') return
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    // Sections keep their scroll-margin-top, so they stop below the pinned header.
+    target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' })
+  }, [hash, key])
+}
+
 export function LandingPage() {
+  useSectionScroll()
   const session = useSession()
   const categories = useCategories()
   const dashboard = session.status === 'authenticated'
@@ -26,7 +42,7 @@ export function LandingPage() {
       <LandingHeader />
 
       <main>
-        <section className="landing-container" aria-labelledby="landing-hero-title">
+        <section aria-labelledby="landing-hero-title">
           <div className="landing-hero" style={{ backgroundImage: `url(${heroImage})` }}>
             <h1 id="landing-hero-title">مهامك اليومية تُنجز بضغطة زر..<br />وأبشر بالباقي</h1>
             <p>منصة تجمعك بمزودي خدمات موثوقين لإنجاز مشاويرك وطلباتك اليومية بسرعة وأمان</p>
@@ -59,25 +75,39 @@ export function LandingPage() {
         <section id="services" className="landing-section landing-container" aria-labelledby="services-title">
           <h2 id="services-title" className="landing-title">خدماتنا اليومية</h2>
           <p className="landing-subtitle">اختر المهمة التي تشغلك، ودع مزودي الخدمات الموثوقين ينجزونها عنك</p>
-          {categories.isPending && <p role="status">جارٍ تحميل الخدمات…</p>}
-          {categories.isError && <p role="alert">تعذّر تحميل الخدمات. <button disabled={categories.isFetching} onClick={() => { void categories.refetch() }}>إعادة المحاولة</button></p>}
+          {categories.isPending && <SkeletonStatus label="جارٍ تحميل الخدمات…" />}
+          {categories.isError && <p className="alert alert--error" role="alert">تعذّر تحميل الخدمات. <button disabled={categories.isFetching} onClick={() => { void categories.refetch() }}>إعادة المحاولة</button></p>}
           {categories.isSuccess && categories.data.length === 0 && <p>لا توجد خدمات متاحة حالياً.</p>}
           <ul className="landing-services">
-            {!categories.isError && categories.data?.map(category => {
-              const service = services.find(item => item.slugs.includes(category.slug))
-              return <li key={category.id} className="landing-service">
-                {service && <img src={service.image} alt="" width={285} height={190} loading="lazy" />}
-                <div>
-                  <h3>{category.nameAr || category.nameEn}</h3>
-                  {service && <p>{service.description}</p>}
-                </div>
-              </li>
-            })}
+            {categories.isPending && Array.from({ length: 4 }, (_, index) => <li key={index}><SkeletonCard /></li>)}
+            {!categories.isError && services
+              .filter(service => categories.data?.some(category => service.slugs.includes(category.slug)))
+              .map(service => (
+                <li key={service.id} className="landing-service">
+                  <SkeletonImage src={service.image} alt="" width={285} height={190} />
+                  <div>
+                    <h3>{service.title}</h3>
+                    <p>{service.description}</p>
+                    <Link className="landing-service-button" to={`/services/${service.id}`} aria-label={`عرض تفاصيل ${service.title}`}>
+                      عرض التفاصيل
+                      <ArrowIcon />
+                    </Link>
+                  </div>
+                </li>
+              ))}
+            {/* Categories added later without a designed card still appear, by name. */}
+            {!categories.isError && categories.data
+              ?.filter(category => !services.some(service => service.slugs.includes(category.slug)))
+              .map(category => (
+                <li key={category.id} className="landing-service">
+                  <div><h3>{category.nameAr || category.nameEn}</h3></div>
+                </li>
+              ))}
           </ul>
         </section>
 
         <section id="clients" className="landing-section landing-container landing-feature" aria-labelledby="clients-title">
-          <img className="landing-feature-image" src={clientImage} alt="" width={575} height={518} loading="lazy" />
+          <SkeletonImage className="landing-feature-image" src={clientImage} alt="" width={575} height={518} />
           <div className="landing-feature-text">
             <h2 id="clients-title" className="landing-title">أنجز مشاويرك ومهامك دون أن تغادر مكانك</h2>
             <p>
@@ -89,7 +119,7 @@ export function LandingPage() {
         </section>
 
         <section id="providers" className="landing-section landing-container landing-feature landing-feature-reverse" aria-labelledby="providers-title">
-          <img className="landing-feature-image landing-feature-image-square" src={providerImage} alt="" width={575} height={383} loading="lazy" />
+          <SkeletonImage className="landing-feature-image landing-feature-image-square" src={providerImage} alt="" width={575} height={383} />
           <div className="landing-feature-text">
             <h2 id="providers-title" className="landing-title">استثمر وقتك وحقّق دخلاً إضافياً بكل مرونة</h2>
             <p>

@@ -11,7 +11,8 @@ export type AuthGrant = {
 export type Session =
   | { status: 'loading' }
   | { status: 'unavailable' }
-  | { status: 'guest'; logout?: 'pending' | 'failed' }
+  /** `logout` marks a guest who just signed out in this tab, so private pages lead home, not to login. */
+  | { status: 'guest'; logout?: 'pending' | 'done' | 'failed' }
   | { status: 'authenticated'; user: AuthUser }
 
 export type LoginInput = {

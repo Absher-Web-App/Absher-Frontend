@@ -273,7 +273,7 @@ test('the mounted client bell adapts polling, receives a message notification an
       listener(applyLiveNotification(h.client, 'client-a', message))
     }
   })
-  const bell = h.find('nav[aria-label="Client navigation"] .notifications-bell')
+  const bell = h.find('#client-nav .notifications-bell')
   assert.equal(bell.getAttribute('aria-haspopup'), 'dialog')
   assert.equal(bell.getAttribute('aria-expanded'), 'false')
   await h.waitFor(() => bell.getAttribute('aria-label') === 'Notifications (1 unread)')
@@ -349,7 +349,7 @@ test('the mounted provider bell filters and paginates, retries errors and marks 
 
   await h.click(bell)
   await h.waitFor(() => h.find('.notifications-row'))
-  assert.ok(h.find('nav[aria-label="Provider navigation"] ' + bell))
+  assert.ok(h.find('#provider-nav ' + bell))
   assert.match(h.find('.notifications-kind').textContent, /Notification/)
   await h.click('.notifications-pages button:last-child')
   await h.waitFor(() => h.find('.notifications-row')?.textContent.includes('Second page'))

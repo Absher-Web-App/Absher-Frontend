@@ -5,8 +5,7 @@ import { DASHBOARD_RECENT_OFFERS, describeLoadError } from '../../features/provi
 import { useMyOffers } from '../../features/provider/offers/my-offers.queries'
 import { getOfferStatusInfo } from '../../features/provider/offers/offer-status.rules'
 import { myOffersSource } from '../../features/provider/providerSources'
-
-// Unstyled placeholder until the UI/UX designs are ready.
+import { ContentSkeleton } from '../../shared/ui/Skeleton'
 
 export function MyOffersPage() {
   const session = useSession()
@@ -20,31 +19,31 @@ export function MyOffersPage() {
 
   return (
     <section>
-      <p><Link to="/provider">← Dashboard</Link></p>
-      <h1>My Offers</h1>
+      <p><Link to="/provider">→ لوحتي</Link></p>
+      <h1>عروضي</h1>
 
       {!isProvider ? (
-        <p role="alert">Sign in as a provider to see your offers.</p>
+        <p className="alert alert--warning" role="alert">سجّل الدخول كمزوّد خدمة لعرض عروضك.</p>
       ) : query.isPending ? (
-        <p role="status">Loading your offers…</p>
+        <ContentSkeleton label="جارٍ تحميل عروضك…" />
       ) : query.isError ? (
-        <div role="alert">
+        <div className="alert alert--error" role="alert">
           <p>{describeLoadError(query.error, 'offers')}</p>
-          <button type="button" onClick={() => { void query.refetch() }}>Try again</button>
+          <button type="button" onClick={() => { void query.refetch() }}>إعادة المحاولة</button>
         </div>
       ) : query.data.total === 0 ? (
-        <p>You have not submitted any offers yet.</p>
+        <p>لم تقدّم أي عروض بعد. <Link to="/provider/posts">تصفّح الطلبات المفتوحة</Link></p>
       ) : (
         <>
           {rows.some(({ info }) => info.shouldRefetch) && (
-            <p role="alert">
-              Some offers changed since this list loaded.{' '}
-              <button type="button" disabled={query.isFetching} onClick={() => { void query.refetch() }}>Refresh</button>
+            <p className="alert alert--warning" role="alert">
+              تغيّرت بعض العروض منذ تحميل القائمة.{' '}
+              <button type="button" disabled={query.isFetching} onClick={() => { void query.refetch() }}>تحديث</button>
             </p>
           )}
           <table>
             <thead>
-              <tr><th>Offer</th><th>Service</th><th>Status</th><th>Group</th><th>Raw (offer / post)</th><th>Your price</th><th>Max price</th><th>Client contact</th></tr>
+              <tr><th>العرض</th><th>الخدمة</th><th>الحالة</th><th>المجموعة</th><th>الحالة الخام (العرض / الطلب)</th><th>سعرك</th><th>السعر الأقصى</th><th>تواصل العميل</th></tr>
             </thead>
             <tbody>
               {rows.map(({ offer, info }) => (
@@ -58,20 +57,20 @@ export function MyOffersPage() {
                   <td>{offer.post.maxPrice}</td>
                   {/* Data minimisation: contact is shown only on the job page, never in lists. */}
                   <td>{info.canSeeClientContact
-                    ? <Link to={`/provider/jobs/${encodeURIComponent(offer.post.id)}`}>On the job page</Link>
-                    : 'Hidden'}</td>
+                    ? <Link to={`/provider/jobs/${encodeURIComponent(offer.post.id)}`}>في صفحة العمل</Link>
+                    : 'مخفي'}</td>
                 </tr>
               ))}
             </tbody>
           </table>
           <p>
-            <button type="button" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>Previous</button>{' '}
-            Page {page} of {totalPages} ({query.data.total} offers){query.isFetching ? ' — refreshing…' : ''}{' '}
-            <button type="button" disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>Next</button>
+            <button type="button" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>السابق</button>{' '}
+            صفحة {page} من {totalPages} ({query.data.total} عرض){query.isFetching ? ' — جارٍ التحديث…' : ''}{' '}
+            <button type="button" disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>التالي</button>
           </p>
           {import.meta.env.DEV && (
             <details>
-              <summary>Cached data for this page (what the query stored)</summary>
+              <summary>بيانات الصفحة المخزّنة (للمطورين)</summary>
               <pre>{JSON.stringify(query.data, null, 2)}</pre>
             </details>
           )}

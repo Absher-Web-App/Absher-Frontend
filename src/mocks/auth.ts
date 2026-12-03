@@ -18,11 +18,22 @@ export const mockAuth = {
   verifyPasswordResetCode() {
     return 'mock-reset-token'
   },
+  verifyEmail() {
+    // The fixture accepts any six-digit sign-up code.
+  },
+  resendEmailVerification() {
+    // The fixture acts as if a new code was emailed.
+  },
   resetPassword() {
     // The fixture acts as a successful reset. It never saves the new password.
   },
-  login() {
-    const configuredRole = sessionStorage.getItem(accountRoleKey) ?? import.meta.env.VITE_MOCK_SESSION
+  /**
+   * An email starting with "client", "provider" or "admin" (e.g. provider@example.test) picks that role.
+   * Any other email uses the role last registered in this tab, then VITE_MOCK_SESSION, then client.
+   */
+  login(email?: string) {
+    const emailRole = email?.toLowerCase().match(/^(client|provider|admin)/)?.[1]
+    const configuredRole = emailRole ?? sessionStorage.getItem(accountRoleKey) ?? import.meta.env.VITE_MOCK_SESSION
     const role = isRole(configuredRole) ? configuredRole : 'client'
     sessionStorage.setItem(storageKey, role)
     return createGrant({ id: `mock-${role}`, role })

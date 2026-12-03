@@ -11,6 +11,7 @@ export function ClientRegisterPage() {
   return (
     <>
       <h1 className="auth-title">أهلاً بك في أبشر !</h1>
+      <p className="auth-subtitle">اكتشف الخدمات، وأنجز احتياجاتك اليومية بسهولة وراحة.</p>
       <RegisterForm role="client" returnTo={getClientReturnTo(state?.returnTo)} disabled={isSessionBusy(session)} />
     </>
   )

@@ -16,7 +16,7 @@ export async function domHarness(t, { mock = true, path = '/' } = {}) {
   const originalFetch = globalThis.fetch
   const server = await createServer({ configFile: false, envDir: false, appType: 'custom', logLevel: 'error',
     optimizeDeps: { noDiscovery: true, include: [] }, server: { middlewareMode: true, watch: null, ws: false },
-    define: { 'import.meta.env.DEV': String(mock), 'import.meta.env.VITE_USE_MOCK_API': JSON.stringify(String(mock)),
+    define: { 'import.meta.env.DEV': String(mock), 'import.meta.env.VITE_USE_MOCK_API': JSON.stringify(String(mock)), 'import.meta.env.VITE_SHOW_DEV_TOOLS': JSON.stringify(String(mock)),
       'import.meta.env.VITE_API_BASE_URL': '""', 'import.meta.env.VITE_MOCK_SESSION': '""' } })
   const load = path => server.ssrLoadModule('/src/' + path)
   const session = await load('features/auth/session.ts')

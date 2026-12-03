@@ -1,0 +1,70 @@
+/* 404 page. Builds on LandingPage.css. */
+
+.not-found-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+
+.not-found {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-block: clamp(40px, 8vh, 96px);
+  text-align: center;
+}
+
+.not-found-art {
+  width: min(240px, 60vw);
+  height: auto;
+}
+
+.not-found-code {
+  margin-top: 8px;
+  color: var(--landing-navy);
+  font-family: var(--landing-heading-font);
+  font-size: clamp(4.5rem, 12vw, 8rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.04em;
+}
+
+/* The middle zero picks up the brand lime, like the check in the logo. */
+.not-found-code span {
+  color: #85dd6f;
+}
+
+.not-found .landing-title {
+  margin-top: 12px;
+}
+
+.not-found .landing-subtitle {
+  max-width: 520px;
+  margin-top: 8px;
+  line-height: 1.8;
+}
+
+.not-found-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+.not-found-actions .landing-button-light {
+  border: 1px solid var(--landing-navy);
+}
+
+.not-found-page .landing-footer {
+  margin-top: 0;
+}
+
+@media (max-width: 480px) {
+  .not-found-actions {
+    flex-direction: column;
+    align-self: stretch;
+  }
+}

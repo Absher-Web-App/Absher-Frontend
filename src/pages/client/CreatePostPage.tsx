@@ -35,7 +35,7 @@ export function CreatePostPage() {
     }
     const category = categories.data?.find(item => item.id === parsed.data.categoryId)
     if (!category) {
-      setErrors(['Choose an available category.'])
+      setErrors(['اختر فئة متاحة.'])
       return
     }
     busy.current = true
@@ -48,7 +48,7 @@ export function CreatePostPage() {
       void cache.invalidateQueries({ queryKey: queryKeys.clientPosts(current.user.id) })
       if (form.isConnected) navigate('/client/posts/' + encodeURIComponent(id), { state: { published: true } })
     } catch {
-      setErrors(['Publication could not be confirmed. Your entries are still here.'])
+      setErrors(['تعذّر تأكيد نشر الطلب. بياناتك ما زالت محفوظة هنا.'])
     } finally {
       busy.current = false
       setPending(false)
@@ -57,22 +57,22 @@ export function CreatePostPage() {
 
   return (
     <>
-      <h1>Create Post</h1>
+      <h1>اطلب خدمة جديدة</h1>
       <form onSubmit={submit}>
         <fieldset disabled={pending}>
-          <legend>Service request</legend>
+          <legend>تفاصيل الطلب</legend>
           <Categories asPicker />
-          <p><label>Description <textarea name="description" required /></label></p>
+          <p><label>وصف المهمة <textarea name="description" required /></label></p>
           <LocationFields locating={locating} onLocatingChange={setLocating} />
-          <p><label>Maximum price <input name="max_price" inputMode="decimal" required /></label></p>
-          <p><label>Timing <select name="timing_type" value={timing} onChange={event => setTiming(event.target.value)}>
-            <option value="asap">ASAP</option><option value="scheduled">Scheduled</option>
+          <p><label>السعر الأقصى <input name="max_price" inputMode="decimal" required /></label></p>
+          <p><label>التوقيت <select name="timing_type" value={timing} onChange={event => setTiming(event.target.value)}>
+            <option value="asap">بأسرع وقت</option><option value="scheduled">مجدول</option>
           </select></label></p>
-          <p><label>{timing === 'asap' ? 'Offer expiry' : 'Scheduled time'} (local time){' '}
+          <p><label>{timing === 'asap' ? 'آخر موعد لاستقبال العروض' : 'موعد التنفيذ'} (بالتوقيت المحلي){' '}
             <input key={timing} type="datetime-local" name="localTime" required />
           </label></p>
-          {errors.length > 0 && <ul role="alert">{errors.map(message => <li key={message}>{message}</li>)}</ul>}
-          <button disabled={locating || !categories.data?.length}>{pending ? 'Publishing…' : 'Publish post'}</button>
+          {errors.length > 0 && <ul className="alert alert--error" role="alert">{errors.map(message => <li key={message}>{message}</li>)}</ul>}
+          <button disabled={locating || !categories.data?.length}>{pending ? 'جارٍ النشر…' : 'نشر الطلب'}</button>
         </fieldset>
       </form>
     </>

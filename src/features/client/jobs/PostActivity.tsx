@@ -1,13 +1,16 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useIsMutating, useQuery } from '@tanstack/react-query'
 import { appConfig } from '../../../app/config'
 import { useSession } from '../../../app/providers/session'
 import { queryKeys } from '../../../shared/lib/queryKeys'
+import { Skeleton } from '../../../shared/ui/Skeleton'
 import { cancelAndReopenSource, completeAndRateSource, jobSource, offerActionSource, offersSource, paymentSource } from '../clientSources'
+import { OfferCard } from '../details/OfferCard'
+import { RequestStatusSteps } from '../details/RequestStatusSteps'
 import { usePostOffers } from '../offers/offers.queries'
 import { useOfferActions } from '../offers/offers.mutations'
-import { offerSortKeys, type OfferSort } from '../offers/offers.types'
+import type { OfferSort, PostOffer } from '../offers/offers.types'
 import { usePaymentHistory } from '../payments/payments.queries'
 import { paymentStatusLabels } from '../payments/payments.labels'
 import { usePostExpiry } from '../posts/usePostExpiry'
@@ -20,11 +23,26 @@ import { jobDetailsOptions } from './jobs.queries'
 import { getClientJobActions } from './jobs.rules'
 
 const MockControls = import.meta.env.DEV ? lazy(() => import('../../../mocks/MockControls')) : null
-const sortLabels: Record<OfferSort, string> = {
-  offered_price: 'Lowest price', avg_rating: 'Highest rating', completed_jobs_count: 'Most completed jobs',
+
+// The backend sorts by price, rating and completed jobs; "الكل" keeps its default order.
+const sortOptions: { sort?: OfferSort; label: string }[] = [
+  { label: 'الكل' },
+  { sort: 'avg_rating', label: 'التقييم' },
+  { sort: 'offered_price', label: 'السعر' },
+  { sort: 'completed_jobs_count', label: 'الأكثر إنجازاً' },
+]
+
+function confirmAccept(offer: PostOffer) {
+  return window.confirm(
+    `قبول عرض ${offer.provider.displayName} بسعر ${offer.offeredPrice}$؟\n\n` +
+    `سيتم حجز ${offer.offeredPrice}$ وإظهار بيانات التواصل بعد التأكيد.\n` +
+    'الإلغاء قبل انطلاق المزود: استرداد كامل. بعد انطلاقه: استرداد 50% و50% للمزود. لا يمكن الإلغاء بعد بدء العمل.\n' +
+    'تتم معالجة المبالغ المستردة والمدفوعات لاحقاً.',
+  )
 }
 
-export function PostActivity({ postId }: { postId: string }) {
+/** Stepper, request summary and offers for one of the client's posts. `info` is the request card. */
+export function PostActivity({ postId, info }: { postId: string; info: ReactNode }) {
   const session = useSession()
   const owner = session.status === 'authenticated' ? session.user.id : ''
   const [page, setPage] = useState(1)
@@ -43,54 +61,122 @@ export function PostActivity({ postId }: { postId: string }) {
     const key = mutation.options.mutationKey
     return key?.[0] === 'client' && key[1] === owner && key.includes(postId)
   } }) > 0
-  const canManage = post.data && getClientJobActions(post.data).includes('manageOffers') && !post.isError && !offers.isError
+  const canManage = Boolean(post.data && getClientJobActions(post.data).includes('manageOffers') && !post.isError && !offers.isError)
   const history = payments.data?.filter(payment => payment.postId === postId) ?? []
   const held = !payments.isError && !payments.isFetching ? history.filter(payment => payment.status === 'held') : []
 
-  if (!post.data || post.isError) return <section>
-    <h2>Post activity</h2>
-    <p role={post.isError ? 'alert' : 'status'}>{post.isError ? 'Could not load post activity.' : 'Loading post activity…'}</p>
-    {post.isError && <button disabled={post.isFetching} onClick={() => { void post.refetch() }}>Try again</button>}
-  </section>
+  if (!post.data || post.isError) return (
+    <div className="post-details-state" role={post.isError ? 'alert' : 'status'}>
+      <p>{post.isError ? 'تعذّر تحميل حالة الطلب.' : 'جارٍ تحميل حالة الطلب…'}</p>
+      {post.isError && (
+        <button type="button" className="landing-button landing-button-navy" disabled={post.isFetching} onClick={() => { void post.refetch() }}>
+          إعادة المحاولة
+        </button>
+      )}
+    </div>
+  )
+
+  const isOpen = post.data.status === 'open'
+  const totalPages = Math.max(1, Math.ceil((offers.data?.total ?? 0) / pageSize))
 
   return <>
-    <JobLifecyclePanel post={post.isFetching ? { ...post.data, providerContact: null } : post.data}
-      cancelAndReopenForm={<CancelAndReopenForm post={post.data} heldAmount={held.length === 1 ? held[0].amount : undefined}
-        isPending={pending || post.isFetching} onSubmit={cancellation.submit} />}
-      completeAndRateForm={<CompleteAndRateForm post={post.data} isPending={pending || post.isFetching} onSubmit={completion.submit} />} />
-    {actions.error && <p role="alert">Could not confirm the offer decision. Review the current status.</p>}
-    {cancellation.error && <p role="alert">{cancellation.error.message}</p>}
-    {completion.error && <p role="alert">{completion.error.message}</p>}
-    {completion.rating && <p role="status">Rating submitted: {completion.rating} / 5</p>}
-    {pending && <p role="status">Updating post…</p>}
-    <section>
-      <h2>Offers</h2>
-      <label>Sort offers <select value={sort ?? ''} onChange={event => {
-        setSort(offerSortKeys.find(key => key === event.target.value)); setPage(1)
-      }}><option value="">Default order</option>{offerSortKeys.map(key => <option key={key} value={key}>{sortLabels[key]}</option>)}</select></label>
-      {offers.isPending && <p role="status">Loading offers…</p>}
-      {offers.isError && <><p role="alert">Could not load offers.</p><button disabled={offers.isFetching} onClick={() => { void offers.refetch() }}>Retry offers</button></>}
-      {!offers.isError && offers.data?.items.length === 0 && <p>No offers on this page.</p>}
-      {!offers.isError && offers.data && <>
-        <ul>{offers.data.items.map(offer => <li key={offer.id}>
-          {offer.provider.photoUrl && <img src={offer.provider.photoUrl} alt="" width={40} height={40} referrerPolicy="no-referrer" />}
-          <Link to={'/client/providers/' + encodeURIComponent(offer.provider.id)}>{offer.provider.displayName}</Link>
-          {' · '}Price {offer.offeredPrice} · Rating {offer.provider.completedJobsCount === 0 || !offer.provider.avgRating ? 'Not rated yet' : offer.provider.avgRating} · {offer.provider.completedJobsCount} completed jobs · {offer.status}
-          {offer.status === 'pending' && canManage && <>
-            {' '}<button disabled={pending || post.isFetching || offers.isFetching} onClick={() => {
-              if (window.confirm(`Accept ${offer.provider.displayName}'s offer for ${offer.offeredPrice}?\n\nThis requests a hold of ${offer.offeredPrice} and unlocks contact details after confirmation.\nCancel before departure: 100% refund. After departure: 50% refund and 50% provider payout. Once work starts, cancellation is unavailable.\nRefunds and payouts are processed asynchronously.`)) actions.submit({ offerId: offer.id, action: 'accept' })
-            }}>Accept {offer.provider.displayName}</button>
-            {' '}<button disabled={pending || post.isFetching || offers.isFetching} onClick={() => actions.submit({ offerId: offer.id, action: 'decline' })}>Decline {offer.provider.displayName}</button>
-          </>}
-        </li>)}</ul>
-        <p>Page {page} of {Math.max(1, Math.ceil(offers.data.total / pageSize))}</p>
-        <button disabled={page <= 1} onClick={() => setPage(value => value - 1)}>Previous</button>{' '}
-        <button disabled={page * pageSize >= offers.data.total} onClick={() => setPage(value => value + 1)}>Next</button>
-      </>}
-    </section>
-    {history.length > 0 && <section><h2>Payments for this post</h2><ul>{history.map(payment => <li key={payment.offerId}>
-      {payment.amount} · {paymentStatusLabels[payment.status]}{payment.settlementPending && ' · Settlement pending'}
-    </li>)}</ul><Link to="/client/payments">View payment history</Link></section>}
+    <RequestStatusSteps status={post.data.status} />
+
+    {/* Cancel-and-reopen and complete-and-rate stay in their existing (English) panel once a provider is chosen. */}
+    {!isOpen && (
+      <div className="post-lifecycle" lang="en" dir="ltr">
+        <JobLifecyclePanel post={post.isFetching ? { ...post.data, providerContact: null } : post.data}
+          cancelAndReopenForm={<CancelAndReopenForm post={post.data} heldAmount={held.length === 1 ? held[0].amount : undefined}
+            isPending={pending || post.isFetching} onSubmit={cancellation.submit} />}
+          completeAndRateForm={<CompleteAndRateForm post={post.data} isPending={pending || post.isFetching} onSubmit={completion.submit} />} />
+      </div>
+    )}
+
+    <div className="post-details-alerts">
+      {actions.error && <p className="alert alert--error" role="alert">تعذّر تأكيد قرارك بشأن العرض. راجع حالة الطلب الحالية.</p>}
+      {cancellation.error && <p className="alert alert--error" role="alert">{cancellation.error.message}</p>}
+      {completion.error && <p className="alert alert--error" role="alert">{completion.error.message}</p>}
+      {completion.rating && <p className="alert alert--success" role="status">تم إرسال التقييم: {completion.rating} / 5</p>}
+      {pending && <p className="alert alert--loading" role="status">جارٍ تحديث الطلب…</p>}
+    </div>
+
+    <div className="post-details-grid">
+      <section className="post-details-info" aria-labelledby="post-info-title">
+        <h2 id="post-info-title" className="landing-title">معلومات الطلب :</h2>
+        {info}
+      </section>
+
+      <section className="post-details-offers" aria-labelledby="post-offers-title">
+        <h2 id="post-offers-title" className="landing-title">{canManage ? 'اختيار المزوّد حسب :' : 'العروض :'}</h2>
+
+        <div className="client-filters post-offer-sort" role="group" aria-label="ترتيب العروض">
+          {sortOptions.map(option => (
+            <button key={option.label} type="button" aria-pressed={sort === option.sort}
+              onClick={() => { setSort(option.sort); setPage(1) }}>
+              {option.label}
+            </button>
+          ))}
+        </div>
+
+        {offers.isError ? (
+          <div className="post-details-state" role="alert">
+            <p>تعذّر تحميل العروض.</p>
+            <button type="button" className="landing-button landing-button-navy" disabled={offers.isFetching} onClick={() => { void offers.refetch() }}>
+              إعادة المحاولة
+            </button>
+          </div>
+        ) : !offers.data ? (
+          <ul className="post-offer-list" aria-busy="true">
+            <li className="post-offer" role="status" aria-label="جارٍ تحميل العروض…">
+              <Skeleton style={{ width: '40%', height: 20 }} />
+              <Skeleton style={{ width: '60%', height: 14, marginTop: 12 }} />
+              <Skeleton style={{ width: 240, height: 36, marginTop: 20 }} />
+            </li>
+          </ul>
+        ) : offers.data.items.length === 0 ? (
+          <p className="post-details-state">
+            {page > 1 ? 'لا توجد عروض في هذه الصفحة.'
+              : isOpen && !post.data.isExpired ? 'لم تصل أي عروض بعد. ستظهر عروض المزودين هنا فور وصولها.'
+              : post.data.isExpired ? 'انتهت صلاحية هذا الطلب ولم يعد يستقبل عروضاً.'
+              : 'لا توجد عروض لهذا الطلب.'}
+          </p>
+        ) : (
+          <>
+            {isOpen && post.data.isExpired && <p className="post-details-note">انتهت صلاحية هذا الطلب ولا يمكن قبول عروض جديدة.</p>}
+            <ul className="post-offer-list">
+              {offers.data.items.map(offer => (
+                <OfferCard key={offer.id} offer={offer} canDecide={canManage}
+                  disabled={pending || post.isFetching || offers.isFetching}
+                  onAccept={() => { if (confirmAccept(offer)) actions.submit({ offerId: offer.id, action: 'accept' }) }}
+                  onDecline={() => actions.submit({ offerId: offer.id, action: 'decline' })} />
+              ))}
+            </ul>
+            {totalPages > 1 && (
+              <nav className="post-offer-pages" aria-label="صفحات العروض">
+                <button type="button" disabled={page <= 1} onClick={() => setPage(value => value - 1)}>السابق</button>
+                <span>صفحة {page} من {totalPages}</span>
+                <button type="button" disabled={page >= totalPages} onClick={() => setPage(value => value + 1)}>التالي</button>
+              </nav>
+            )}
+          </>
+        )}
+      </section>
+    </div>
+
+    {history.length > 0 && (
+      <section className="post-payments" aria-labelledby="post-payments-title">
+        <h2 id="post-payments-title" className="landing-title">مدفوعات هذا الطلب :</h2>
+        <ul>
+          {history.map(payment => (
+            <li key={payment.offerId}>
+              <strong>{payment.amount}$</strong>
+              <span>{paymentStatusLabels[payment.status]}{payment.settlementPending && ' · Settlement pending'}</span>
+            </li>
+          ))}
+        </ul>
+        <Link to="/client/payments">عرض سجل الدفع</Link>
+      </section>
+    )}
     {MockControls && appConfig.useMockApi && <Suspense fallback={null}><MockControls post={post.data} disabled={pending} /></Suspense>}
   </>
 }

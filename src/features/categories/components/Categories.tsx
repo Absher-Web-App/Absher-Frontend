@@ -1,14 +1,15 @@
 import { useCategories } from '../categories.queries'
+import { ContentSkeleton } from '../../../shared/ui/Skeleton'
 
 export function Categories({ asPicker = false }: { asPicker?: boolean }) {
   const { data, isFetching, isPaused, refetch } = useCategories()
 
   if (!data) {
-    if (isPaused) return <p role="status">Waiting for a connection to load categories.</p>
-    if (isFetching) return <p role="status">Loading categories…</p>
+    if (isPaused) return <p className="alert alert--loading" role="status">Waiting for a connection to load categories.</p>
+    if (isFetching) return <ContentSkeleton label="Loading categories…" rows={2} />
     return (
       <>
-        <p role="alert">Could not load categories.</p>
+        <p className="alert alert--error" role="alert">Could not load categories.</p>
         <button type="button" onClick={() => { void refetch() }}>Try again</button>
       </>
     )

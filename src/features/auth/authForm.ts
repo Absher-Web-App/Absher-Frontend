@@ -13,12 +13,11 @@ export function validateEmail(email: string): string | undefined {
   if (!emailPattern.test(email)) return 'أدخل بريداً إلكترونياً صالحاً.'
 }
 
-export function validateNewPassword(password: string, confirmPassword: string): FieldErrors {
+export function validateNewPassword(password: string): FieldErrors {
   return {
     password: password.length < minPasswordLength
       ? `يجب أن تتكون كلمة السر من ${minPasswordLength} أحرف على الأقل.`
       : undefined,
-    confirmPassword: confirmPassword !== password ? 'كلمتا السر غير متطابقتين.' : undefined,
   }
 }
 

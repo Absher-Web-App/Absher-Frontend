@@ -10,8 +10,8 @@ export function ProviderQueryError({ error, retry, pending = false }: { error: u
     : 'Could not load this information. Please try again.'
   return (
     <div>
-      <p role="alert">{message}</p>
-      {cooldown.blocked && <p role="status">Try again in {cooldown.seconds} seconds.</p>}
+      <p className="alert alert--error" role="alert">{message}</p>
+      {cooldown.blocked && <p className="alert alert--warning" role="status">Try again in {cooldown.seconds} seconds.</p>}
       {retry && <button type="button" disabled={pending || cooldown.blocked} onClick={() => { if (!cooldown.blocked) retry() }}>{pending ? 'Retrying…' : 'Try again'}</button>}
     </div>
   )

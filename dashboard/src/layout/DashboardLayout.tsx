@@ -1,7 +1,7 @@
 import { Box, Drawer } from '@mui/material'
 import { useCallback, useState } from 'react'
 import { Outlet } from 'react-router-dom'
-import backgroundImage from '../assets/brand/absher-login-promo.png'
+import backgroundImage from '../assets/brand/absher-login-promo.webp'
 import { SIDEBAR_WIDTH } from '../theme/theme'
 import { Header } from './Header'
 import { Sidebar, SidebarNav } from './Sidebar'

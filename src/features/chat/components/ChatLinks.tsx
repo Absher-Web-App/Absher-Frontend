@@ -7,21 +7,21 @@ import { describeChatError } from '../chat.api'
 import type { ChatAccount } from '../chat.types'
 import './Chat.css'
 
-function MessagesLink({ account }: { account: ChatAccount }) {
+function MessagesLink({ account, onNavigate }: { account: ChatAccount; onNavigate?: () => void }) {
   const inbox = useConversations(account, { page: 1, limit: conversationsPageSize })
   const unread = inbox.data?.data.reduce((count, item) => count + item.unreadCount, 0) ?? 0
   const partial = (inbox.data?.total ?? 0) > conversationsPageSize
   return (
-    <NavLink to={messagesPath(account.role)}
+    <NavLink to={messagesPath(account.role)} onClick={onNavigate}
       aria-label={unread ? `Messages (${partial ? 'at least ' : ''}${unread} unread)` : 'Messages'}>
       Messages {unread > 0 && <span className="chat-nav-count" aria-hidden="true">{unread}{partial ? '+' : ''}</span>}
     </NavLink>
   )
 }
 
-export function ChatNavLink() {
+export function ChatNavLink({ onNavigate }: { onNavigate?: () => void }) {
   const account = useChatAccount()
-  return account ? <li><MessagesLink key={getSessionRevision()} account={account} /></li> : null
+  return account ? <li><MessagesLink key={getSessionRevision()} account={account} onNavigate={onNavigate} /></li> : null
 }
 
 function PostChatLink({ account, postId }: { account: ChatAccount; postId: string }) {
