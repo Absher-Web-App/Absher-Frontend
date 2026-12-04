@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import type { JobLifecyclePost } from '../jobs/jobs.types.ts'
-import { validateReview } from './reviews.schema.ts'
+import { PRIVATE_NOTE_MAX_LENGTH, validateReview } from './reviews.schema.ts'
 import type { CompleteAndRateInput } from './reviews.types.ts'
 
 interface CompleteAndRateFormProps {
@@ -22,7 +22,7 @@ export function CompleteAndRateForm({ post, isPending, onSubmit }: CompleteAndRa
     try {
       input = validateReview({ rating: Number(rating), privateNote })
     } catch (error) {
-      setError(error instanceof Error ? error.message : 'Check the rating.')
+      setError(error instanceof Error ? error.message : 'Check your rating and private note.')
       return
     }
 
@@ -44,7 +44,7 @@ export function CompleteAndRateForm({ post, isPending, onSubmit }: CompleteAndRa
         </label>
         <div>
           <label>
-            Private note (optional, visible only to platform admins){' '}
+            Private note (optional, visible only to platform admins, up to {PRIVATE_NOTE_MAX_LENGTH.toLocaleString('en-US')} characters){' '}
             <textarea name="privateNote" value={privateNote} onChange={(event) => setPrivateNote(event.target.value)} />
           </label>
         </div>
