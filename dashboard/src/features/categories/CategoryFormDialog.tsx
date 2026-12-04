@@ -233,7 +233,7 @@ export function CategoryFormDialog({ category, onClose, onSubmit }: CategoryForm
                     errors.slug ??
                     (isEdit
                       ? 'لا يمكن تغيير المعرّف النصي لأن واجهة البرمجة لا تقبله عند تحديث الفئة.'
-                      : 'أحرف إنجليزية صغيرة تفصلها شرطات، مثل car-wash. لا يمكن تغييره بعد الإنشاء.')
+                      : 'أحرف عربية صغيرة تفصلها شرطات، مثل غسيل- سيارة. لا يمكن تغييره بعد الإنشاء.')
                   }
                   required={!isEdit}
                   disabled={isEdit}
