@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { useSession } from '../../app/providers/session'
 import { getRoleHome } from '../../features/auth/returnTo'
+import { signOut } from '../../features/auth/session'
 import { ClientHeader } from '../../features/client/home/ClientHeader'
 import { LandingFooter } from '../../features/landing/components/LandingFooter'
 import { LandingHeader } from '../../features/landing/components/LandingHeader'
@@ -43,11 +44,22 @@ export function NotFoundPage() {
               <ArrowIcon />
             </Link>
           )}
-          <Link className={`landing-button ${home ? 'landing-button-light' : 'landing-button-navy'}`} to="/">
+          {role === 'admin' && (
+            <button type="button" className="landing-button landing-button-navy" onClick={() => { void signOut() }}>
+              تسجيل الخروج
+            </button>
+          )}
+          <Link className={`landing-button ${role ? 'landing-button-light' : 'landing-button-navy'}`} to="/">
             العودة للرئيسية
-            {!home && <ArrowIcon />}
+            {!role && <ArrowIcon />}
           </Link>
         </div>
+        {session.status === 'guest' && session.logout === 'pending' && (
+          <p className="alert alert--loading" role="status">جارٍ تسجيل الخروج…</p>
+        )}
+        {session.status === 'guest' && session.logout === 'failed' && (
+          <p className="alert alert--warning" role="alert">تم تسجيل خروجك من هذا الجهاز، لكن تعذّر تأكيد ذلك مع الخادم.</p>
+        )}
       </main>
 
       <LandingFooter />

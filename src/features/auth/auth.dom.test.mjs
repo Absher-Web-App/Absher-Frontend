@@ -2,6 +2,78 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { domHarness } from '../../test/domHarness.mjs'
 
+function adminGrant() {
+  const claims = { sub: 'admin-1', role: 'admin', exp: Math.floor(Date.now() / 1000) + 3600 }
+  const accessToken = 'header.' + Buffer.from(JSON.stringify(claims)).toString('base64url') + '.signature'
+  return { accessToken }
+}
+
+for (const { path, ready, logout } of [
+  { path: '/client/posts', ready: '#access-denied-title', logout: '.not-found-actions button' },
+  { path: '/', ready: '.landing-hero-actions button', logout: '.landing-hero-actions button' },
+  { path: '/login', ready: '#account-choice-title', logout: '[aria-labelledby="account-choice-title"] button' },
+  { path: '/missing-page', ready: '#not-found-title', logout: '.not-found-actions button' },
+]) {
+  test(`a restored admin session can sign out from ${path}`, async t => {
+    const h = await domHarness(t, { mock: false, path })
+    const grant = adminGrant()
+    const logoutRequests = []
+    globalThis.fetch = async (input, options) => {
+      const request = new Request(input, options)
+      const endpoint = new URL(request.url).pathname
+      if (endpoint === '/v1/auth/refresh') return Response.json(grant)
+      if (endpoint === '/v1/categories') return Response.json({ data: [] })
+      assert.equal(endpoint, '/v1/auth/logout')
+      logoutRequests.push(request)
+      return new Response(null, { status: 204 })
+    }
+
+    await h.session.restoreSession()
+    assert.equal(h.session.getSession().user.role, 'admin')
+    const { AppRouter } = await h.load('app/router/AppRouter.tsx')
+    await h.render(AppRouter)
+    await h.waitFor(() => h.find(ready) && h.find(logout))
+    assert.equal(h.dom.window.location.pathname, path === '/client/posts' ? '/access-denied' : path)
+    assert.equal(h.find('a[href="/access-denied"], a[href="/client"], a[href="/provider/posts"]'), null)
+    assert.equal(logoutRequests.length, 0)
+
+    await h.click(logout)
+    await h.waitFor(() => h.session.getSession().status === 'guest')
+    assert.equal(logoutRequests.length, 1)
+    assert.equal(logoutRequests[0].headers.get('Authorization'), 'Bearer ' + grant.accessToken)
+    if (path === '/login') await h.waitFor(() => h.find('form [name=email]:enabled'))
+  })
+}
+
+test('admin credentials on the portal login form show inline guidance and revoke the issued session', async t => {
+  const h = await domHarness(t, { mock: false, path: '/login' })
+  const grant = adminGrant()
+  const logoutRequests = []
+  globalThis.fetch = async (input, options) => {
+    const request = new Request(input, options)
+    const endpoint = new URL(request.url).pathname
+    if (endpoint === '/v1/auth/refresh') return Response.json({}, { status: 401 })
+    if (endpoint === '/v1/auth/login') return Response.json(grant)
+    assert.equal(endpoint, '/v1/auth/logout')
+    logoutRequests.push(request)
+    return new Response(null, { status: 204 })
+  }
+
+  await h.session.restoreSession()
+  const { AppRouter } = await h.load('app/router/AppRouter.tsx')
+  await h.render(AppRouter)
+  await h.waitFor(() => h.find('form [name=email]:enabled'))
+  await h.fill('[name=email]', 'admin@example.test')
+  await h.fill('[name=password]', 'password1')
+  await h.submit()
+  await h.waitFor(() => h.find('form [role="alert"]')?.textContent.includes('لوحة تحكم الإدارة'))
+  assert.equal(h.dom.window.location.pathname, '/login')
+  assert.deepEqual(h.session.getSession(), { status: 'guest' })
+  assert.equal(logoutRequests.length, 1)
+  assert.equal(logoutRequests[0].headers.get('Authorization'), 'Bearer ' + grant.accessToken)
+  assert.equal(logoutRequests[0].credentials, 'include')
+})
+
 test('guest deep link redirects, validates registration, logs in, and survives router remount', async t => {
   const h = await domHarness(t, { path: '/provider/jobs/job-1?view=details#contact' })
   await h.session.restoreSession()

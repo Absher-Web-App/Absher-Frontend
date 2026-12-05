@@ -96,6 +96,13 @@ async function changeSession(action: () => Promise<void>, pending: Session) {
   }
 }
 
+export class AdminPortalSignInError extends Error {
+  constructor() {
+    super('Admin accounts sign in through the Admin Dashboard.')
+    this.name = 'AdminPortalSignInError'
+  }
+}
+
 /**
  * `beforeSession` runs with the new grant before the app adopts it. If it throws, the
  * app stays signed out and the error reaches the caller.
@@ -104,10 +111,13 @@ export function signIn(input: LoginInput, beforeSession?: (grant: AuthGrant) => 
   return changeSession(async () => {
     const next = await login(input)
     try {
+      if (next.user.role === 'admin') throw new AdminPortalSignInError()
       await beforeSession?.(next)
     } catch (error) {
       // Drop the server session too, so a reload does not restore it.
-      await logout(next.accessToken).catch(() => undefined)
+      await logout(next.accessToken).catch(() => {
+        publish({ status: 'guest', logout: 'failed' })
+      })
       throw error
     }
     setGrant(next)

@@ -12,7 +12,7 @@ import {
   validateEmail,
   type FieldErrors,
 } from "../authForm";
-import { signIn } from "../session";
+import { AdminPortalSignInError, signIn } from "../session";
 import { AuthField } from "./AuthField";
 import { LockIcon, MailIcon } from "./AuthIcons";
 
@@ -33,7 +33,9 @@ export function LoginForm({
   const { pending, run } = usePendingSubmit();
   const [failure, setFailure] = useState<unknown>(null);
   const cooldown = useRetryAfter(failure);
-  const message = failure ? authErrorMessage(failure, "login") : "";
+  const message = failure instanceof AdminPortalSignInError
+    ? 'حسابات الإدارة تستخدم لوحة تحكم الإدارة. سجّل الدخول بحساب عميل أو مزود خدمة.'
+    : failure ? authErrorMessage(failure, "login") : "";
   const [errors, setErrors] = useState<FieldErrors>({});
 
   function submit(event: FormEvent<HTMLFormElement>) {

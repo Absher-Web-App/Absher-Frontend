@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
 import { getRoleHome } from '../../features/auth/returnTo'
+import { signOut } from '../../features/auth/session'
 import { useSession } from '../../app/providers/session'
 import clientImage from '../../assets/landing/client-at-home.webp'
 import heroImage from '../../assets/landing/hero.webp'
@@ -51,9 +52,7 @@ function GuestLanding() {
   useSectionScroll()
   const session = useSession()
   const categories = useCategories()
-  const dashboard = session.status === 'authenticated'
-    ? getRoleHome(session.user.role)
-    : null
+  const isAdmin = session.status === 'authenticated' && session.user.role === 'admin'
 
   return (
     <div className="landing" dir="rtl" lang="ar" id="top">
@@ -64,12 +63,19 @@ function GuestLanding() {
           <div className="landing-hero" style={{ backgroundImage: `url(${heroImage})` }}>
             <h1 id="landing-hero-title">مهامك اليومية تُنجز بضغطة زر..<br />وأبشر بالباقي</h1>
             <p>منصة تجمعك بمزودي خدمات موثوقين لإنجاز مشاويرك وطلباتك اليومية بسرعة وأمان</p>
+            {isAdmin && (
+              <p>حسابك الحالي مخصص للوحة تحكم الإدارة. سجّل الخروج لاستخدام حساب عميل أو مزود خدمة.</p>
+            )}
+            {session.status === 'guest' && session.logout === 'failed' && (
+              <p className="alert alert--warning" role="alert">تم تسجيل خروجك من هذا الجهاز، لكن تعذّر تأكيد ذلك مع الخادم.</p>
+            )}
             <div className="landing-hero-actions">
-              {dashboard ? (
-                <Link className="landing-button landing-button-navy landing-button-lg" to={dashboard}>
-                  الذهاب إلى حسابي
-                  <ArrowIcon />
-                </Link>
+              {isAdmin ? (
+                <button className="landing-button landing-button-navy landing-button-lg" type="button" onClick={() => { void signOut() }}>
+                  تسجيل الخروج
+                </button>
+              ) : session.status === 'guest' && session.logout === 'pending' ? (
+                <p role="status">جارٍ تسجيل الخروج…</p>
               ) : (
                 <>
                   <Link className="landing-button landing-button-navy landing-button-lg" to={landingLinks.login + '?role=client'}>

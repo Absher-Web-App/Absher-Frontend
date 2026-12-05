@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { useSession } from '../../app/providers/session'
 import { getRoleHome } from '../../features/auth/returnTo'
+import { signOut } from '../../features/auth/session'
 import { ArrowIcon } from '../../features/landing/components/LandingIcons'
 import './NotFoundPage.css'
 
@@ -18,12 +19,15 @@ const LockIllustration = () => (
 export function AccessDeniedPage() {
   const session = useSession()
   const home = session.status === 'authenticated' ? getRoleHome(session.user.role) : null
+  const isAdmin = session.status === 'authenticated' && session.user.role === 'admin'
 
   return (
     <section className="not-found" aria-labelledby="access-denied-title">
       <LockIllustration />
       <h1 id="access-denied-title" className="landing-title">لا تملك صلاحية الوصول</h1>
-      <p className="landing-subtitle">حسابك لا يملك صلاحية الدخول إلى هذا القسم.</p>
+      <p className="landing-subtitle">{isAdmin
+        ? 'حسابك الحالي مخصص للوحة تحكم الإدارة. سجّل الخروج لاستخدام حساب عميل أو مزود خدمة.'
+        : 'حسابك لا يملك صلاحية الدخول إلى هذا القسم.'}</p>
       <div className="not-found-actions">
         {home && (
           <Link className="landing-button landing-button-navy" to={home}>
@@ -31,9 +35,14 @@ export function AccessDeniedPage() {
             <ArrowIcon />
           </Link>
         )}
-        <Link className={`landing-button ${home ? 'landing-button-light' : 'landing-button-navy'}`} to="/">
+        {isAdmin && (
+          <button type="button" className="landing-button landing-button-navy" onClick={() => { void signOut() }}>
+            تسجيل الخروج
+          </button>
+        )}
+        <Link className={`landing-button ${home || isAdmin ? 'landing-button-light' : 'landing-button-navy'}`} to="/">
           العودة للرئيسية
-          {!home && <ArrowIcon />}
+          {!home && !isAdmin && <ArrowIcon />}
         </Link>
       </div>
     </section>

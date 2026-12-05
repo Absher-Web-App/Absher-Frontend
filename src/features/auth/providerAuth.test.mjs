@@ -111,6 +111,7 @@ test('shared provider authentication and cache integration', async t => {
     assert.equal(returns.getRoleReturnTo('/provider', 'admin'), undefined)
     assert.equal(returns.getRoleHome('provider'), '/provider/posts')
     assert.equal(returns.getRoleHome('client'), '/client')
+    assert.equal(returns.getRoleHome('admin'), null)
   })
 
   await t.test('concurrent unauthorized reads share one refresh and replay once', async () => {

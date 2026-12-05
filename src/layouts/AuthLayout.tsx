@@ -24,11 +24,12 @@ export function AuthLayout() {
   const session = useSession()
   const { state, pathname, search } = useLocation()
   const intent = getAuthIntent(pathname, search)
-  const mismatch = session.status === 'authenticated' && intent && session.user.role !== intent
+  const roleHome = session.status === 'authenticated' ? getRoleHome(session.user.role) : null
+  const mismatch = session.status === 'authenticated' && (!roleHome || (intent && session.user.role !== intent))
 
-  if (session.status === 'authenticated' && !mismatch) {
+  if (session.status === 'authenticated' && roleHome && !mismatch) {
     const { role } = session.user
-    const destination = getRoleReturnTo(state?.returnTo, role) ?? getRoleHome(role)
+    const destination = getRoleReturnTo(state?.returnTo, role) ?? roleHome
     return <Navigate to={destination} replace />
   }
 
@@ -58,10 +59,11 @@ export function AuthLayout() {
             <section aria-labelledby="account-choice-title">
               <h1 id="account-choice-title" className="auth-title">أنت مسجّل الدخول بحساب آخر</h1>
               <p className="auth-label" role="status">
-                حسابك الحالي {session.user.role === 'client' ? 'حساب عميل' : session.user.role === 'provider' ? 'حساب مزود خدمة' : 'حساب مسؤول'}.
-                {' '}للمتابعة {intent === 'provider' ? 'كمزود خدمة' : 'كعميل'}، سجّل الخروج أولاً ثم استخدم الحساب المناسب أو أنشئ حساباً جديداً.
+                {roleHome
+                  ? `حسابك الحالي ${session.user.role === 'client' ? 'حساب عميل' : 'حساب مزود خدمة'}. للمتابعة ${intent === 'provider' ? 'كمزود خدمة' : 'كعميل'}، سجّل الخروج أولاً ثم استخدم الحساب المناسب أو أنشئ حساباً جديداً.`
+                  : 'حسابك الحالي مخصص للوحة تحكم الإدارة. سجّل الخروج للمتابعة بحساب عميل أو مزود خدمة.'}
               </p>
-              <p><Link to={getRoleHome(session.user.role)}>البقاء في حسابي الحالي</Link></p>
+              {roleHome && <p><Link to={roleHome}>البقاء في حسابي الحالي</Link></p>}
               <button className="auth-submit" type="button" onClick={() => { void signOut() }}>
                 {pathname.startsWith('/register/') ? 'تسجيل الخروج ومتابعة التسجيل' : 'تسجيل الخروج واستخدام حساب آخر'}
               </button>
