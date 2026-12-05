@@ -98,6 +98,7 @@ export default function DashboardPage() {
               caption="ملاحظات خاصة وإلغاءات لم تُقرأ بعد"
               to="/admin/moderation?adminStatus=unread"
               highlight={overview.unreadModerationCount > 0}
+           
             />
             <StatCard
               label="مزوّدون موقوفون"
