@@ -177,7 +177,10 @@ export default function CategoriesPage() {
         </TableCell>
 
         <TableCell
+          align="center"
+          dir="ltr"
           sx={{
+            
             display: { xs: 'none', md: 'table-cell' },
             width: '19%',
           }}
@@ -229,10 +232,11 @@ export default function CategoriesPage() {
           </TableCell>
 
           <TableCell
-            dir="ltr"
+              align="center"
+              dir="ltr"
             sx={{
               display: { xs: 'none', md: 'table-cell' },
-              textAlign: 'right',
+              textAlign: 'center',
             }}
           >
             {category.nameEn}

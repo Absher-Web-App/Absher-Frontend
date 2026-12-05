@@ -215,13 +215,14 @@ export function CategoryFormDialog({ category, onClose, onSubmit }: CategoryForm
                   />
                   <TextField
                     label="الاسم (بالإنجليزية)"
+                 
                     value={values.nameEn}
                     onChange={handleChange('nameEn')}
                     error={Boolean(errors.nameEn)}
                     helperText={errors.nameEn}
                     required
                     fullWidth
-                    slotProps={{ htmlInput: { dir: 'ltr', style: { textAlign: 'right' } } }}
+                    slotProps={{ htmlInput: { dir: 'ltr', style: { textAlign: 'left' } } }}
                   />
                 </Box>
                 <TextField

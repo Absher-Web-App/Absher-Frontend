@@ -18,7 +18,7 @@ export function DashboardLayout() {
         minHeight: '100vh',
         display: 'flex',
         flexDirection: 'column',
-        bgcolor: 'background.default',
+        bgcolor: '#fff',
 
        
       }}
