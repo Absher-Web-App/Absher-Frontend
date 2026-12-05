@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState, type FormEvent } from 'react'
 import { ApiError } from '../../shared/api/apiError'
+import { pick } from '../../shared/i18n/i18n'
 
 export type FieldErrors = Record<string, string | undefined>
 
@@ -9,14 +10,14 @@ const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 export const minPasswordLength = 8
 
 export function validateEmail(email: string): string | undefined {
-  if (!email) return 'أدخل البريد الإلكتروني.'
-  if (!emailPattern.test(email)) return 'أدخل بريداً إلكترونياً صالحاً.'
+  if (!email) return pick('أدخل البريد الإلكتروني.', 'Enter your email.')
+  if (!emailPattern.test(email)) return pick('أدخل بريداً إلكترونياً صالحاً.', 'Enter a valid email address.')
 }
 
 export function validateNewPassword(password: string): FieldErrors {
   return {
     password: password.length < minPasswordLength
-      ? `يجب أن تتكون كلمة السر من ${minPasswordLength} أحرف على الأقل.`
+      ? pick(`يجب أن تتكون كلمة السر من ${minPasswordLength} أحرف على الأقل.`, `Password must be at least ${minPasswordLength} characters.`)
       : undefined,
   }
 }
@@ -43,22 +44,22 @@ export function isExpiredResetError(error: unknown): boolean {
 
 export function authErrorMessage(error: unknown, action: AuthAction): string {
   if (error instanceof ApiError && error.details.kind === 'network') {
-    return 'تعذّر الاتصال بالخادم. تحقق من اتصالك وحاول مرة أخرى.'
+    return pick('تعذّر الاتصال بالخادم. تحقق من اتصالك وحاول مرة أخرى.', 'Could not reach the server. Check your connection and try again.')
   }
   if (error instanceof ApiError && error.details.kind === 'http') {
     const { status } = error.details
-    if (status === 429) return 'محاولات كثيرة. حاول مرة أخرى لاحقاً.'
-    if (action === 'login' && (status === 401 || status === 403)) return 'البريد الإلكتروني أو كلمة السر غير صحيحة.'
-    if (action === 'register' && status === 409) return 'يوجد حساب مسجّل بهذه البيانات.'
+    if (status === 429) return pick('محاولات كثيرة. حاول مرة أخرى لاحقاً.', 'Too many attempts. Please try again later.')
+    if (action === 'login' && (status === 401 || status === 403)) return pick('البريد الإلكتروني أو كلمة السر غير صحيحة.', 'Incorrect email or password.')
+    if (action === 'register' && status === 409) return pick('يوجد حساب مسجّل بهذه البيانات.', 'An account with these details already exists.')
     if (action === 'verify-code' && (status === 400 || status === 401 || status === 410)) {
-      return 'رمز التحقق غير صحيح أو منتهي الصلاحية.'
+      return pick('رمز التحقق غير صحيح أو منتهي الصلاحية.', 'The verification code is incorrect or has expired.')
     }
     if (action === 'reset-password' && isExpiredResetError(error)) {
-      return 'انتهت صلاحية طلب إعادة التعيين. اطلب رمزاً جديداً.'
+      return pick('انتهت صلاحية طلب إعادة التعيين. اطلب رمزاً جديداً.', 'Your reset request has expired. Request a new code.')
     }
-    if (status === 400) return 'راجع البيانات المدخلة وحاول مرة أخرى.'
+    if (status === 400) return pick('راجع البيانات المدخلة وحاول مرة أخرى.', 'Check the details you entered and try again.')
   }
-  return 'الخدمة غير متاحة حالياً. حاول مرة أخرى لاحقاً.'
+  return pick('الخدمة غير متاحة حالياً. حاول مرة أخرى لاحقاً.', 'The service is unavailable right now. Please try again later.')
 }
 
 /** Reads `{ error: { details: [{ field, message }] } }` from a 400 response. */

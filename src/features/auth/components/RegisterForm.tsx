@@ -2,6 +2,7 @@ import { useId, useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { normalizeEmail, registerClient, registerProvider, supportsEmailVerification } from '../auth.api'
 import { useRetryAfter } from '../../../shared/api/useRetryAfter'
+import { useLang } from '../../../shared/i18n/i18n'
 import type { LoginInput, RegistrationRole } from '../auth.types'
 import { submitProviderVerification, validateIdImage, idImageTypes } from '../providerVerification'
 import { signIn } from '../session'
@@ -30,6 +31,7 @@ type RegisterFormProps = {
 }
 
 export function RegisterForm({ role, returnTo, disabled }: RegisterFormProps) {
+  const { tr } = useLang()
   const navigate = useNavigate()
   const { pending, run } = usePendingSubmit()
   const [failure, setFailure] = useState<unknown>(null)
@@ -88,11 +90,11 @@ export function RegisterForm({ role, returnTo, disabled }: RegisterFormProps) {
     const phone = read('countryCode') + phoneDigits
 
     const nextErrors: FieldErrors = {
-      firstName: firstName ? undefined : 'أدخل الاسم الأول.',
-      lastName: lastName ? undefined : 'أدخل الاسم الأخير.',
+      firstName: firstName ? undefined : tr('أدخل الاسم الأول.', 'Enter your first name.'),
+      lastName: lastName ? undefined : tr('أدخل الاسم الأخير.', 'Enter your last name.'),
       email: validateEmail(email),
-      phone: /^\+[1-9]\d{6,14}$/.test(phone) ? undefined : 'أدخل رقم هاتف صالحاً.',
-      city: !city ? 'أدخل المدينة.' : undefined,
+      phone: /^\+[1-9]\d{6,14}$/.test(phone) ? undefined : tr('أدخل رقم هاتف صالحاً.', 'Enter a valid phone number.'),
+      city: !city ? tr('أدخل المدينة.', 'Enter your city.') : undefined,
       ...validateNewPassword(password),
       idImage: client ? undefined : validateIdImage(file),
     }
@@ -135,24 +137,25 @@ export function RegisterForm({ role, returnTo, disabled }: RegisterFormProps) {
     <form className="auth-form" onSubmit={submit} noValidate>
       {uploadFailed ? (
         <p className="alert alert--error" role="alert">
-          تم إنشاء حسابك، لكن تعذّر رفع صورة الهوية. {message && message + ' '}أعد المحاولة، ويمكنك اختيار صورة أخرى.
+          {tr('تم إنشاء حسابك، لكن تعذّر رفع صورة الهوية.', 'Your account was created, but the ID photo could not be uploaded.')}{' '}
+          {message && message + ' '}{tr('أعد المحاولة، ويمكنك اختيار صورة أخرى.', 'Try again; you can choose a different photo.')}
         </p>
       ) : message && <p className="alert alert--error" role="alert">{message}</p>}
-      {cooldown.blocked && <p className="alert alert--warning" role="status">{cooldown.seconds} ث</p>}
+      {cooldown.blocked && <p className="alert alert--warning" role="status">{tr(`${cooldown.seconds} ث`, `${cooldown.seconds}s`)}</p>}
       <fieldset disabled={pending || disabled || cooldown.blocked}>
         <fieldset className="auth-details" disabled={locked}>
         <fieldset className="auth-group">
-          <legend className="auth-label">الاسم الكامل :</legend>
+          <legend className="auth-label">{tr('الاسم الكامل :', 'Full name:')}</legend>
           <div className="auth-row">
-            <AuthField name="firstName" label="الاسم الأول" hideLabel placeholder="الاسم الأول" autoComplete="given-name" error={errors.firstName} />
-            <AuthField name="lastName" label="الاسم الأخير" hideLabel placeholder="الاسم الأخير" autoComplete="family-name" error={errors.lastName} />
+            <AuthField name="firstName" label={tr('الاسم الأول', 'First name')} hideLabel placeholder={tr('الاسم الأول', 'First name')} autoComplete="given-name" error={errors.firstName} />
+            <AuthField name="lastName" label={tr('الاسم الأخير', 'Last name')} hideLabel placeholder={tr('الاسم الأخير', 'Last name')} autoComplete="family-name" error={errors.lastName} />
           </div>
         </fieldset>
 
         <AuthField
           name="email"
-          label="البريد الإلكتروني :"
-          placeholder="البريد الإلكتروني"
+          label={tr('البريد الإلكتروني :', 'Email:')}
+          placeholder={tr('البريد الإلكتروني', 'Email')}
           type="email"
           autoComplete="email"
           icon={<MailIcon />}
@@ -160,7 +163,7 @@ export function RegisterForm({ role, returnTo, disabled }: RegisterFormProps) {
         />
 
         <div className="auth-field">
-          <label className="auth-label" htmlFor={`${ids}-phone`}>رقم الهاتف :</label>
+          <label className="auth-label" htmlFor={`${ids}-phone`}>{tr('رقم الهاتف :', 'Phone number:')}</label>
           <div className="auth-phone">
             <div className="auth-control" data-invalid={errors.phone ? true : undefined}>
               <PhoneIcon />
@@ -177,7 +180,7 @@ export function RegisterForm({ role, returnTo, disabled }: RegisterFormProps) {
               />
             </div>
             <div className="auth-control auth-country">
-              <select name="countryCode" aria-label="رمز الدولة" defaultValue="+963" dir="ltr">
+              <select name="countryCode" aria-label={tr('رمز الدولة', 'Country code')} defaultValue="+963" dir="ltr">
                 {countryCodes.map(code => <option key={code} value={code}>{code}</option>)}
               </select>
             </div>
@@ -185,12 +188,12 @@ export function RegisterForm({ role, returnTo, disabled }: RegisterFormProps) {
           {errors.phone && <p id={phoneErrorId} className="auth-error">{errors.phone}</p>}
         </div>
 
-        <AuthField name="city" label="المدينة :" placeholder="المدينة" autoComplete="address-level2" icon={<PinIcon />} error={errors.city} />
+        <AuthField name="city" label={tr('المدينة :', 'City:')} placeholder={tr('المدينة', 'City')} autoComplete="address-level2" icon={<PinIcon />} error={errors.city} />
 
         <AuthField
           name="password"
-          label="كلمة السر :"
-          placeholder="كلمة السر"
+          label={tr('كلمة السر :', 'Password:')}
+          placeholder={tr('كلمة السر', 'Password')}
           type="password"
           autoComplete="new-password"
           minLength={minPasswordLength}
@@ -201,10 +204,10 @@ export function RegisterForm({ role, returnTo, disabled }: RegisterFormProps) {
 
         {!client && (
           <div className="auth-field">
-            <span id={idLabelId} className="auth-label">إرفاق صورة الهوية :</span>
+            <span id={idLabelId} className="auth-label">{tr('إرفاق صورة الهوية :', 'ID photo:')}</span>
             <label className="auth-control auth-file" data-invalid={errors.idImage ? true : undefined}>
               <ImageIcon />
-              <span className={idImage ? 'auth-file-name' : 'auth-placeholder'}>{idImage ? idImage.name : 'أضف صورة الهوية'}</span>
+              <span className={idImage ? 'auth-file-name' : 'auth-placeholder'}>{idImage ? idImage.name : tr('أضف صورة الهوية', 'Add a photo of your ID')}</span>
               <input
                 className="auth-visually-hidden"
                 type="file"
@@ -221,11 +224,14 @@ export function RegisterForm({ role, returnTo, disabled }: RegisterFormProps) {
         )}
 
         <button className="auth-submit" type="submit">
-          {pending ? (locked ? 'جارٍ رفع صورة الهوية…' : 'جارٍ إنشاء الحساب…') : uploadFailed ? 'إعادة رفع صورة الهوية' : 'إنشاء حساب'}
+          {pending
+            ? (locked ? tr('جارٍ رفع صورة الهوية…', 'Uploading ID photo…') : tr('جارٍ إنشاء الحساب…', 'Creating account…'))
+            : uploadFailed ? tr('إعادة رفع صورة الهوية', 'Upload ID photo again') : tr('إنشاء حساب', 'Create account')}
         </button>
       </fieldset>
       <p className="auth-switch">
-        لديك حساب بالفعل؟ <Link to={'/login?role=' + role} state={{ returnTo }}>تسجيل دخول</Link>
+        {tr('لديك حساب بالفعل؟', 'Already have an account?')}{' '}
+        <Link to={'/login?role=' + role} state={{ returnTo }}>{tr('تسجيل دخول', 'Sign in')}</Link>
       </p>
     </form>
   )

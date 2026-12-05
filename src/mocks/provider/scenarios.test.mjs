@@ -33,7 +33,7 @@ test('offer UI reconciles 403, 409 and an uncertain successful submission withou
   const { getProviderDatabase } = await h.load('mocks/provider/runtime.ts')
   const db = getProviderDatabase(accountId)
   const { AppRouter } = await h.load('app/router/AppRouter.tsx')
-  for (const [scenario, expected] of [['suspendOnSubmit', 'do not have permission'], ['conflict', 'post or your offer changed'], ['lostResponse', 'Submission could not be confirmed']]) {
+  for (const [scenario, expected] of [['suspendOnSubmit', 'لا تملك صلاحية'], ['conflict', 'تغيّر الطلب أو عرضك'], ['lostResponse', 'تعذّر تأكيد إرسال العرض']]) {
     await h.render(() => null)
     h.client.clear()
     db.setScenario(scenario)
@@ -41,20 +41,20 @@ test('offer UI reconciles 403, 409 and an uncertain successful submission withou
     const original = db.submitOffer
     db.submitOffer = async (...args) => { writes++; return original(...args) }
     await h.render(AppRouter)
-    await h.waitFor(() => h.find('#offer-price') && !h.find('form[aria-label="Offer price"] fieldset').disabled)
+    await h.waitFor(() => h.find('#offer-price') && !h.find('form[aria-label="سعر العرض"] fieldset').disabled)
     h.client.setQueryData(['provider', 'account', accountId, 'offers', { page: 1 }], [])
     h.client.setQueryData(['provider', 'account', accountId, 'offers', { page: 2 }], [])
     await h.fill('#offer-price', '25')
-    await h.submit('form[aria-label="Offer price"]')
+    await h.submit('form[aria-label="سعر العرض"]')
     await h.waitFor(() => h.container.textContent.includes(expected) && h.find('#offer-price') === null)
     assert.equal(writes, 1)
     for (const page of [1, 2]) assert.equal(h.client.getQueryState(['provider', 'account', accountId, 'offers', { page }]).isInvalidated, true)
     if (scenario === 'lostResponse') {
-      assert.match(h.container.textContent, /25.00 — pending/)
+      assert.match(h.container.textContent, /25.00 — بانتظار رد العميل/)
       assert.equal((await db.getPost('open-post-1', new AbortController().signal)).offersCount, 1)
-      const button = [...h.container.querySelectorAll('button')].find(item => item.textContent === 'Check submission status')
+      const button = [...h.container.querySelectorAll('button')].find(item => item.textContent === 'التحقق من حالة العرض')
       await h.act(async () => button.click())
-      await h.waitFor(() => !h.container.textContent.includes('Submission could not be confirmed'))
+      await h.waitFor(() => !h.container.textContent.includes('تعذّر تأكيد إرسال العرض'))
       assert.equal(writes, 1)
     }
     db.submitOffer = original
@@ -68,7 +68,7 @@ test('development controls display profile failure and recover; rate limit block
   await h.render(AppRouter)
   await h.waitFor(() => h.find('#provider-bio') && h.find('#provider-scenario'))
   await h.fill('#provider-scenario', 'profileError')
-  await h.waitFor(() => h.container.textContent.includes('Could not load this information'))
+  await h.waitFor(() => h.container.textContent.includes('تعذّر تحميل هذه المعلومات'))
   assert.equal(h.find('#provider-bio'), null)
   await h.fill('#provider-scenario', 'normal')
   await h.waitFor(() => h.find('#provider-bio'))
@@ -77,14 +77,14 @@ test('development controls display profile failure and recover; rate limit block
   await h.render(AppRouter)
   await h.waitFor(() => h.find('#offer-price'))
   await h.fill('#provider-scenario', 'rateLimit')
-  await h.waitFor(() => h.find('#offer-price') && !h.find('form[aria-label="Offer price"] fieldset').disabled && !h.find('#provider-scenario').disabled)
+  await h.waitFor(() => h.find('#offer-price') && !h.find('form[aria-label="سعر العرض"] fieldset').disabled && !h.find('#provider-scenario').disabled)
   await h.fill('#offer-price', '25')
-  await h.submit('form[aria-label="Offer price"]')
-  await h.waitFor(() => h.container.textContent.includes('Try again in'))
-  assert.equal(h.find('form[aria-label="Offer price"] fieldset').disabled, true)
-  await h.waitFor(() => !h.find('form[aria-label="Offer price"] fieldset').disabled)
-  await h.submit('form[aria-label="Offer price"]')
-  await h.waitFor(() => h.container.textContent.includes('Offer submitted.'))
+  await h.submit('form[aria-label="سعر العرض"]')
+  await h.waitFor(() => h.container.textContent.includes('حاول مجددًا بعد'))
+  assert.equal(h.find('form[aria-label="سعر العرض"] fieldset').disabled, true)
+  await h.waitFor(() => !h.find('form[aria-label="سعر العرض"] fieldset').disabled)
+  await h.submit('form[aria-label="سعر العرض"]')
+  await h.waitFor(() => h.container.textContent.includes('تم إرسال العرض.'))
 })
 
 test('one submitted Provider offer drives the feed, job, and settlement fixtures', async t => {

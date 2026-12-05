@@ -1,44 +1,30 @@
-import { infiniteQueryOptions, keepPreviousData, queryOptions, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { infiniteQueryOptions, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { appConfig } from '../../app/config'
 import { useSession } from '../../app/providers/session'
 import { queryKeys } from '../../shared/lib/queryKeys'
 import { getSessionRevision } from '../auth/session'
 import { useRealtime } from '../realtime/useRealtime'
 import {
-  assertChatSession, chatStatus, getConversation, getConversationByPost, listConversations,
+  assertChatSession, chatStatus, getConversation, getConversationByPost,
   listMessages, markConversationRead, sendChatMessage,
 } from './chat.api'
 import { cacheMessage, cacheReceipt, refreshConversation, refreshConversationLists, type MessageHistory } from './chat.cache'
 import { isChatVisible } from './chat.view'
-import type { ChatAccount, Conversation, ConversationFilter, SendMessage } from './chat.types'
+import type { ChatAccount, Conversation, SendMessage } from './chat.types'
 
 export type OutgoingMessage = SendMessage & { state: 'sending' | 'failed'; error?: unknown; createdAt: string }
 
-export const conversationsPageSize = 50
-
 export function useChatAccount(): ChatAccount | undefined {
   const session = useSession()
-  if (appConfig.useMockApi || session.status !== 'authenticated' || session.user.role === 'admin') return undefined
+  if ((appConfig.useMockApi && !import.meta.env.DEV) || session.status !== 'authenticated' || session.user.role === 'admin') return undefined
   return { id: session.user.id, role: session.user.role }
 }
 
+// The mock API has no socket, so poll quickly to show the other preview's messages.
+const offlinePollMs = import.meta.env.DEV && appConfig.useMockApi ? 4_000 : 30_000
+
 function chatPollInterval(isConnected: boolean) {
-  return isConnected ? false : 30_000
-}
-
-export function conversationsOptions(account: ChatAccount, params: ConversationFilter, isConnected: boolean) {
-  return queryOptions({
-    queryKey: queryKeys.chatConversations(account.id, params),
-    queryFn: ({ signal }) => listConversations(account, params, signal),
-    staleTime: 10_000,
-    refetchInterval: chatPollInterval(isConnected),
-    placeholderData: keepPreviousData,
-  })
-}
-
-export function useConversations(account: ChatAccount, params: ConversationFilter) {
-  const { isConnected } = useRealtime()
-  return useQuery(conversationsOptions(account, params, isConnected))
+  return isConnected ? false : offlinePollMs
 }
 
 export function useConversationByPost(account: ChatAccount, postId: string) {

@@ -25,7 +25,7 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   height: 100svh;
   overflow: hidden;
-  background: var(--auth-bg);
+  background: transparent;
   color: var(--auth-text);
   font-family: 'Alexandria', system-ui, 'Segoe UI', Tahoma, sans-serif;
   font-weight: 300;
@@ -40,6 +40,7 @@
 /* Layout */
 
 .auth-panel {
+  position: relative;
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -199,9 +200,13 @@
   opacity: 1;
 }
 
-/* Emails read left to right once typed; the Arabic placeholder stays right-aligned. */
+/* Emails read left to right once typed; on Arabic pages they stay right-aligned like the placeholder. */
 .auth-control input[type='email']:not(:placeholder-shown) {
   direction: ltr;
+  text-align: left;
+}
+
+:root[dir='rtl'] .auth-control input[type='email']:not(:placeholder-shown) {
   text-align: right;
 }
 

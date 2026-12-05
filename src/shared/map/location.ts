@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { text as inLang, type Text } from '../i18n/i18n.ts'
 
 export type MapPoint = { latitude: number; longitude: number }
 
@@ -21,12 +22,15 @@ export const browserLocation: MapAdapter = {
   },
 }
 
-function coordinate(limit: number, label: string) {
+function coordinate(limit: number, label: Text) {
   return z.string().trim().transform((text, ctx) => {
     if (!text) return null
     const value = Number(text)
     if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(text) || Math.abs(value) > limit) {
-      ctx.addIssue({ code: 'custom', message: `${label} must be between ${-limit} and ${limit}.` })
+      ctx.addIssue({ code: 'custom', message: inLang({
+        ar: `يجب أن يكون ${label.ar} بين ${-limit} و${limit}.`,
+        en: `${label.en} must be between ${-limit} and ${limit}.`,
+      }) })
       return z.NEVER
     }
     return value
@@ -34,13 +38,13 @@ function coordinate(limit: number, label: string) {
 }
 
 export const locationSchema = z.object({
-  city: z.string().trim().min(1, 'Enter the city.'),
-  area: z.string().trim().min(1, 'Enter the area.'),
+  city: z.string().trim().min(1, { error: () => inLang({ ar: 'أدخل المدينة.', en: 'Enter the city.' }) }),
+  area: z.string().trim().min(1, { error: () => inLang({ ar: 'أدخل المنطقة.', en: 'Enter the area.' }) }),
   exact_address: z.string().trim().transform(value => value || null),
-  latitude: coordinate(90, 'Latitude'),
-  longitude: coordinate(180, 'Longitude'),
+  latitude: coordinate(90, { ar: 'خط العرض', en: 'Latitude' }),
+  longitude: coordinate(180, { ar: 'خط الطول', en: 'Longitude' }),
 }).refine(location => (location.latitude === null) === (location.longitude === null), {
-  message: 'Enter both latitude and longitude, or leave both blank.',
+  error: () => inLang({ ar: 'أدخل خطي العرض والطول معًا، أو اتركهما فارغين.', en: 'Enter both latitude and longitude, or leave both blank.' }),
   path: ['latitude'],
 })
 

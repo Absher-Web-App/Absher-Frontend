@@ -1,4 +1,5 @@
 import type { z } from 'zod'
+import { appConfig } from '../../app/config'
 import { ApiError } from '../../shared/api/apiError'
 import { authenticatedRequest, getSession, getSessionRevision } from '../auth/session'
 import {
@@ -20,6 +21,16 @@ export function notificationRequestGuard(account: NotificationsAccount, revision
   return checkSession
 }
 
+const useMocks = import.meta.env.DEV && appConfig.useMockApi
+
+async function mockRequest<T>(account: NotificationsAccount, run: () => T, signal?: AbortSignal): Promise<T> {
+  const checkSession = notificationRequestGuard(account)
+  await new Promise(resolve => setTimeout(resolve, 150))
+  signal?.throwIfAborted()
+  checkSession()
+  return run()
+}
+
 async function notificationsRequest<T>(
   account: NotificationsAccount,
   path: Parameters<typeof authenticatedRequest>[0],
@@ -37,14 +48,20 @@ async function notificationsRequest<T>(
 }
 
 export function listNotifications(account: NotificationsAccount, { unreadOnly, page, limit }: NotificationsParams, signal: AbortSignal) {
+  if (useMocks) {
+    return import('./notifications.mock').then(mock =>
+      mockRequest(account, () => mock.mockListNotifications(account, { unreadOnly, page, limit }), signal))
+  }
   const params = new URLSearchParams({ unreadOnly: String(unreadOnly), page: String(page), limit: String(limit) })
   return notificationsRequest(account, `/notifications?${params}`, NotificationsPageSchema, { signal })
 }
 
 export function markNotificationRead(account: NotificationsAccount, id: string) {
+  if (useMocks) return import('./notifications.mock').then(mock => mockRequest(account, () => mock.mockMarkRead(account, id)))
   return notificationsRequest(account, `/notifications/${encodeURIComponent(id)}/read`, NotificationItemSchema, { method: 'PATCH' })
 }
 
 export function markAllNotificationsRead(account: NotificationsAccount) {
+  if (useMocks) return import('./notifications.mock').then(mock => mockRequest(account, () => mock.mockMarkAllRead(account)))
   return notificationsRequest(account, '/notifications/read-all', MarkAllReadResponseSchema, { method: 'POST' })
 }

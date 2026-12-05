@@ -62,7 +62,7 @@
 
 .page-skeleton {
   min-height: 100svh;
-  background: #f7feff;
+  background: transparent;
 }
 
 .page-skeleton-header {
@@ -145,7 +145,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   min-height: 100svh;
-  background: #f7feff;
+  background: transparent;
 }
 
 .auth-skeleton-form {

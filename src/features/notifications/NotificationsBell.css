@@ -39,6 +39,31 @@
   .notifications-count[data-live="true"] { animation: notifications-pulse 380ms ease-out; }
 }
 
+/* Bell rings when there are unread notifications, and again when a new one arrives. */
+.notifications-bell-icon {
+  display: grid;
+  transform-origin: 50% 8%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .notifications-bell-icon[data-ringing] {
+    animation: notifications-ring 1.1s ease-in-out 2;
+  }
+
+  .notifications-bell:hover .notifications-bell-icon {
+    animation: notifications-ring 0.9s ease-in-out;
+  }
+}
+
+@keyframes notifications-ring {
+  0%, 60%, 100% { transform: rotate(0); }
+  8% { transform: rotate(16deg); }
+  18% { transform: rotate(-14deg); }
+  28% { transform: rotate(10deg); }
+  38% { transform: rotate(-8deg); }
+  48% { transform: rotate(4deg); }
+}
+
 @keyframes notifications-pulse {
   45% { transform: scale(1.25); }
 }
@@ -47,7 +72,8 @@
   position: absolute;
   z-index: 20;
   inset-block-start: calc(100% + 0.45rem);
-  inset-inline-start: 0;
+  /* The bell sits at the inline end of the header, so open the panel back toward the page. */
+  inset-inline-end: 0;
   box-sizing: border-box;
   width: min(24rem, calc(100vw - 3.75rem));
   border: 1px solid #dce5ed;

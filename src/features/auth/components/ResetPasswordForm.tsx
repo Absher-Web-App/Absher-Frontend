@@ -15,6 +15,7 @@ import {
 } from '../authForm'
 import { AuthField } from './AuthField'
 import { LockIcon } from './AuthIcons'
+import { useLang } from '../../../shared/i18n/i18n'
 
 type ResetPasswordFormProps = {
   resetToken: string
@@ -22,6 +23,7 @@ type ResetPasswordFormProps = {
 }
 
 export function ResetPasswordForm({ resetToken, returnTo }: ResetPasswordFormProps) {
+  const { tr } = useLang()
   const navigate = useNavigate()
   const { pending, run } = usePendingSubmit()
   const [message, setMessage] = useState('')
@@ -57,21 +59,21 @@ export function ResetPasswordForm({ resetToken, returnTo }: ResetPasswordFormPro
       {message && (
         <p className="alert alert--error" role="alert">
           {message}{' '}
-          {expired && <Link to="/forgot-password" state={{ returnTo }}>طلب رمز جديد</Link>}
+          {expired && <Link to="/forgot-password" state={{ returnTo }}>{tr('طلب رمز جديد', 'Request a new code')}</Link>}
         </p>
       )}
       <fieldset disabled={pending}>
         <AuthField
           name="password"
-          label="كلمة السر الجديدة :"
-          placeholder="كلمة السر"
+          label={tr('كلمة السر الجديدة :', 'New password:')}
+          placeholder={tr('كلمة السر', 'Password')}
           type="password"
           autoComplete="new-password"
           minLength={minPasswordLength}
           icon={<LockIcon />}
           error={errors.password}
         />
-        <button className="auth-submit auth-submit-spaced" type="submit">{pending ? 'جارٍ الحفظ…' : 'إعادة تعيين'}</button>
+        <button className="auth-submit auth-submit-spaced" type="submit">{pending ? tr('جارٍ الحفظ…', 'Saving…') : tr('إعادة تعيين', 'Reset password')}</button>
       </fieldset>
     </form>
   )

@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { useLang } from '../../shared/i18n/i18n'
 import { BackToTop } from '../../shared/ui/BackToTop'
 import { AuthSkeleton, PageSkeleton } from '../../shared/ui/Skeleton'
 import { PageTransition } from './PageTransition'
@@ -25,6 +26,8 @@ const ClientHomePage = lazy(() => import('../../pages/client/ClientHomePage').th
 const MyPostsPage = lazy(() => import('../../pages/client/MyPostsPage').then(m => ({ default: m.MyPostsPage })))
 const PaymentHistoryPage = lazy(() => import('../../pages/client/PaymentHistoryPage').then(m => ({ default: m.PaymentHistoryPage })))
 const PostDetailsPage = lazy(() => import('../../pages/client/PostDetailsPage').then(m => ({ default: m.PostDetailsPage })))
+const FavoritesPage = lazy(() => import('../../pages/client/FavoritesPage').then(m => ({ default: m.FavoritesPage })))
+const ClientProfilePage = lazy(() => import('../../pages/client/ClientProfilePage').then(m => ({ default: m.ClientProfilePage })))
 const ProviderProfilePage = lazy(() => import('../../pages/client/ProviderProfilePage').then(m => ({ default: m.ProviderProfilePage })))
 const AccessDeniedPage = lazy(() => import('../../pages/public/AccessDeniedPage').then(m => ({ default: m.AccessDeniedPage })))
 const LandingPage = lazy(() => import('../../pages/public/LandingPage').then(m => ({ default: m.LandingPage })))
@@ -42,12 +45,15 @@ const EarningsPage = lazy(() => import('../../pages/provider/EarningsPage').then
 const ProviderDashboardPage = lazy(() => import('../../pages/provider/ProviderDashboardPage').then(m => ({ default: m.ProviderDashboardPage })))
 const MyOffersPage = lazy(() => import('../../pages/provider/MyOffersPage').then(m => ({ default: m.MyOffersPage })))
 
-const ConversationInbox = lazy(() => import('../../features/chat/components/ConversationInbox').then(m => ({ default: m.ConversationInbox })))
+// Chats live inside their service pages; old messages links redirect there.
+const MessagesRedirect = lazy(() => import('../../features/chat/components/MessagesRedirect').then(m => ({ default: m.MessagesRedirect })))
 
 export function AppRouter() {
+  // A language change remounts the pages, so texts picked outside components follow it too.
+  const { lang } = useLang()
   return <BrowserRouter>
     {DemoToolbar && appConfig.showDevTools && <Suspense fallback={null}><DemoToolbar /></Suspense>}
-    <PageTransition><AppRoutes /></PageTransition>
+    <PageTransition key={lang}><AppRoutes /></PageTransition>
     <BackToTop />
   </BrowserRouter>
 }
@@ -82,7 +88,7 @@ export function AppRoutes() {
             <Route path="offers" element={<MyOffersPage />} />
             <Route path="jobs" element={<ActiveJobsPage />} />
             <Route path="jobs/:postId" element={<ActiveJobDetailsPage />} />
-            <Route path="messages/:conversationId?" element={<ConversationInbox />} />
+            <Route path="messages/:conversationId?" element={<MessagesRedirect />} />
             <Route path="profile" element={<OwnProviderProfilePage />} />
             <Route path="earnings" element={<EarningsPage />} />
           </Route>
@@ -97,9 +103,11 @@ export function AppRoutes() {
           <Route element={<ClientLayout />}>
             <Route path="posts" element={<MyPostsPage />} />
             <Route path="posts/new" element={<CreatePostPage />} />
-            <Route path="messages/:conversationId?" element={<ConversationInbox />} />
+            <Route path="messages/:conversationId?" element={<MessagesRedirect />} />
             <Route path="providers/:providerId" element={<ProviderProfilePage />} />
             <Route path="payments" element={<PaymentHistoryPage />} />
+            <Route path="profile" element={<ClientProfilePage />} />
+            <Route path="favorites" element={<FavoritesPage />} />
           </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Route>

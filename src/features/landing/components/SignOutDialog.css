@@ -1,0 +1,95 @@
+.signout-dialog {
+  box-sizing: border-box;
+  width: min(400px, calc(100vw - 32px));
+  padding: 32px 28px 28px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--landing-surface, #fff);
+  color: var(--brand-navy, #051628);
+  box-shadow: 0 18px 48px rgba(5, 22, 40, 0.22);
+  text-align: center;
+}
+
+.signout-dialog::backdrop {
+  background: rgba(5, 22, 40, 0.45);
+}
+
+.signout-dialog[open] {
+  animation: signout-dialog-in 0.18s ease-out;
+}
+
+@keyframes signout-dialog-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signout-dialog[open] { animation: none; }
+}
+
+.signout-dialog-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 14px;
+  border-radius: 50%;
+  background: #fef3f2;
+  color: #b42318;
+}
+
+.signout-dialog h2 {
+  margin: 0 0 8px;
+  font-family: var(--landing-heading-font);
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.signout-dialog p {
+  margin: 0 0 24px;
+  color: var(--landing-muted, #5b6b7b);
+  line-height: 1.7;
+}
+
+.signout-dialog-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.signout-dialog-actions button {
+  flex: 1;
+  min-height: 46px;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.signout-dialog-actions button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.signout-dialog-confirm {
+  border: 0;
+  background: #b42318;
+  color: #fff;
+}
+
+.signout-dialog-confirm:hover:not(:disabled) {
+  background: #912018;
+}
+
+.signout-dialog-cancel {
+  border: 1px solid #dce5ed;
+  background: #fff;
+  color: var(--brand-navy, #051628);
+}
+
+.signout-dialog-cancel:hover:not(:disabled) {
+  background: #f1f5f9;
+}
+
+.signout-dialog-actions button:focus-visible {
+  outline: 2px solid #124e78;
+  outline-offset: 2px;
+}

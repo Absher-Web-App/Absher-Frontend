@@ -6,8 +6,11 @@ import type { jobDetailsOptions } from './jobs.queries.ts'
 import type { CancelAndReopenInput, CancelAndReopenSource, JobLifecyclePost } from './jobs.types.ts'
 
 import { isConflict } from '../../../shared/api/isConflict.ts'
+import { pick } from '../../../shared/i18n/i18n.ts'
 
 type JobQuery = ReturnType<typeof jobDetailsOptions>
+
+const jobChanged = () => pick('تغيّرت حالة المهمة. راجع التفاصيل المحدّثة قبل الإلغاء.', 'The job changed. Review the updated details before cancelling.')
 interface CancellationRequest {
   postId: string
   policy: NonNullable<ReturnType<typeof getCancellationPolicy>>
@@ -35,7 +38,7 @@ export function cancelAndReopenOptions(
       const latest = await client.fetchQuery({ ...details, staleTime: 0 })
       if (latest.id !== request.postId || getCancellationPolicy(latest) !== request.policy
         || isExpiredAsap(latest) !== request.expiredAsap || latest.acceptedAmount !== request.acceptedAmount) {
-        throw new Error('The job changed. Review the updated details before cancelling.')
+        throw new Error(jobChanged())
       }
 
       const input = validateCancellation(latest, request.input)
@@ -48,12 +51,12 @@ export function cancelAndReopenOptions(
           refreshRelated(),
         ])
         const message = isConflict(error)
-          ? 'The job changed. Review the updated details before cancelling.'
-          : 'Could not cancel the job. Check its status before trying again.'
+          ? jobChanged()
+          : pick('تعذّر إلغاء المهمة. تحقّق من حالتها قبل المحاولة مجددًا.', 'Could not cancel the job. Check its status before trying again.')
         throw new Error(message, { cause: error })
       }
 
-      if (updated.id !== latest.id) throw new Error('The server returned a different job.')
+      if (updated.id !== latest.id) throw new Error(pick('أعاد الخادم مهمة مختلفة. حدّث الصفحة وراجع حالة الطلب.', 'The server returned a different job. Refresh and check the request status.'))
       await replaceJobDetails(client, details.queryKey, updated)
       await refreshRelated()
     },

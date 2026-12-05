@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react'
 import { authErrorMessage, usePendingSubmit } from '../authForm'
+import { useLang } from '../../../shared/i18n/i18n'
 
 const codeLength = 6
 const resendCooldownSeconds = 60
@@ -15,6 +16,7 @@ type VerifyCodeFormProps = {
 
 /** Six-digit emailed code, used by password reset and sign-up email verification. */
 export function VerifyCodeForm({ label, onVerify, onResend }: VerifyCodeFormProps) {
+  const { tr } = useLang()
   const id = useId()
   const { pending, run } = usePendingSubmit()
   const [digits, setDigits] = useState<string[]>(() => Array(codeLength).fill(''))
@@ -55,7 +57,7 @@ export function VerifyCodeForm({ label, onVerify, onResend }: VerifyCodeFormProp
       setDigits(current => current.map((digit, position) => (position === index - 1 ? '' : digit)))
       inputs.current[index - 1]?.focus()
     } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-      // The code reads left to right even on the RTL page.
+      // The code reads left to right in both languages.
       event.preventDefault()
       inputs.current[index + (event.key === 'ArrowRight' ? 1 : -1)]?.focus()
     }
@@ -71,7 +73,7 @@ export function VerifyCodeForm({ label, onVerify, onResend }: VerifyCodeFormProp
     const code = digits.join('')
     setNotice('')
     if (code.length !== codeLength) {
-      setMessage('أدخل رمز التحقق المكوّن من 6 أرقام.')
+      setMessage(tr('أدخل رمز التحقق المكوّن من 6 أرقام.', 'Enter the 6-digit verification code.'))
       inputs.current[digits.findIndex(digit => !digit)]?.focus()
       return
     }
@@ -95,7 +97,7 @@ export function VerifyCodeForm({ label, onVerify, onResend }: VerifyCodeFormProp
       await onResend()
       setDigits(Array(codeLength).fill(''))
       setCooldown(resendCooldownSeconds)
-      setNotice('أرسلنا رمز تحقق جديداً إلى بريدك الإلكتروني.')
+      setNotice(tr('أرسلنا رمز تحقق جديداً إلى بريدك الإلكتروني.', 'We sent a new verification code to your email.'))
       inputs.current[0]?.focus()
     } catch (error) {
       setMessage(authErrorMessage(error, 'request-reset'))
@@ -125,7 +127,7 @@ export function VerifyCodeForm({ label, onVerify, onResend }: VerifyCodeFormProp
                 inputMode="numeric"
                 autoComplete={index === 0 ? 'one-time-code' : 'off'}
                 maxLength={codeLength}
-                aria-label={`الرقم ${index + 1} من ${codeLength}`}
+                aria-label={tr(`الرقم ${index + 1} من ${codeLength}`, `Digit ${index + 1} of ${codeLength}`)}
                 aria-invalid={message ? true : undefined}
                 autoFocus={index === 0}
               />
@@ -133,13 +135,13 @@ export function VerifyCodeForm({ label, onVerify, onResend }: VerifyCodeFormProp
           </div>
         </fieldset>
         <p className="auth-switch auth-resend">
-          لم يصلك الرمز بعد؟{' '}
+          {tr('لم يصلك الرمز بعد؟', 'Didn\'t get the code?')}{' '}
           <button type="button" className="auth-link-button" onClick={() => { void resend() }} disabled={cooldown > 0 || resending}>
-            إعادة الإرسال
+            {tr('إعادة الإرسال', 'Resend')}
           </button>
-          {cooldown > 0 && <span className="auth-countdown"> ({cooldown} ث)</span>}
+          {cooldown > 0 && <span className="auth-countdown"> ({tr(`${cooldown} ث`, `${cooldown}s`)})</span>}
         </p>
-        <button className="auth-submit" type="submit">{pending ? 'جارٍ التحقق…' : 'تحقق'}</button>
+        <button className="auth-submit" type="submit">{pending ? tr('جارٍ التحقق…', 'Verifying…') : tr('تحقق', 'Verify')}</button>
       </fieldset>
     </form>
   )

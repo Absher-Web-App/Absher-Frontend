@@ -10,12 +10,14 @@ import '../public/LandingPage.css'
 import '../client/ClientHomePage.css'
 import './PostFeedPage.css'
 import { usesMockFeed } from '../../features/provider/feed/feed.api'
+import { useLang } from '../../shared/i18n/i18n'
 
 /**
  * Provider open-posts feed (US-05). Shares the client home's hero, chips and card styles.
  * Filters live in the URL, so links and the back button restore them.
  */
 export function PostFeedPage() {
+  const { tr } = useLang()
   const [search, setSearch] = useSearchParams()
   const { state } = useLocation()
   const parsed = parseFeedSearch(search)
@@ -31,7 +33,7 @@ export function PostFeedPage() {
     setSearch(next, { state: { previousCursors: trail } })
   }
   return (
-    <div className="landing client-home provider-feed" dir="rtl" lang="ar" id="top">
+    <div className="landing client-home provider-feed" id="top">
       <ProviderHeader />
 
       <main>
@@ -41,22 +43,22 @@ export function PostFeedPage() {
           aria-labelledby="provider-feed-title"
         >
           <div className="landing-container client-hero-inner">
-            <h1 id="provider-feed-title">الطلبات المفتوحة</h1>
+            <h1 id="provider-feed-title">{tr('الطلبات المفتوحة', 'Open requests')}</h1>
             <p>
-              تصفح المهام المتاحة في مدينتك،
+              {tr('تصفح المهام المتاحة في مدينتك،', 'Browse the tasks available in your city,')}
               <br />
-              وقدّم عروض أسعارك على الطلبات المناسبة لوقتك وميزانيتك
+              {tr('وقدّم عروض أسعارك على الطلبات المناسبة لوقتك وميزانيتك', 'and offer your prices on requests that fit your time and budget')}
             </p>
             <Link className="landing-button provider-feed-cta" to="/provider/offers">
-              تابع عروضي
-              <span aria-hidden="true">←</span>
+              {tr('تابع عروضي', 'Track my offers')}
+              <span aria-hidden="true" className="flip-ltr" style={{ display: 'inline-block' }}>←</span>
             </Link>
             <HeroStats />
           </div>
         </section>
 
         <section className="landing-container client-requests" aria-labelledby="provider-feed-list-title">
-          <h2 id="provider-feed-list-title" className="landing-title">جميع الطلبات المفتوحة</h2>
+          <h2 id="provider-feed-list-title" className="landing-title">{tr('جميع الطلبات المفتوحة', 'All open requests')}</h2>
           {filters ? (
             <PostFeed
               filters={filters}
@@ -68,8 +70,8 @@ export function PostFeedPage() {
             />
           ) : (
             <div className="client-requests-state" role="alert">
-              <p>رابط الفلاتر غير صالح أو يستخدم ترتيباً غير مدعوم.</p>
-              <button type="button" className="landing-button landing-button-navy" onClick={() => setSearch({})}>إعادة ضبط الفلاتر</button>
+              <p>{tr('رابط الفلاتر غير صالح أو يستخدم ترتيباً غير مدعوم.', 'This filter link is invalid or uses an unsupported sort order.')}</p>
+              <button type="button" className="landing-button landing-button-navy" onClick={() => setSearch({})}>{tr('إعادة ضبط الفلاتر', 'Reset filters')}</button>
             </div>
           )}
         </section>

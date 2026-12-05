@@ -1,3 +1,4 @@
+import { text, type Text } from '../../../shared/i18n/i18n.ts'
 import { isPostExpired } from '../feed/feed.types.ts'
 import { canSeeClientContact } from './my-offers.api.ts'
 import type { MyOffer } from './offers.types.ts'
@@ -33,15 +34,16 @@ export interface OfferStatusInfo {
   canWithdraw: false
 }
 
-const views: Record<OfferView, { group: OfferGroup; label: string; description: string }> = {
-  awaiting_client: { group: 'pending', label: 'Waiting for client', description: 'The client has not chosen an offer yet.' },
-  post_closed: { group: 'history', label: 'Post closed', description: 'This post is no longer accepting offers.' },
-  active_job: { group: 'active', label: 'Active job', description: 'The client chose your offer. The payment is held until the job is completed.' },
-  job_completed: { group: 'history', label: 'Completed', description: 'The client marked this job as done.' },
-  not_selected: { group: 'history', label: 'Not selected', description: 'The client chose another offer or cancelled the post.' },
-  cancelled_by_client: { group: 'history', label: 'Cancelled by client', description: 'The client cancelled after choosing you. Any payout follows the cancellation rules.' },
-  withdrawn: { group: 'history', label: 'Withdrawn', description: 'This offer was withdrawn.' },
-  out_of_sync: { group: 'history', label: 'Updating…', description: 'This offer changed. Refresh to see its current state.' },
+// Text pairs, read in the current language when an offer is described (never frozen at import).
+const views: Record<OfferView, { group: OfferGroup; label: Text; description: Text }> = {
+  awaiting_client: { group: 'pending', label: { ar: 'بانتظار العميل', en: 'Waiting for client' }, description: { ar: 'لم يختر العميل عرضًا بعد.', en: 'The client has not chosen an offer yet.' } },
+  post_closed: { group: 'history', label: { ar: 'الطلب مغلق', en: 'Post closed' }, description: { ar: 'لم يعد هذا الطلب يستقبل عروضًا.', en: 'This post is no longer accepting offers.' } },
+  active_job: { group: 'active', label: { ar: 'عمل جارٍ', en: 'Active job' }, description: { ar: 'اختار العميل عرضك، والمبلغ محجوز حتى إتمام العمل.', en: 'The client chose your offer. The payment is held until the job is completed.' } },
+  job_completed: { group: 'history', label: { ar: 'مكتمل', en: 'Completed' }, description: { ar: 'أكّد العميل إتمام العمل.', en: 'The client marked this job as done.' } },
+  not_selected: { group: 'history', label: { ar: 'لم يُختر', en: 'Not selected' }, description: { ar: 'اختار العميل عرضًا آخر أو ألغى الطلب.', en: 'The client chose another offer or cancelled the post.' } },
+  cancelled_by_client: { group: 'history', label: { ar: 'ألغاه العميل', en: 'Cancelled by client' }, description: { ar: 'ألغى العميل بعد اختيارك، وتُطبَّق قواعد الإلغاء على المستحقات.', en: 'The client cancelled after choosing you. Any payout follows the cancellation rules.' } },
+  withdrawn: { group: 'history', label: { ar: 'مسحوب', en: 'Withdrawn' }, description: { ar: 'تم سحب هذا العرض.', en: 'This offer was withdrawn.' } },
+  out_of_sync: { group: 'history', label: { ar: 'جارٍ التحديث…', en: 'Updating…' }, description: { ar: 'تغيّر هذا العرض. حدّث الصفحة لرؤية حالته الحالية.', en: 'This offer changed. Refresh to see its current state.' } },
 }
 
 export function getOfferView(offer: Pick<MyOffer, 'status' | 'post'>, now: number): OfferView {
@@ -65,7 +67,9 @@ export function getOfferStatusInfo(offer: Pick<MyOffer, 'status' | 'post'>, now:
   const view = getOfferView(offer, now)
   return {
     view,
-    ...views[view],
+    group: views[view].group,
+    label: text(views[view].label),
+    description: text(views[view].description),
     // Expiry leaves pending offers pending, but accepting another offer or
     // cancelling the post rejects them in the same transaction. Seeing
     // "pending" on such a post means the cache is behind the backend.

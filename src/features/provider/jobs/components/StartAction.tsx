@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useLang } from '../../../../shared/i18n/i18n'
 import { canPerformJobAction } from '../jobs.rules'
 import type { ActiveJob } from '../jobs.types'
 
@@ -9,31 +10,32 @@ interface Props {
 }
 
 export function StartAction({ job, isSubmitting, onStart }: Props) {
+  const { tr } = useLang()
   const [confirming, setConfirming] = useState(false)
   if (!canPerformJobAction(job, 'start')) return null
 
   if (!confirming) {
     return (
       <button type="button" className="app-btn app-btn-lime app-btn-block" disabled={isSubmitting} onClick={() => setConfirming(true)}>
-        بدء العمل
+        {tr('بدء العمل', 'Start job')}
       </button>
     )
   }
 
   return (
     <div className="app-confirm" role="group" aria-labelledby="start-confirm-title">
-      <p id="start-confirm-title" className="app-confirm-title">تأكيد البدء بالعمل</p>
+      <p id="start-confirm-title" className="app-confirm-title">{tr('تأكيد البدء بالعمل', 'Confirm you are starting the job')}</p>
       <ul className="app-confirm-points">
-        <li>سيرى العميل أن العمل قيد التنفيذ.</li>
-        <li>بعد ذلك لا يمكن للعميل إلغاء العمل.</li>
-        <li>يُحوَّل لك المبلغ المحجوز ({job.offeredPrice}) عندما يؤكد العميل إتمام العمل.</li>
-        <li>لا تؤكد إلا بعد وصولك وبدئك بالعمل؛ يُسجَّل وقت البدء.</li>
+        <li>{tr('سيرى العميل أن العمل قيد التنفيذ.', 'The client will see that the job is in progress.')}</li>
+        <li>{tr('بعد ذلك لا يمكن للعميل إلغاء العمل.', 'After that, the client can no longer cancel the job.')}</li>
+        <li>{tr('يُحوَّل لك المبلغ المحجوز', 'The held amount')} (<span dir="ltr">{job.offeredPrice}</span>) {tr('عندما يؤكد العميل إتمام العمل.', 'is released to you when the client confirms the job is done.')}</li>
+        <li>{tr('لا تؤكد إلا بعد وصولك وبدئك بالعمل؛ يُسجَّل وقت البدء.', 'Only confirm once you have arrived and started. The start time is recorded.')}</li>
       </ul>
       <div className="app-actions">
         <button type="button" className="app-btn app-btn-lime" disabled={isSubmitting} onClick={onStart}>
-          {isSubmitting ? 'جارٍ الحفظ…' : 'نعم، ابدأ العمل'}
+          {isSubmitting ? tr('جارٍ الحفظ…', 'Saving…') : tr('نعم، ابدأ العمل', 'Yes, start the job')}
         </button>
-        <button type="button" className="app-btn app-btn-ghost" disabled={isSubmitting} onClick={() => setConfirming(false)}>ليس بعد</button>
+        <button type="button" className="app-btn app-btn-ghost" disabled={isSubmitting} onClick={() => setConfirming(false)}>{tr('ليس بعد', 'Not yet')}</button>
       </div>
     </div>
   )

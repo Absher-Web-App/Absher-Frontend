@@ -1,8 +1,14 @@
 import type { ReactNode } from 'react'
 
-function Icon({ children, size = 20, filled = false }: { children: ReactNode; size?: number; filled?: boolean }) {
+function Icon({ children, size = 20, filled = false, className }: {
+  children: ReactNode
+  size?: number
+  filled?: boolean
+  className?: string
+}) {
   return (
     <svg
+      className={className}
       width={size}
       height={size}
       viewBox="0 0 24 24"
@@ -41,8 +47,9 @@ export const UsersIcon = () => (
 )
 
 /** Points left, which is "forward" on an RTL page. */
+/** Points forward: left in Arabic, right in English. */
 export const ArrowIcon = () => (
-  <Icon><path d="M19 12H5m6-6-6 6 6 6" /></Icon>
+  <Icon className="flip-ltr"><path d="M19 12H5m6-6-6 6 6 6" /></Icon>
 )
 
 export const MenuIcon = ({ open }: { open: boolean }) => (

@@ -1,7 +1,8 @@
 import { Link } from 'react-router'
 import { ArrowIcon } from '../../landing/components/LandingIcons'
+import { useLang } from '../../../shared/i18n/i18n'
 import type { OwnedPostSummary } from '../posts/posts.types'
-import { requestBadge, requestLocation, requestTiming, timingBadge } from './requestFilters'
+import { maxPriceLabel, requestBadge, requestLocation, requestTiming, timingBadge } from './requestFilters'
 
 export const CalendarIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
@@ -19,6 +20,7 @@ export const PinIcon = () => (
 const price = new Intl.NumberFormat('en', { maximumFractionDigits: 2 })
 
 export function RequestCard({ post, title, now }: { post: OwnedPostSummary; title: string; now: number }) {
+  const { tr } = useLang()
   const badge = requestBadge(post, now)
   const timing = timingBadge(post)
   const location = requestLocation(post)
@@ -37,14 +39,14 @@ export function RequestCard({ post, title, now }: { post: OwnedPostSummary; titl
         <p><CalendarIcon />{requestTiming(post, now)}</p>
         <div className="client-request-row">
           {location ? <p><PinIcon />{location}</p> : <span />}
-          <strong className="client-request-price" aria-label={`السعر الأقصى ${price.format(post.maxPrice)} دولار`}>
+          <strong className="client-request-price" aria-label={maxPriceLabel(post.maxPrice)}>
             {price.format(post.maxPrice)}$
           </strong>
         </div>
       </div>
 
       <Link className="landing-button landing-button-navy client-request-button" to={'/client/posts/' + encodeURIComponent(post.id)}>
-        عرض التفاصيل
+        {tr('عرض التفاصيل', 'View details')}
         <ArrowIcon />
       </Link>
     </li>

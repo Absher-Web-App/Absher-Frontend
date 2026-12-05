@@ -3,12 +3,13 @@ import { appConfig } from '../../app/config'
 import { Link } from 'react-router'
 import { useCategoryName } from '../../features/categories/useCategoryName'
 import { CalendarIcon, PinIcon } from '../../features/client/home/RequestCard'
-import { requestBadge, requestLocation, requestTiming, timingBadge } from '../../features/client/home/requestFilters'
+import { maxPriceLabel, requestBadge, requestLocation, requestTiming, timingBadge } from '../../features/client/home/requestFilters'
 import { useCancelOpenPost, useMyPosts } from '../../features/client/posts/posts.queries'
 import type { OwnedPostSummary } from '../../features/client/posts/posts.types'
 import { usePostExpiry } from '../../features/client/posts/usePostExpiry'
 import { ArrowIcon } from '../../features/landing/components/LandingIcons'
 import { ApiError } from '../../shared/api/apiError'
+import { useLang } from '../../shared/i18n/i18n'
 import { Skeleton, SkeletonStatus } from '../../shared/ui/Skeleton'
 import { EmptyState, PageBody, PageHero, ReceiptIcon, SectionHead, TagIcon } from '../../layouts/PageParts'
 
@@ -16,6 +17,7 @@ const MockControls = import.meta.env.DEV ? lazy(() => import('../../mocks/MockCo
 const price = new Intl.NumberFormat('en', { maximumFractionDigits: 2 })
 
 function PostCard({ post, now, title }: { post: OwnedPostSummary; now: number; title: string }) {
+  const { tr } = useLang()
   const cancel = useCancelOpenPost()
   const [confirming, setConfirming] = useState(false)
   const submitting = useRef(false)
@@ -49,10 +51,13 @@ function PostCard({ post, now, title }: { post: OwnedPostSummary; now: number; t
 
       <div className="client-request-meta">
         <p><CalendarIcon />{requestTiming(post, now)}</p>
-        <p><TagIcon />{post.offersCount} {post.offersCount === 1 ? 'عرض' : 'عروض'} من المزودين</p>
+        <p><TagIcon />{tr(
+          `${post.offersCount} ${post.offersCount === 1 ? 'عرض' : 'عروض'} من المزودين`,
+          `${post.offersCount} ${post.offersCount === 1 ? 'offer' : 'offers'} from providers`,
+        )}</p>
         <div className="client-request-row">
           {location ? <p><PinIcon />{location}</p> : <span />}
-          <strong className="client-request-price" aria-label={`السعر الأقصى ${price.format(post.maxPrice)} دولار`}>
+          <strong className="client-request-price" aria-label={maxPriceLabel(post.maxPrice)}>
             {price.format(post.maxPrice)}$
           </strong>
         </div>
@@ -60,28 +65,30 @@ function PostCard({ post, now, title }: { post: OwnedPostSummary; now: number; t
 
       {confirming && post.status === 'open' && (
         <div className="app-confirm" role="group" aria-labelledby={`cancel-${post.id}`}>
-          <p id={`cancel-${post.id}`} className="app-confirm-title">إلغاء الطلب نهائيًا؟</p>
-          <p>سيتم رفض العروض المعلّقة، ولا يمكن التراجع عن هذا الإجراء.</p>
+          <p id={`cancel-${post.id}`} className="app-confirm-title">{tr('إلغاء الطلب نهائيًا؟', 'Cancel this request for good?')}</p>
+          <p>{tr('سيتم رفض العروض المعلّقة، ولا يمكن التراجع عن هذا الإجراء.', 'Pending offers will be declined. This cannot be undone.')}</p>
           <div className="app-actions">
             <button type="button" className="app-btn app-btn-danger" disabled={cancel.isPending} onClick={confirmCancellation}>
-              {cancel.isPending ? 'جارٍ الإلغاء…' : 'تأكيد الإلغاء'}
+              {cancel.isPending ? tr('جارٍ الإلغاء…', 'Cancelling…') : tr('تأكيد الإلغاء', 'Confirm cancellation')}
             </button>
             <button type="button" className="app-btn app-btn-ghost" disabled={cancel.isPending} onClick={() => setConfirming(false)}>
-              الإبقاء على الطلب
+              {tr('الإبقاء على الطلب', 'Keep request')}
             </button>
           </div>
         </div>
       )}
-      {error && <p className="alert alert--error" role="alert">{conflict ? 'تغيّر الطلب. راجع حالته الحالية.' : 'تعذّر تأكيد الإلغاء.'}</p>}
+      {error && <p className="alert alert--error" role="alert">{conflict
+        ? tr('تغيّر الطلب. راجع حالته الحالية.', 'This request has changed. Check its current status.')
+        : tr('تعذّر تأكيد الإلغاء.', "Couldn't confirm the cancellation.")}</p>}
 
       <div className="app-card-foot">
         <Link className="landing-button landing-button-navy client-request-button" to={'/client/posts/' + encodeURIComponent(post.id)}>
-          عرض التفاصيل
+          {tr('عرض التفاصيل', 'View details')}
           <ArrowIcon />
         </Link>
         {post.status === 'open' && !confirming && (
           <button type="button" className="app-btn app-btn-danger" onClick={() => { cancel.reset(); setConfirming(true) }}>
-            إلغاء الطلب
+            {tr('إلغاء الطلب', 'Cancel request')}
           </button>
         )}
       </div>
@@ -90,9 +97,10 @@ function PostCard({ post, now, title }: { post: OwnedPostSummary; now: number; t
 }
 
 function CardsSkeleton() {
+  const { tr } = useLang()
   return (
     <>
-      <SkeletonStatus label="جارٍ تحميل طلباتك…" />
+      <SkeletonStatus label={tr('جارٍ تحميل طلباتك…', 'Loading your requests…')} />
       <ul className="client-request-grid" aria-hidden="true">
         {Array.from({ length: 6 }, (_, index) => (
           <li key={index} className="client-request">
@@ -111,55 +119,58 @@ function CardsSkeleton() {
 }
 
 export function MyPostsPage() {
+  const { lang, tr } = useLang()
   const { data, isError, isFetchNextPageError, isFetching, isFetchingNextPage, isPaused, hasNextPage, fetchNextPage, refetch } = useMyPosts()
   const posts = [...new Map(data?.pages.flatMap(page => page.items.map(post => [post.id, post] as const))).values()]
   const now = usePostExpiry(posts, refetch)
-  const categoryName = useCategoryName()
+  const arabicName = useCategoryName()
+  // The API gives both names; the posts carry only the English one.
+  const categoryName = (category: OwnedPostSummary['category']) => lang === 'en' ? category.nameEn : arabicName(category)
 
   return (
     <>
       <PageHero
-        title="طلباتي"
-        subtitle="كل طلباتك في مكان واحد: تابع العروض، وألغِ الطلبات المفتوحة التي لم تعد تحتاجها."
+        title={tr('طلباتي', 'My requests')}
+        subtitle={tr('كل طلباتك في مكان واحد: تابع العروض، وألغِ الطلبات المفتوحة التي لم تعد تحتاجها.', 'All your requests in one place: follow offers and cancel open requests you no longer need.')}
         actions={
           <Link className="landing-button landing-button-green" to="/client/posts/new">
-            اطلب خدمة جديدة
+            {tr('اطلب خدمة جديدة', 'Request a new service')}
             <ArrowIcon />
           </Link>
         }
       >
         {data && (
           <div className="app-hero-chips">
-            <span className="app-hero-chip"><strong>{posts.length}</strong> طلب</span>
-            <span className="app-hero-chip"><strong>{posts.filter(post => post.status === 'open').length}</strong> مفتوح لاستقبال العروض</span>
+            <span className="app-hero-chip"><strong>{posts.length}</strong> {tr('طلب', posts.length === 1 ? 'request' : 'requests')}</span>
+            <span className="app-hero-chip"><strong>{posts.filter(post => post.status === 'open').length}</strong> {tr('مفتوح لاستقبال العروض', 'open for offers')}</span>
           </div>
         )}
       </PageHero>
 
       <PageBody>
         {MockControls && appConfig.useMockApi && <Suspense fallback={null}><MockControls /></Suspense>}
-        <SectionHead title="جميع طلباتك" />
+        <SectionHead title={tr('جميع طلباتك', 'All your requests')} />
         {isError && !isFetchNextPageError ? (
-          <EmptyState role="alert" title="تعذّر تحميل طلباتك.">
-            <button type="button" className="landing-button landing-button-navy" disabled={isFetching} onClick={() => { void refetch() }}>إعادة المحاولة</button>
+          <EmptyState role="alert" title={tr('تعذّر تحميل طلباتك.', "Couldn't load your requests.")}>
+            <button type="button" className="landing-button landing-button-navy" disabled={isFetching} onClick={() => { void refetch() }}>{tr('إعادة المحاولة', 'Try again')}</button>
           </EmptyState>
         ) : !data ? (
-          isPaused ? <EmptyState role="status" title="بانتظار الاتصال لتحميل طلباتك…" /> : <CardsSkeleton />
+          isPaused ? <EmptyState role="status" title={tr('بانتظار الاتصال لتحميل طلباتك…', 'Waiting for a connection to load your requests…')} /> : <CardsSkeleton />
         ) : posts.length === 0 && !hasNextPage ? (
-          <EmptyState icon={<ReceiptIcon />} title="لا توجد لديك طلبات بعد.">
-            <p>أنشئ طلبك الأول وسيبدأ المزودون بإرسال عروضهم خلال دقائق.</p>
-            <Link className="landing-button landing-button-navy" to="/client/posts/new">أنشئ طلبك الأول</Link>
+          <EmptyState icon={<ReceiptIcon />} title={tr('لا توجد لديك طلبات بعد.', "You don't have any requests yet.")}>
+            <p>{tr('أنشئ طلبك الأول وسيبدأ المزودون بإرسال عروضهم خلال دقائق.', 'Create your first request and providers will start sending offers within minutes.')}</p>
+            <Link className="landing-button landing-button-navy" to="/client/posts/new">{tr('أنشئ طلبك الأول', 'Create your first request')}</Link>
           </EmptyState>
         ) : (
           <>
             <ul className="client-request-grid">
               {posts.map(post => <PostCard key={post.id} post={post} now={now} title={categoryName(post.category)} />)}
             </ul>
-            {isFetchNextPageError && <p className="alert alert--error" role="alert">تعذّر تحميل المزيد من الطلبات.</p>}
+            {isFetchNextPageError && <p className="alert alert--error" role="alert">{tr('تعذّر تحميل المزيد من الطلبات.', "Couldn't load more requests.")}</p>}
             {hasNextPage && (
               <div className="app-pager">
                 <button type="button" className="app-pager-button" disabled={isFetching} onClick={() => void fetchNextPage()}>
-                  {isFetchingNextPage ? 'جارٍ تحميل المزيد…' : 'عرض المزيد من الطلبات'}
+                  {isFetchingNextPage ? tr('جارٍ تحميل المزيد…', 'Loading more…') : tr('عرض المزيد من الطلبات', 'Show more requests')}
                 </button>
               </div>
             )}

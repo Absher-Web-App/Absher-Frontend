@@ -1,68 +1,120 @@
 import { ApiError } from '../../shared/api/apiError.ts'
+import { intlLocale, pick, type Text } from '../../shared/i18n/i18n.ts'
 import type { EarningView } from './earnings/earnings.rules.ts'
-import type { ActiveJobStatus } from './offers/offers.types.ts'
+import { jobStageInfo } from './jobs/jobs.rules.ts'
+import type { ProviderOfferStatus } from './offers/offers.types.ts'
 import type { OfferView } from './offers/offer-status.rules.ts'
 
 /*
- * Arabic wording for the provider pages. The rule modules keep their own (tested) copy;
- * these maps only decide what the designed pages show, keyed by the same states.
+ * Wording for the provider pages, in both languages (render with t()).
+ * These maps decide what the designed pages show, keyed by the same states as the rule modules.
  */
 
 export type BadgeTone = 'active' | 'waiting' | 'completed' | 'cancelled' | 'expired'
 
-export const offerViewCopy: Record<OfferView, { label: string; description: string; tone: BadgeTone }> = {
-  awaiting_client: { label: 'بانتظار العميل', description: 'لم يختر العميل عرضًا بعد.', tone: 'waiting' },
-  post_closed: { label: 'الطلب مغلق', description: 'لم يعد هذا الطلب يستقبل عروضًا.', tone: 'expired' },
-  active_job: { label: 'عمل جارٍ', description: 'اختار العميل عرضك، والمبلغ محجوز حتى إتمام العمل.', tone: 'active' },
-  job_completed: { label: 'مكتمل', description: 'أكّد العميل إتمام العمل.', tone: 'completed' },
-  not_selected: { label: 'لم يُختر', description: 'اختار العميل عرضًا آخر أو ألغى الطلب.', tone: 'expired' },
-  cancelled_by_client: { label: 'ألغاه العميل', description: 'ألغى العميل بعد اختيارك، وتُطبَّق قواعد الإلغاء على المستحقات.', tone: 'cancelled' },
-  withdrawn: { label: 'مسحوب', description: 'تم سحب هذا العرض.', tone: 'expired' },
-  out_of_sync: { label: 'جارٍ التحديث…', description: 'تغيّر هذا العرض. حدّث الصفحة لرؤية حالته الحالية.', tone: 'waiting' },
+export const offerViewCopy: Record<OfferView, { label: Text; description: Text; tone: BadgeTone }> = {
+  awaiting_client: {
+    label: { ar: 'بانتظار العميل', en: 'Waiting for client' },
+    description: { ar: 'لم يختر العميل عرضًا بعد.', en: 'The client has not chosen an offer yet.' },
+    tone: 'waiting',
+  },
+  post_closed: {
+    label: { ar: 'الطلب مغلق', en: 'Request closed' },
+    description: { ar: 'لم يعد هذا الطلب يستقبل عروضًا.', en: 'This request is no longer accepting offers.' },
+    tone: 'expired',
+  },
+  active_job: {
+    label: { ar: 'عمل جارٍ', en: 'Active job' },
+    description: { ar: 'اختار العميل عرضك، والمبلغ محجوز حتى إتمام العمل.', en: 'The client chose your offer. The payment is held until the job is done.' },
+    tone: 'active',
+  },
+  job_completed: {
+    label: { ar: 'مكتمل', en: 'Completed' },
+    description: { ar: 'أكّد العميل إتمام العمل.', en: 'The client confirmed the job is done.' },
+    tone: 'completed',
+  },
+  not_selected: {
+    label: { ar: 'لم يُختر', en: 'Not selected' },
+    description: { ar: 'اختار العميل عرضًا آخر أو ألغى الطلب.', en: 'The client chose another offer or cancelled the request.' },
+    tone: 'expired',
+  },
+  cancelled_by_client: {
+    label: { ar: 'ألغاه العميل', en: 'Cancelled by client' },
+    description: { ar: 'ألغى العميل بعد اختيارك، وتُطبَّق قواعد الإلغاء على المستحقات.', en: 'The client cancelled after choosing you. Cancellation rules apply to your payout.' },
+    tone: 'cancelled',
+  },
+  withdrawn: {
+    label: { ar: 'مسحوب', en: 'Withdrawn' },
+    description: { ar: 'تم سحب هذا العرض.', en: 'This offer was withdrawn.' },
+    tone: 'expired',
+  },
+  out_of_sync: {
+    label: { ar: 'جارٍ التحديث…', en: 'Updating…' },
+    description: { ar: 'تغيّر هذا العرض. حدّث الصفحة لرؤية حالته الحالية.', en: 'This offer changed. Refresh to see its current status.' },
+    tone: 'waiting',
+  },
 }
 
-export const jobStageCopy: Record<ActiveJobStatus, { step: 1 | 2 | 3; label: string; description: string; nextStep: string }> = {
-  assigned: {
-    step: 1,
-    label: 'تم اختيارك',
-    description: 'اختارك العميل والمبلغ محجوز. إذا ألغى العميل الآن يُسترد له المبلغ كاملًا.',
-    nextStep: 'اضغط «انطلقت للعميل» عند خروجك.',
+/** The offer's own status, as shown next to an existing offer. */
+export const offerStatusCopy: Record<ProviderOfferStatus, Text> = {
+  pending: { ar: 'بانتظار رد العميل', en: 'Awaiting client reply' },
+  accepted: { ar: 'مقبول', en: 'Accepted' },
+  rejected: { ar: 'مرفوض', en: 'Rejected' },
+  cancelled: { ar: 'ملغى', en: 'Cancelled' },
+  withdrawn: { ar: 'مسحوب', en: 'Withdrawn' },
+}
+
+/** Job stages: the rule module already words them in both languages. */
+export const jobStageCopy = jobStageInfo
+
+export const jobSteps: readonly Text[] = [jobStageInfo.assigned.label, jobStageInfo.on_the_way.label, jobStageInfo.in_progress.label]
+
+export const earningViewCopy: Record<EarningView, { label: Text; description: Text; tone: BadgeTone }> = {
+  held: {
+    label: { ar: 'محجوز', en: 'Held' },
+    description: { ar: 'المبلغ محجوز أثناء العمل، وتُحدَّد مستحقاتك عند التحويل.', en: 'The payment is held during the job. Your payout is set when it is released.' },
+    tone: 'waiting',
   },
-  on_the_way: {
-    step: 2,
-    label: 'في الطريق',
-    description: 'أنت في الطريق. إذا ألغى العميل الآن يُقسم المبلغ المحجوز مناصفة بينكما.',
-    nextStep: 'اضغط «بدء العمل» عند وصولك والبدء بالمهمة.',
+  release_pending: {
+    label: { ar: 'التحويل قيد المعالجة', en: 'Release pending' },
+    description: { ar: 'أكمل العميل العمل، وتظهر مستحقاتك بعد التسوية.', en: 'The client completed the job. Your payout appears once it is settled.' },
+    tone: 'waiting',
   },
-  in_progress: {
-    step: 3,
-    label: 'قيد التنفيذ',
-    description: 'لم يعد بإمكان العميل الإلغاء. يُحوَّل المبلغ لك عندما يؤكد العميل إتمام العمل.',
-    nextStep: 'أنهِ العمل، وسيؤكده العميل ويقيّمه.',
+  settlement_pending: {
+    label: { ar: 'التسوية قيد المعالجة', en: 'Settlement pending' },
+    description: { ar: 'تتم معالجة تسوية الإلغاء، وتظهر المبالغ بعد التأكيد.', en: 'The cancellation settlement is being processed. Amounts appear after confirmation.' },
+    tone: 'waiting',
+  },
+  released: {
+    label: { ar: 'محوّل لك', en: 'Paid to you' },
+    description: { ar: 'أكمل العميل العمل وحُوّل المبلغ لك بعد خصم رسوم المنصة.', en: 'The client completed the job and the payment was released to you, less the platform fee.' },
+    tone: 'active',
+  },
+  refunded_full: {
+    label: { ar: 'مسترد للعميل', en: 'Refunded to client' },
+    description: { ar: 'ألغى العميل قبل انطلاقك، فاستُرد المبلغ كاملًا. لا مستحقات لهذا العمل.', en: 'The client cancelled before you set off, so the full amount was refunded. No payout for this job.' },
+    tone: 'cancelled',
+  },
+  split_50_50: {
+    label: { ar: 'مقسوم 50/50', en: '50/50 split' },
+    description: { ar: 'ألغى العميل بعد انطلاقك، فقُسم المبلغ: النصف لك والنصف للعميل.', en: 'The client cancelled after you set off, so the amount was split: half to you, half to the client.' },
+    tone: 'completed',
   },
 }
 
-export const jobSteps = ['تم اختيارك', 'في الطريق', 'قيد التنفيذ'] as const
-
-export const earningViewCopy: Record<EarningView, { label: string; description: string; tone: BadgeTone }> = {
-  held: { label: 'محجوز', description: 'المبلغ محجوز أثناء العمل، وتُحدَّد مستحقاتك عند التحويل.', tone: 'waiting' },
-  release_pending: { label: 'التحويل قيد المعالجة', description: 'أكمل العميل العمل، وتظهر مستحقاتك بعد التسوية.', tone: 'waiting' },
-  settlement_pending: { label: 'التسوية قيد المعالجة', description: 'تتم معالجة تسوية الإلغاء، وتظهر المبالغ بعد التأكيد.', tone: 'waiting' },
-  released: { label: 'محوّل لك', description: 'أكمل العميل العمل وحُوّل المبلغ لك بعد خصم رسوم المنصة.', tone: 'active' },
-  refunded_full: { label: 'مسترد للعميل', description: 'ألغى العميل قبل انطلاقك، فاستُرد المبلغ كاملًا. لا مستحقات لهذا العمل.', tone: 'cancelled' },
-  split_50_50: { label: 'مقسوم 50/50', description: 'ألغى العميل بعد انطلاقك، فقُسم المبلغ: النصف لك والنصف للعميل.', tone: 'completed' },
-}
-
-/** Arabic message for a failed provider read (same cases as describeLoadError). */
-export function loadErrorMessage(error: Error, what: string) {
+/**
+ * Message for a failed provider read (same cases as describeLoadError). `what` names the data in
+ * both languages, e.g. { ar: 'عروضك', en: 'your offers' }.
+ */
+export function loadErrorMessage(error: Error, what: Text) {
   if (error instanceof ApiError) {
-    if (error.details.kind === 'invalid-response') return `وصلت بيانات ${what} بصيغة غير متوقعة.`
-    if (error.details.kind === 'network') return 'تعذّر الوصول إلى الخادم. تحقّق من اتصالك وحاول مجددًا.'
-    if (error.details.kind === 'http' && error.details.status === 403) return `لا تملك صلاحية عرض ${what}.`
+    if (error.details.kind === 'invalid-response') return pick(`وصلت بيانات ${what.ar} بصيغة غير متوقعة.`, `The server sent ${what.en} in an unexpected format.`)
+    if (error.details.kind === 'network') return pick('تعذّر الوصول إلى الخادم. تحقّق من اتصالك وحاول مجددًا.', 'Could not reach the server. Check your connection and try again.')
+    if (error.details.kind === 'http' && error.details.status === 403) return pick(`لا تملك صلاحية عرض ${what.ar}.`, `You do not have permission to view ${what.en}.`)
   }
-  return `تعذّر تحميل ${what}.`
+  return pick(`تعذّر تحميل ${what.ar}.`, `Could not load ${what.en}.`)
 }
 
 export function formatDateTime(iso: string | null | undefined) {
-  return iso ? new Date(iso).toLocaleString('ar', { dateStyle: 'medium', timeStyle: 'short' }) : '—'
+  return iso ? new Date(iso).toLocaleString(intlLocale(), { dateStyle: 'medium', timeStyle: 'short' }) : '—'
 }

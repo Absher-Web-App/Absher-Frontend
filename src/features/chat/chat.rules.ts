@@ -1,4 +1,10 @@
+import type { Lang } from '../../shared/i18n/i18n'
 import type { ChatAccount, Conversation, Message } from './chat.types'
+
+/** The post's category in the reader's language, falling back to the other one when it is empty. */
+export function categoryName({ post }: Pick<Conversation, 'post'>, lang: Lang) {
+  return lang === 'en' ? post.categoryNameEn || post.categoryNameAr : post.categoryNameAr || post.categoryNameEn
+}
 
 export function canSendInConversation(conversation: Conversation) {
   return conversation.status === 'active' &&
@@ -20,8 +26,4 @@ export function sameMessage(a: Message, b: Message) {
 
 export function compareMessages(a: Message, b: Message) {
   return timeValue(a.createdAt) - timeValue(b.createdAt) || a.id.localeCompare(b.id)
-}
-
-export function messagesPath(role: ChatAccount['role'], conversationId?: string) {
-  return `/${role}/messages` + (conversationId ? `/${encodeURIComponent(conversationId)}` : '')
 }

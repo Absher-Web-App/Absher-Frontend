@@ -1,14 +1,15 @@
 import { z } from 'zod'
+import { pick } from '../../../shared/i18n/i18n.ts'
 
 // Decimal strings avoid binary floating-point comparisons. Currency is not yet confirmed.
 export const priceSchema = z.union([z.string(), z.number().finite()])
   .transform(String)
-  .pipe(z.string().regex(/^\d{1,10}(?:\.\d{1,2})?$/, 'Enter an amount with at most two decimal places.'))
+  .pipe(z.string().regex(/^\d{1,10}(?:\.\d{1,2})?$/, { error: () => pick('أدخل مبلغًا صحيحًا بمنزلتين عشريتين كحد أقصى.', 'Enter an amount with at most two decimal places.') }))
   .transform(value => {
     const [whole, fraction = ''] = value.split('.')
     return `${BigInt(whole)}.${fraction.padEnd(2, '0')}`
   })
-  .refine(value => value !== '0.00', 'Enter an amount greater than zero.')
+  .refine(value => value !== '0.00', { error: () => pick('يجب أن يكون المبلغ أكبر من 0.', 'Enter an amount greater than zero.') })
 
 const optionalText = z.string().trim().transform(value => value || undefined).optional()
 export const feedFiltersSchema = z.object({

@@ -1,14 +1,16 @@
 import { HomeIcon, PhoneIcon } from '../../../../layouts/PageParts'
+import { useLang } from '../../../../shared/i18n/i18n'
 import { canSeeClientContact } from '../../offers/my-offers.api'
 import { telHref } from '../contact-links'
 import type { ActiveJob } from '../jobs.types'
 
 export function ClientContactCard({ job }: { job: ActiveJob }) {
+  const { tr } = useLang()
   // ActiveJob already implies this; checked again so the card can never leak by reuse.
   const contact = canSeeClientContact('accepted', job.post.status) ? job.clientContact : null
 
   if (!contact) {
-    return <p className="alert alert--info" role="status">بيانات تواصل العميل غير متاحة. حدّث الصفحة أو راجع حالة العمل.</p>
+    return <p className="alert alert--info" role="status">{tr('بيانات تواصل العميل غير متاحة. حدّث الصفحة أو راجع حالة العمل.', 'Client contact details are unavailable. Refresh the page or check the job status.')}</p>
   }
 
   const call = contact.phone ? telHref(contact.phone) : null
@@ -16,14 +18,14 @@ export function ClientContactCard({ job }: { job: ActiveJob }) {
     <div className="app-contact">
       <div className="app-contact-row">
         <PhoneIcon />
-        <span><small>رقم الهاتف</small><strong dir="ltr">{contact.phone ?? 'غير متوفر'}</strong></span>
-        {call && <a className="app-btn app-btn-lime" href={call}>اتصال</a>}
+        <span><small>{tr('رقم الهاتف', 'Phone number')}</small>{contact.phone ? <strong dir="ltr">{contact.phone}</strong> : <strong>{tr('غير متوفر', 'Not available')}</strong>}</span>
+        {call && <a className="app-btn app-btn-lime" href={call}>{tr('اتصال', 'Call')}</a>}
       </div>
       <div className="app-contact-row">
         <HomeIcon />
-        <span><small>العنوان</small><strong>{contact.exactAddress ?? 'غير متوفر'}</strong></span>
+        <span><small>{tr('العنوان', 'Address')}</small><strong>{contact.exactAddress ?? tr('غير متوفر', 'Not available')}</strong></span>
       </div>
-      <p className="app-table-note">تظهر هذه البيانات فقط ما دام العمل نشطًا، وتُحذف عند إلغائه أو اكتماله وعند تسجيل خروجك.</p>
+      <p className="app-table-note">{tr('تظهر هذه البيانات فقط ما دام العمل نشطًا، وتُحذف عند إلغائه أو اكتماله وعند تسجيل خروجك.', 'These details are shown only while the job is active. They are removed when it is cancelled or completed, and when you sign out.')}</p>
     </div>
   )
 }

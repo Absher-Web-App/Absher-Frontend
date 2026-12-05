@@ -180,6 +180,14 @@ export function createMockDatabase(clientId: string, initialPayments: readonly P
     },
     getPost: readPost,
     listPosts() { check(); return Array.from(posts.keys(), readPost).reverse() },
+    /** Jobs with an accepted offer: each one has a client–provider chat. */
+    chatJobs() {
+      check()
+      return Array.from(posts.keys()).flatMap(id => {
+        const offer = readOffers(id).find(item => item.status === 'accepted')
+        return offer ? [{ post: readPost(id), offer: { ...offer, provider: { ...offer.provider } } }] : []
+      })
+    },
     cancelPost(id: string) {
       const post = rawPost(id)
       if (post.status !== 'open') failure(409, 'Only open posts can be cancelled.')

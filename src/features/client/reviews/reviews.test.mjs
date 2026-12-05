@@ -10,7 +10,7 @@ import { validateReview } from './reviews.schema.ts'
 
 test('requires a whole-number rating and omits an empty private note', () => {
   for (const rating of [NaN, 0, 1.5, 6, '5']) {
-    assert.throws(() => validateReview({ rating }), /whole-number rating from 1 to 5/)
+    assert.throws(() => validateReview({ rating }), /اختر تقييمًا بعدد صحيح من 1 إلى 5/)
   }
   for (const rating of [1, 2, 3, 4, 5]) {
     assert.deepEqual(validateReview({ rating, privateNote: '  ' }), { rating })
@@ -103,7 +103,7 @@ test('refetches after a completion conflict without retaining the raw gateway er
   }
   const observer = new MutationObserver(client, completeAndRateOptions(client, details, []))
   const request = createCompletionRequest(postId, { rating: 5, privateNote }, source)
-  await assert.rejects(observer.mutate(request), /job changed/)
+  await assert.rejects(observer.mutate(request), /تغيّرت حالة المهمة/)
   assert.equal(client.getQueryData(details.queryKey).status, 'completed')
   assert.equal(client.getQueryData(details.queryKey).providerContact, undefined)
   assert.equal(JSON.stringify(observer.getCurrentResult()).includes(privateNote), false)

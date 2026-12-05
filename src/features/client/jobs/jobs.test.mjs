@@ -11,20 +11,20 @@ import { getClientJobActions, getJobStatusLabel } from './jobs.rules.ts'
 
 test('labels an open post using its expiry and total offer count', () => {
   const post = { id: 'post-1', status: 'open', isExpired: false, offersCount: 0 }
-  assert.equal(getJobStatusLabel(post), 'Waiting for Providers')
-  assert.equal(getJobStatusLabel({ ...post, offersCount: 5 }), 'Offers Received')
-  assert.equal(getJobStatusLabel({ ...post, isExpired: true, offersCount: 5 }), 'Expired')
+  assert.equal(getJobStatusLabel(post), 'بانتظار المزودين')
+  assert.equal(getJobStatusLabel({ ...post, offersCount: 5 }), 'وصلت عروض')
+  assert.equal(getJobStatusLabel({ ...post, isExpired: true, offersCount: 5 }), 'منتهي')
   assert.deepEqual(getClientJobActions(post), ['manageOffers', 'cancelPost'])
   assert.deepEqual(getClientJobActions({ ...post, isExpired: true }), ['cancelPost'])
 })
 
 test('allows only the documented client actions at each active and final status', () => {
   const cases = [
-    ['assigned', 'Provider Assigned', ['cancelAndReopen', 'completeAndRate']],
-    ['on_the_way', 'Provider On the Way', ['cancelAndReopen', 'completeAndRate']],
-    ['in_progress', 'Work in Progress', ['completeAndRate']],
-    ['completed', 'Completed', []],
-    ['cancelled', 'Cancelled', []],
+    ['assigned', 'تم تعيين المزوّد', ['cancelAndReopen', 'completeAndRate']],
+    ['on_the_way', 'المزوّد في الطريق', ['cancelAndReopen', 'completeAndRate']],
+    ['in_progress', 'العمل جارٍ', ['completeAndRate']],
+    ['completed', 'مكتمل', []],
+    ['cancelled', 'ملغى', []],
   ]
 
   for (const [status, label, actions] of cases) {
@@ -134,12 +134,12 @@ test('validates the reason and only includes a future expiry for expired ASAP po
   assert.equal(getCancellationPolicy(expired), 'fullRefund')
   assert.equal(getCancellationPolicy({ ...expired, status: 'on_the_way' }), 'splitHalf')
   assert.equal(isExpiredAsap(expired, now), true)
-  assert.throws(() => validateCancellation(expired, { reason: '   ' }, now), /Enter a reason/)
+  assert.throws(() => validateCancellation(expired, { reason: '   ' }, now), /اكتب سبب الإلغاء/)
   assert.throws(() => validateCancellation({ ...expired, status: 'in_progress' }, { reason: 'Try' }, now),
-    /Cancellation is unavailable/)
+    /لا يمكن إلغاء هذه المهمة/)
   assert.throws(() => validateCancellation(expired, { reason: 'Try', newExpiresAt: expired.expiresAt }, now),
-    /future/)
-  assert.throws(() => validateCancellation(expired, { reason: 'Try', newExpiresAt: 'invalid' }, now), /future/)
+    /في المستقبل/)
+  assert.throws(() => validateCancellation(expired, { reason: 'Try', newExpiresAt: 'invalid' }, now), /في المستقبل/)
   assert.deepEqual(validateCancellation(expired, { reason: ' Changed plans ' }, now), { reason: 'Changed plans' })
   assert.deepEqual(validateCancellation(expired, { reason: 'Try', newExpiresAt: future }, now),
     { reason: 'Try', newExpiresAt: future })
@@ -219,9 +219,9 @@ test('reloads job details after a 409 and prevents sending a stale preview', asy
   }
   const mutation = new MutationObserver(client, cancelAndReopenOptions(client, details, source, []))
   const request = { postId, expiredAsap: false, acceptedAmount: client.getQueryData(details.queryKey).acceptedAmount, input: { reason: 'Changed plans' } }
-  await assert.rejects(mutation.mutate({ ...request, policy: 'fullRefund' }), /job changed/)
+  await assert.rejects(mutation.mutate({ ...request, policy: 'fullRefund' }), /تغيّرت حالة المهمة/)
   assert.equal(attempts, 0)
-  await assert.rejects(mutation.mutate({ ...request, policy: 'splitHalf' }), /job changed/)
+  await assert.rejects(mutation.mutate({ ...request, policy: 'splitHalf' }), /تغيّرت حالة المهمة/)
   assert.equal(attempts, 1)
   assert.equal(client.getQueryData(details.queryKey).status, 'in_progress')
 })

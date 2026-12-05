@@ -9,7 +9,7 @@ test('accepts a 1,000-character private note and rejects 1,001 characters', () =
     assert.deepEqual(validateReview({ rating: 5, privateNote: `  ${privateNote}  ` }), { rating: 5, privateNote })
     assert.throws(
       () => validateReview({ rating: 5, privateNote: privateNote + character }),
-      /Private note must be 1,000 characters or fewer/,
+      /يجب ألا تتجاوز الملاحظة الخاصة 1,000 حرف/,
     )
   }
 })

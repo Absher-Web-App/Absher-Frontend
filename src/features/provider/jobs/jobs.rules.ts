@@ -1,3 +1,4 @@
+import type { Text } from '../../../shared/i18n/i18n.ts'
 import { priceMinorUnits } from '../feed/feedFilters.schema.ts'
 import { activeJobStatuses } from '../offers/offers.types.ts'
 import type { ActiveJobStatus, OfferPostStatus } from '../offers/offers.types.ts'
@@ -9,9 +10,9 @@ export function isActiveJobStatus(status: OfferPostStatus): status is ActiveJobS
 export interface JobStageInfo {
   /** 1 = assigned, 2 = on the way, 3 = in progress. */
   step: 1 | 2 | 3
-  label: string
-  description: string
-  nextStep: string
+  label: Text
+  description: Text
+  nextStep: Text
 }
 
 /** Provider job actions and the single transition each one is allowed to make. */
@@ -43,24 +44,33 @@ export function onTheWayCancellationSplit(heldAmount: string | number) {
   return { providerPayout: providerCents / 100, clientRefund: (totalCents - providerCents) / 100 }
 }
 
-/** Locked lifecycle rules (blueprint 4.4), phrased for the provider. */
+/** Locked lifecycle rules (blueprint 4.4), phrased for the provider in both languages. */
 export const jobStageInfo: Record<ActiveJobStatus, JobStageInfo> = {
   assigned: {
     step: 1,
-    label: 'Assigned',
-    description: 'The client chose you and the payment is held. If the client cancels now, they get a full refund.',
-    nextStep: 'Tap "Left my place" when you set off.',
+    label: { ar: 'تم اختيارك', en: 'Assigned' },
+    description: {
+      ar: 'اختارك العميل والمبلغ محجوز. إذا ألغى العميل الآن يُسترد له المبلغ كاملًا.',
+      en: 'The client chose you and the payment is held. If the client cancels now, they get a full refund.',
+    },
+    nextStep: { ar: 'اضغط «انطلقت للعميل» عند خروجك.', en: 'Tap "I\'m on my way" when you set off.' },
   },
   on_the_way: {
     step: 2,
-    label: 'On the way',
-    description: 'You have left. If the client cancels now, the held payment is split 50/50 with you.',
-    nextStep: 'Tap "Start job" when you arrive and begin the work.',
+    label: { ar: 'في الطريق', en: 'On the way' },
+    description: {
+      ar: 'أنت في الطريق. إذا ألغى العميل الآن يُقسم المبلغ المحجوز مناصفة بينكما.',
+      en: 'You are on your way. If the client cancels now, the held payment is split 50/50 between you.',
+    },
+    nextStep: { ar: 'اضغط «بدء العمل» عند وصولك والبدء بالمهمة.', en: 'Tap "Start job" when you arrive and begin the work.' },
   },
   in_progress: {
     step: 3,
-    label: 'In progress',
-    description: 'The client can no longer cancel. The payment is released when the client marks the job as done.',
-    nextStep: 'Finish the work. The client completes and rates the job.',
+    label: { ar: 'قيد التنفيذ', en: 'In progress' },
+    description: {
+      ar: 'لم يعد بإمكان العميل الإلغاء. يُحوَّل المبلغ لك عندما يؤكد العميل إتمام العمل.',
+      en: 'The client can no longer cancel. The payment is released to you when the client marks the job as done.',
+    },
+    nextStep: { ar: 'أنهِ العمل، وسيؤكده العميل ويقيّمه.', en: 'Finish the work. The client will confirm and rate the job.' },
   },
 }

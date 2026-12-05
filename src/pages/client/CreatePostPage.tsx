@@ -8,38 +8,40 @@ import { createPostSchema } from '../../features/client/posts/createPost.schema'
 import { createPost } from '../../features/client/posts/posts.api'
 import { LocationFields } from '../../shared/map/LocationFields'
 import { queryKeys } from '../../shared/lib/queryKeys'
+import { useLang } from '../../shared/i18n/i18n'
 import { Skeleton } from '../../shared/ui/Skeleton'
 import { ShieldIcon } from '../../features/landing/components/LandingIcons'
 import { InfoIcon, PageBody, PageHero } from '../../layouts/PageParts'
 
 function CategoryPicker() {
+  const { lang, tr } = useLang()
   const { data, isFetching, isPaused, refetch } = useCategories()
 
   if (!data) {
-    if (isPaused) return <p className="alert alert--loading" role="status">بانتظار الاتصال لتحميل الفئات…</p>
+    if (isPaused) return <p className="alert alert--loading" role="status">{tr('بانتظار الاتصال لتحميل الفئات…', 'Waiting for a connection to load categories…')}</p>
     if (isFetching) {
       return (
-        <div className="app-choices" role="status" aria-label="جارٍ تحميل الفئات…">
+        <div className="app-choices" role="status" aria-label={tr('جارٍ تحميل الفئات…', 'Loading categories…')}>
           {Array.from({ length: 4 }, (_, index) => <Skeleton key={index} style={{ height: 64, borderRadius: 12 }} />)}
         </div>
       )
     }
     return (
       <div className="app-actions">
-        <p className="alert alert--error" role="alert">تعذّر تحميل الفئات.</p>
-        <button type="button" className="app-btn app-btn-ghost" onClick={() => { void refetch() }}>إعادة المحاولة</button>
+        <p className="alert alert--error" role="alert">{tr('تعذّر تحميل الفئات.', "Couldn't load categories.")}</p>
+        <button type="button" className="app-btn app-btn-ghost" onClick={() => { void refetch() }}>{tr('إعادة المحاولة', 'Try again')}</button>
       </div>
     )
   }
 
-  if (!data.length) return <p className="alert alert--info" role="status">لا توجد فئات متاحة حاليًا.</p>
+  if (!data.length) return <p className="alert alert--info" role="status">{tr('لا توجد فئات متاحة حاليًا.', 'No categories are available right now.')}</p>
 
   return (
-    <div className="app-choices" role="radiogroup" aria-label="فئة الخدمة">
+    <div className="app-choices" role="radiogroup" aria-label={tr('فئة الخدمة', 'Service category')}>
       {data.map(category => (
         <label key={category.id} className="app-choice">
           <input type="radio" name="categoryId" value={category.id} required />
-          {category.nameAr || category.nameEn}
+          {lang === 'en' ? category.nameEn : category.nameAr || category.nameEn}
         </label>
       ))}
     </div>
@@ -47,6 +49,7 @@ function CategoryPicker() {
 }
 
 export function CreatePostPage() {
+  const { tr } = useLang()
   const session = useSession()
   const categories = useCategories()
   const navigate = useNavigate()
@@ -72,7 +75,7 @@ export function CreatePostPage() {
     }
     const category = categories.data?.find(item => item.id === parsed.data.categoryId)
     if (!category) {
-      setErrors(['اختر فئة متاحة.'])
+      setErrors([tr('اختر فئة متاحة.', 'Choose an available category.')])
       return
     }
     busy.current = true
@@ -85,7 +88,7 @@ export function CreatePostPage() {
       void cache.invalidateQueries({ queryKey: queryKeys.clientPosts(current.user.id) })
       if (form.isConnected) navigate('/client/posts/' + encodeURIComponent(id), { state: { published: true } })
     } catch {
-      setErrors(['تعذّر تأكيد نشر الطلب. بياناتك ما زالت محفوظة هنا.'])
+      setErrors([tr('تعذّر تأكيد نشر الطلب. بياناتك ما زالت محفوظة هنا.', "Couldn't confirm your request was posted. Your details are still here.")])
     } finally {
       busy.current = false
       setPending(false)
@@ -95,53 +98,53 @@ export function CreatePostPage() {
   return (
     <>
       <PageHero
-        title="اطلب خدمة جديدة"
-        subtitle="صف مهمتك وحدّد ميزانيتك، وسيتنافس مزودو الخدمة القريبون منك على تقديم أفضل العروض."
-        back={{ to: '/client', label: 'طلباتي' }}
+        title={tr('اطلب خدمة جديدة', 'Request a new service')}
+        subtitle={tr('صف مهمتك وحدّد ميزانيتك، وسيتنافس مزودو الخدمة القريبون منك على تقديم أفضل العروض.', 'Describe your task and set your budget, and nearby providers will compete to send you the best offers.')}
+        back={{ to: '/client', label: tr('طلباتي', 'My requests') }}
       />
 
       <PageBody className="app-split">
-        <form className="app-form" onSubmit={submit} aria-label="تفاصيل الطلب">
+        <form className="app-form" onSubmit={submit} aria-label={tr('تفاصيل الطلب', 'Request details')}>
           <fieldset className="app-form-section" disabled={pending}>
-            <legend><span className="app-step-number">1</span>ما الخدمة التي تحتاجها؟</legend>
+            <legend><span className="app-step-number">1</span>{tr('ما الخدمة التي تحتاجها؟', 'What service do you need?')}</legend>
             <CategoryPicker />
           </fieldset>
 
           <fieldset className="app-form-section" disabled={pending}>
-            <legend><span className="app-step-number">2</span>صف المهمة</legend>
+            <legend><span className="app-step-number">2</span>{tr('صف المهمة', 'Describe the task')}</legend>
             <label className="app-field">
-              وصف المهمة
-              <span className="app-field-hint">اذكر ما يلزم إنجازه بدقة، وأي تفاصيل تساعد المزوّد على تسعير عرضه.</span>
+              {tr('وصف المهمة', 'Task description')}
+              <span className="app-field-hint">{tr('اذكر ما يلزم إنجازه بدقة، وأي تفاصيل تساعد المزوّد على تسعير عرضه.', 'Say exactly what needs doing, plus any details that help providers price their offer.')}</span>
               <textarea name="description" required rows={5} />
             </label>
           </fieldset>
 
           <fieldset className="app-form-section" disabled={pending}>
-            <legend><span className="app-step-number">3</span>الميزانية والتوقيت</legend>
+            <legend><span className="app-step-number">3</span>{tr('الميزانية والتوقيت', 'Budget and timing')}</legend>
             <div className="app-fields">
               <label className="app-field">
-                السعر الأقصى
+                {tr('السعر الأقصى', 'Maximum price')}
                 <span className="app-affix">
                   <input name="max_price" inputMode="decimal" dir="ltr" required />
                   <span className="app-affix-sign" aria-hidden="true">$</span>
                 </span>
               </label>
               <div className="app-field">
-                <span id="timing-label">التوقيت</span>
+                <span id="timing-label">{tr('التوقيت', 'Timing')}</span>
                 <div className="app-segment" role="radiogroup" aria-labelledby="timing-label">
                   <label>
                     <input type="radio" name="timing_type" value="asap" checked={timing === 'asap'} onChange={() => setTiming('asap')} />
-                    بأسرع وقت
+                    {tr('بأسرع وقت', 'As soon as possible')}
                   </label>
                   <label>
                     <input type="radio" name="timing_type" value="scheduled" checked={timing === 'scheduled'} onChange={() => setTiming('scheduled')} />
-                    مجدول
+                    {tr('مجدول', 'Scheduled')}
                   </label>
                 </div>
               </div>
               <label className="app-field app-field-wide">
-                {timing === 'asap' ? 'آخر موعد لاستقبال العروض' : 'موعد التنفيذ'}
-                <span className="app-field-hint">بالتوقيت المحلي لجهازك.</span>
+                {timing === 'asap' ? tr('آخر موعد لاستقبال العروض', 'Deadline for offers') : tr('موعد التنفيذ', 'Service time')}
+                <span className="app-field-hint">{tr('بالتوقيت المحلي لجهازك.', "In your device's local time.")}</span>
                 <input key={timing} type="datetime-local" name="localTime" required />
               </label>
             </div>
@@ -151,31 +154,31 @@ export function CreatePostPage() {
             locating={locating}
             onLocatingChange={setLocating}
             disabled={pending}
-            legend={<><span className="app-step-number">4</span>أين تُنفَّذ الخدمة؟</>}
+            legend={<><span className="app-step-number">4</span>{tr('أين تُنفَّذ الخدمة؟', 'Where is the service needed?')}</>}
           />
 
           {errors.length > 0 && <ul className="alert alert--error" role="alert">{errors.map(message => <li key={message}>{message}</li>)}</ul>}
 
           <div className="app-form-submit">
-            <p>بعد النشر ستصلك العروض في صفحة الطلب، ولن تدفع شيئًا حتى تختار عرضًا.</p>
+            <p>{tr('بعد النشر ستصلك العروض في صفحة الطلب، ولن تدفع شيئًا حتى تختار عرضًا.', "Once posted, offers arrive on the request page. You pay nothing until you choose one.")}</p>
             <button type="submit" className="app-btn app-btn-lime" disabled={pending || locating || !categories.data?.length}>
-              {pending ? 'جارٍ النشر…' : 'نشر الطلب'}
+              {pending ? tr('جارٍ النشر…', 'Posting…') : tr('نشر الطلب', 'Post request')}
             </button>
           </div>
         </form>
 
-        <aside className="app-stack app-sticky" aria-label="كيف يعمل الطلب">
+        <aside className="app-stack app-sticky" aria-label={tr('كيف يعمل الطلب', 'How requests work')}>
           <section className="app-card">
-            <h2 className="app-card-title">كيف يعمل؟</h2>
+            <h2 className="app-card-title">{tr('كيف يعمل؟', 'How it works')}</h2>
             <ol className="app-how">
-              <li><div><strong>انشر طلبك</strong><span>حدّد الخدمة والميزانية والموعد المناسب لك.</span></div></li>
-              <li><div><strong>قارن العروض</strong><span>يرسل المزودون أسعارهم، وتطّلع على ملف كل منهم.</span></div></li>
-              <li><div><strong>اختر الأنسب</strong><span>يُحجز المبلغ بأمان حتى تتم المهمة.</span></div></li>
-              <li><div><strong>أكمل وقيّم</strong><span>عند انتهاء المهمة أكّدها وقيّم المزوّد.</span></div></li>
+              <li><div><strong>{tr('انشر طلبك', 'Post your request')}</strong><span>{tr('حدّد الخدمة والميزانية والموعد المناسب لك.', 'Choose the service, budget and time that suit you.')}</span></div></li>
+              <li><div><strong>{tr('قارن العروض', 'Compare offers')}</strong><span>{tr('يرسل المزودون أسعارهم، وتطّلع على ملف كل منهم.', 'Providers send their prices, and you can view each profile.')}</span></div></li>
+              <li><div><strong>{tr('اختر الأنسب', 'Choose the best fit')}</strong><span>{tr('يُحجز المبلغ بأمان حتى تتم المهمة.', 'The amount is held securely until the task is done.')}</span></div></li>
+              <li><div><strong>{tr('أكمل وقيّم', 'Complete and rate')}</strong><span>{tr('عند انتهاء المهمة أكّدها وقيّم المزوّد.', 'When the task is done, confirm it and rate the provider.')}</span></div></li>
             </ol>
           </section>
-          <p className="app-note"><ShieldIcon />لا يظهر رقمك ولا عنوانك التفصيلي إلا للمزوّد الذي تختار عرضه.</p>
-          <p className="app-note"><InfoIcon />يمكنك إلغاء الطلب مجانًا ما دام مفتوحًا ولم تختر أي عرض.</p>
+          <p className="app-note"><ShieldIcon />{tr('لا يظهر رقمك ولا عنوانك التفصيلي إلا للمزوّد الذي تختار عرضه.', 'Your number and exact address are shown only to the provider whose offer you accept.')}</p>
+          <p className="app-note"><InfoIcon />{tr('يمكنك إلغاء الطلب مجانًا ما دام مفتوحًا ولم تختر أي عرض.', 'You can cancel for free while the request is open and no offer is accepted.')}</p>
         </aside>
       </PageBody>
     </>

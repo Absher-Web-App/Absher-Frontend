@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { useRetryAfter } from "../../../shared/api/useRetryAfter";
+import { useLang } from "../../../shared/i18n/i18n";
 import { getClientReturnTo, getProviderReturnTo } from "../returnTo";
 import { normalizeEmail, supportsPasswordReset } from "../auth.api";
 import {
@@ -30,6 +31,7 @@ export function LoginForm({
   disabled,
   provider,
 }: LoginFormProps) {
+  const { tr } = useLang();
   const { pending, run } = usePendingSubmit();
   const [failure, setFailure] = useState<unknown>(null);
   const cooldown = useRetryAfter(failure);
@@ -47,7 +49,7 @@ export function LoginForm({
     const password = read("password");
     const nextErrors: FieldErrors = {
       email: validateEmail(email),
-      password: password ? undefined : "أدخل كلمة السر.",
+      password: password ? undefined : tr("أدخل كلمة السر.", "Enter your password."),
     };
     setErrors(nextErrors);
     setFailure(null);
@@ -73,12 +75,12 @@ export function LoginForm({
           {message}
         </p>
       )}
-      {cooldown.blocked && <p className="alert alert--warning" role="status">{cooldown.seconds} ث</p>}
+      {cooldown.blocked && <p className="alert alert--warning" role="status">{tr(`${cooldown.seconds} ث`, `${cooldown.seconds}s`)}</p>}
       <fieldset disabled={pending || disabled || cooldown.blocked}>
         <AuthField
           name="email"
-          label="البريد الإلكتروني :"
-          placeholder="البريد الإلكتروني"
+          label={tr("البريد الإلكتروني :", "Email:")}
+          placeholder={tr("البريد الإلكتروني", "Email")}
           type="email"
           autoComplete="email"
           defaultValue={initialEmail}
@@ -87,8 +89,8 @@ export function LoginForm({
         />
         <AuthField
           name="password"
-          label="كلمة السر :"
-          placeholder="كلمة السر"
+          label={tr("كلمة السر :", "Password:")}
+          placeholder={tr("كلمة السر", "Password")}
           type="password"
           autoComplete="current-password"
           icon={<LockIcon />}
@@ -100,20 +102,20 @@ export function LoginForm({
             to="/forgot-password"
             state={{ returnTo }}
           >
-            نسيت كلمة السر ؟
+            {tr("نسيت كلمة السر ؟", "Forgot password?")}
           </Link>
         )}
         <button className="auth-submit" type="submit">
-          {pending ? "جارٍ تسجيل الدخول…" : "تسجيل الدخول"}
+          {pending ? tr("جارٍ تسجيل الدخول…", "Signing in…") : tr("تسجيل الدخول", "Sign in")}
         </button>
       </fieldset>
       <p className="auth-switch">
-        ليس لديك حساب بعد؟{" "}
+        {tr("ليس لديك حساب بعد؟", "Don't have an account yet?")}{" "}
         <Link
           to={provider ? "/register/provider" : "/register/client"}
           state={{ returnTo: provider ? getProviderReturnTo(returnTo) : getClientReturnTo(returnTo) }}
         >
-          إنشاء حساب
+          {tr("إنشاء حساب", "Create account")}
         </Link>{" "}
       </p>
     </form>

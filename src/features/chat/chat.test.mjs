@@ -114,30 +114,31 @@ test('the thread keeps one message across optimistic send, socket echo and REST 
     if (url.pathname.endsWith('/read')) return Response.json({ conversationId: ids.conversation, readAt: later })
     return Response.json(conversation())
   })
-  const { ConversationInbox } = await h.load('features/chat/components/ConversationInbox.tsx')
+  const { PostChat } = await h.load('features/chat/components/ChatLinks.tsx')
   const { chatEventHandlers } = await h.load('features/chat/chat.realtime.ts')
   const handlers = chatEventHandlers(h.client, owner, () => {})
-  await h.render(() => createElement(MemoryRouter, { initialEntries: ['/client/messages/' + ids.conversation] },
+  // The chat is part of the request page once an offer is accepted.
+  await h.render(() => createElement(MemoryRouter, { initialEntries: ['/client/posts/' + ids.post] },
     createElement(Routes, null, createElement(Route, {
-      path: '/client/messages/:conversationId?', element: createElement(ConversationInbox),
+      path: '/client/posts/:postId', element: createElement(PostChat, { postId: ids.post }),
     }))))
   await h.waitFor(() => h.find('textarea'))
   await h.fill('textarea', 'Testing deduplication')
   await h.submit('.chat-composer')
-  await h.waitFor(() => sendResponse && h.find('.chat-timeline li')?.textContent.includes('Sending'))
+  await h.waitFor(() => sendResponse && h.find('.chat-timeline li')?.textContent.includes('جارٍ الإرسال…'))
   pendingMessage = message({ senderId: ids.client, createdAt: later, ...draftPayload })
   await h.act(async () => {
     handlers['chat:message:new'](pendingMessage)
     handlers['chat:message:new'](pendingMessage)
     sendResponse(Response.json(pendingMessage, { status: 201 }))
   })
-  await h.waitFor(() => h.find('.chat-timeline li')?.textContent.includes('Sent'))
+  await h.waitFor(() => h.find('.chat-timeline li')?.textContent.includes('أُرسلت'))
   assert.equal(h.container.querySelectorAll('.chat-timeline li').length, 1)
   await h.act(async () => handlers['chat:conversation:read']({
     conversationId: ids.conversation, readerId: ids.provider, readAt: later,
   }))
-  await h.waitFor(() => h.find('.chat-timeline li')?.textContent.includes('Seen'))
-  const older = [...h.container.querySelectorAll('button')].find(button => button.textContent === 'Load older messages')
+  await h.waitFor(() => h.find('.chat-timeline li')?.textContent.includes('تمت القراءة'))
+  const older = [...h.container.querySelectorAll('button')].find(button => button.textContent === 'تحميل الرسائل الأقدم')
   await h.act(async () => older.click())
   await h.waitFor(() => h.container.querySelectorAll('.chat-timeline li').length === 2)
   assert.match(h.find('.chat-timeline li').textContent, /Earlier message/)
@@ -166,7 +167,7 @@ test('auto-read waits for visibility, and closing a conversation preserves histo
     const query = useConversation(owner, ids.conversation)
     return query.data && createElement(ChatThread, { account: owner, conversation: query.data })
   }
-  await h.render(Thread)
+  await h.render(() => createElement(MemoryRouter, null, createElement(Thread)))
   await h.waitFor(() => h.find('.chat-timeline li'))
   await h.act(async () => { await new Promise(resolve => setTimeout(resolve, 550)) })
   assert.equal(reads, 0)
@@ -180,7 +181,7 @@ test('auto-read waits for visibility, and closing a conversation preserves histo
     conversationId: ids.conversation, offerId: ids.offer, postId: ids.post,
     status: 'closed', closedReason: 'cancelled', closedAt: later,
   }))
-  await h.waitFor(() => /was cancelled/.test(h.container.textContent))
+  await h.waitFor(() => /أُلغيت هذه المهمة/.test(h.container.textContent))
   assert.match(h.find('.chat-timeline').textContent, /On my way/)
   assert.equal(h.find('textarea'), null)
 })

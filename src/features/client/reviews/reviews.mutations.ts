@@ -29,6 +29,7 @@ export function createCompletionRequest(postId: string, input: CompleteAndRateIn
 type JobQuery = ReturnType<typeof jobDetailsOptions>
 
 import { isConflict } from '../../../shared/api/isConflict.ts'
+import { pick } from '../../../shared/i18n/i18n.ts'
 
 export function completeAndRateOptions(
   client: QueryClient,
@@ -44,7 +45,7 @@ export function completeAndRateOptions(
       try {
         const latest = await client.fetchQuery({ ...details, staleTime: 0 })
         if (latest.id !== request.postId || !getClientJobActions(latest).includes('completeAndRate')) {
-          throw new Error('This job is no longer available for completion.')
+          throw new Error(pick('لم يعد بالإمكان إنهاء هذه المهمة.', 'This job is no longer available for completion.'))
         }
 
         const queryKeys = latest.assignedProviderId
@@ -65,8 +66,8 @@ export function completeAndRateOptions(
             refreshRelated(),
           ])
           throw new Error(!result.ok && result.conflict
-            ? 'The job changed. Review the updated details before completing it.'
-            : 'Could not confirm job completion. Check its current status before trying again.')
+            ? pick('تغيّرت حالة المهمة. راجع التفاصيل المحدّثة قبل إنهائها.', 'The job changed. Review the updated details before completing it.')
+            : pick('تعذّر تأكيد إنهاء المهمة. تحقّق من حالتها الحالية قبل المحاولة مجددًا.', 'Could not confirm job completion. Check its current status before trying again.'))
         }
 
         await replaceJobDetails(client, details.queryKey, result.post)

@@ -1,0 +1,213 @@
+/* Favorite providers: the heart button and the favorites page. */
+
+.favorite-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid #dbe7ee;
+  background: #ffffff;
+  color: #5b6b7b;
+  font: inherit;
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease, transform 0.15s ease;
+}
+
+/* Inside page layouts an svg in a flex button can shrink to nothing; keep the heart its size. */
+.favorite-button svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.favorite-button:hover {
+  border-color: #f3b8bf;
+  color: #d6334a;
+}
+
+.favorite-button[aria-pressed='true'] {
+  border-color: #f6c9cf;
+  background: #fff1f3;
+  color: #d6334a;
+}
+
+.favorite-button:active {
+  transform: scale(0.94);
+}
+
+.favorite-button:focus-visible {
+  outline: 2px solid #124e78;
+  outline-offset: 2px;
+}
+
+.favorite-button--icon {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.favorite-button--label {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+/* Favorites page */
+
+.favorites-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.favorite-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid var(--app-border, #e3eefc);
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: var(--app-shadow, 0 4px 14px rgba(5, 22, 40, 0.07));
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.favorite-card:hover {
+  box-shadow: var(--app-shadow-hover, 0 10px 28px rgba(5, 22, 40, 0.12));
+  transform: translateY(-2px);
+}
+
+.favorite-card-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-inline-end: 48px;
+}
+
+.favorite-card-head > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.favorite-card .favorite-button {
+  position: absolute;
+  inset-block-start: 16px;
+  inset-inline-end: 16px;
+}
+
+.favorite-card-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #dbecf1;
+  color: #051628;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.favorite-card-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.favorite-card-name {
+  margin: 0;
+  overflow: hidden;
+  color: #051628;
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.favorite-card-city {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 2px 0 0;
+  color: #5b6b7b;
+  font-size: 0.9rem;
+}
+
+.favorite-card-city svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+/* Rating and finished jobs, on a tinted strip across the card. */
+.favorite-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f4fbfb;
+  color: #5b6b7b;
+  font-size: 0.9rem;
+}
+
+.favorite-card-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.favorite-card-meta svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.favorite-card-rating {
+  color: #9a6a00;
+  font-weight: 600;
+}
+
+.favorite-card .favorite-card-link {
+  margin-top: auto;
+  color: #ffffff;
+  text-align: center;
+}
+
+.favorite-card .favorite-card-link:hover {
+  color: #ffffff;
+}
+
+.favorites-note {
+  margin: 0 0 18px;
+  color: #5b6b7b;
+  font-size: 0.92rem;
+}
+
+/* Placement next to the offer price, in the profile popup and on the profile page. */
+.post-offer-side {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+}
+
+.provider-dialog-identity .provider-dialog-favorite {
+  align-self: flex-start;
+  margin-inline-start: auto;
+}
+
+.app-profile .favorite-button--label {
+  margin-top: 14px;
+}

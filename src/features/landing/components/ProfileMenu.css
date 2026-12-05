@@ -1,0 +1,77 @@
+.profile-menu {
+  position: relative;
+  display: inline-flex;
+  color: #172f46;
+}
+
+.profile-menu-trigger {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border: 1px solid #dce5ed;
+  border-radius: 999px;
+  background: #f7fafc;
+  color: #123d62;
+  cursor: pointer;
+}
+
+.profile-menu-trigger[aria-expanded="true"],
+.profile-menu-trigger:hover {
+  background: #eaf1f7;
+}
+
+.profile-menu :is(button, a):focus-visible {
+  outline: 2px solid #124e78;
+  outline-offset: -2px;
+}
+
+.profile-menu-panel {
+  position: absolute;
+  z-index: 20;
+  inset-block-start: calc(100% + 0.45rem);
+  inset-inline-end: 0;
+  min-width: 12rem;
+  margin: 0;
+  padding: 0.35rem;
+  list-style: none;
+  border: 1px solid #dce5ed;
+  border-radius: 0.8rem;
+  background: #fff;
+  box-shadow: 0 10px 28px #142f4524;
+  text-align: start;
+}
+
+.profile-menu-panel :is(a, button) {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 0;
+  border-radius: 0.55rem;
+  background: none;
+  color: #123d62;
+  font: inherit;
+  font-size: 0.95rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.profile-menu-panel :is(a, button):hover {
+  background: #f1f5f9;
+}
+
+.profile-menu-separator {
+  margin-block-start: 0.3rem;
+  padding-block-start: 0.3rem;
+  border-block-start: 1px solid #dce5ed;
+}
+
+.profile-menu-panel .profile-menu-logout {
+  color: #b42318;
+}
+
+.profile-menu-panel .profile-menu-logout:hover {
+  background: #fef3f2;
+}

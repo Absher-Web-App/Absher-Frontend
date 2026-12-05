@@ -142,7 +142,7 @@ test('cancel-and-reopen at each stage: refund, split, or locked', async () => {
 test('network failure after the write: one request, honest message, and the refetch shows it was saved', async t => {
   const { store, act, requests } = harness(t, { loseJobActionResponses: true })
   const error = await act('mock-post-2', 'depart').catch(e => e)
-  assert.match(error.message, /may not have been saved/)
+  assert.match(error.message, /ربما لم يُحفظ تحديثك/)
   assert.equal(error.cause.details.kind, 'network')
   assert.deepEqual(requests, ['depart']) // never retried automatically
   assert.equal((await snapshot(store, 'mock-post-2')).postStatus, 'on_the_way')
@@ -152,7 +152,7 @@ test('network failure before the write: nothing changes and the job is still act
   const { act, client, jobs } = harness(t)
   const offline = async () => { throw new ApiError('Could not reach the API gateway.', { kind: 'network' }) }
   const error = await act('mock-post-2', 'depart', offline).catch(e => e)
-  assert.match(error.message, /may not have been saved/)
+  assert.match(error.message, /ربما لم يُحفظ تحديثك/)
   const job = findActiveJob(client.getQueryData(jobs.queryKey), 'mock-post-2')
   assert.equal(job.post.status, 'assigned')
   assert.equal(canPerformJobAction(job, 'depart'), true)

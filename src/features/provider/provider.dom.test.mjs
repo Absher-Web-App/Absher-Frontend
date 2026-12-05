@@ -37,20 +37,20 @@ test('verification renders all four statuses with the appropriate upload control
       verification: { verificationStatus, hasIdDocument, verificationRejectionReason } })
 
   await render('unverified')
-  assert.match(h.container.textContent, /Unverified.*before submitting offers/)
-  assert.equal(h.find('label[for="verification-photo"]').textContent, 'ID photo')
+  assert.match(h.container.textContent, /غير موثّق.*قبل تقديم العروض/)
+  assert.equal(h.find('label[for="verification-photo"]').textContent, 'صورة الهوية')
   assert.equal(h.find('#verification-photo').accept, 'image/jpeg,image/png,image/webp')
 
   await render('pending', true)
-  assert.match(h.container.textContent, /Pending review.*ID photo is on file/)
-  assert.equal(h.find('button[type="submit"]').textContent, 'Replace photo')
+  assert.match(h.container.textContent, /قيد المراجعة.*صورة هويتك محفوظة/)
+  assert.equal(h.find('button[type="submit"]').textContent, 'استبدال الصورة')
 
   await render('rejected', true, 'Photo is blurred')
-  assert.match(h.container.textContent, /Rejected.*Rejection reason.*Photo is blurred/)
+  assert.match(h.container.textContent, /مرفوض.*سبب الرفض.*Photo is blurred/)
   assert.ok(h.find('form'))
 
   await render('verified', true)
-  assert.match(h.container.textContent, /Verified/)
+  assert.match(h.container.textContent, /تم التحقق من هويتك/)
   assert.equal(h.find('form'), null)
 })
 
@@ -73,16 +73,16 @@ test('mock verification validates, prevents duplicate uploads and releases local
   await h.waitFor(() => h.find(form))
 
   await h.submit(form)
-  assert.match(h.find('#verification-error').textContent, /Choose an ID photo/)
+  assert.match(h.find('#verification-error').textContent, /اختر صورة هوية/)
   await chooseVerificationFile(h, new File(['id'], 'id.svg', { type: 'image/svg+xml' }))
-  assert.match(h.find('#verification-error').textContent, /JPEG, PNG, or WebP/)
+  assert.match(h.find('#verification-error').textContent, /JPEG أو PNG أو WebP/)
   await chooseVerificationFile(h, new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'big.png', { type: 'image/png' }))
-  assert.match(h.find('#verification-error').textContent, /up to 5 MB/)
+  assert.match(h.find('#verification-error').textContent, /5 ميغابايت/)
   assert.deepEqual(created, [])
 
   await chooseVerificationFile(h, new File(['id'], 'old.png', { type: 'image/png' }))
   await chooseVerificationFile(h, new File(['image'], 'id.webp', { type: 'image/webp' }))
-  assert.match(h.container.textContent, /id\.webp \(5 bytes\)/)
+  assert.match(h.container.textContent, /id\.webp \(5 بايت\)/)
   assert.equal(h.find('.verification-selection img').getAttribute('src'), 'blob:local/id.webp')
   assert.deepEqual(revoked, ['blob:local/old.png'])
 
@@ -91,10 +91,10 @@ test('mock verification validates, prevents duplicate uploads and releases local
     h.find(form).requestSubmit()
     h.find(form).requestSubmit()
   })
-  assert.equal(h.find(form + ' button').textContent, 'Uploading…')
+  assert.equal(h.find(form + ' button').textContent, 'جارٍ الرفع…')
   assert.equal(h.find(form + ' button').disabled, true)
-  await h.waitFor(() => /Pending review/.test(h.container.textContent) &&
-    h.container.textContent.includes('ID photo submitted for review.'))
+  await h.waitFor(() => /قيد المراجعة/.test(h.container.textContent) &&
+    h.container.textContent.includes('تم إرسال صورة الهوية للمراجعة.'))
   assert.equal(upload.mock.callCount(), 1)
   assert.equal(reset.mock.callCount(), 1)
   assert.equal(h.find('.verification-selection'), null)
@@ -139,8 +139,8 @@ test('live verification displays upload errors and reconciles an already-verifie
   await chooseVerificationFile(h, new File(['image'], 'id.png', { type: 'image/png' }))
 
   for (const [failure, message] of [
-    [400, /valid JPEG/], [401, /could not authorize/], [403, /do not have permission/],
-    [404, /could not be found/], [413, /up to 5 MB/], ['network', /Could not reach the server/],
+    [400, /صالحة بصيغة JPEG/], [401, /تفويض الرفع/], [403, /لا تملك صلاحية/],
+    [404, /تعذّر العثور/], [413, /5 ميغابايت/], ['network', /تعذّر الوصول إلى الخادم/],
   ]) {
     outcome = failure
     const initialWrites = writes
@@ -155,7 +155,7 @@ test('live verification displays upload errors and reconciles an already-verifie
   try {
     await h.submit(form)
     await h.act(async () => t.mock.timers.tick(15_000))
-    assert.match(h.find('#verification-error').textContent, /upload timed out/)
+    assert.match(h.find('#verification-error').textContent, /انتهت مهلة الرفع/)
     assert.equal(h.client.getQueryData(key), before)
   } finally {
     t.mock.timers.reset()
@@ -163,8 +163,8 @@ test('live verification displays upload errors and reconciles an already-verifie
 
   outcome = 409
   await h.submit(form)
-  await h.waitFor(() => h.find('#verification-error').textContent.includes('already been verified'))
-  assert.match(h.container.textContent, /Verified/)
+  await h.waitFor(() => h.find('#verification-error').textContent.includes('تم التحقق من هويتك مسبقًا'))
+  assert.match(h.container.textContent, /موثّق/)
   assert.equal(h.find(form), null)
   const current = h.client.getQueryData(key)
   assert.equal(current.avgRating, before.avgRating)

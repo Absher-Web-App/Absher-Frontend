@@ -104,59 +104,11 @@
   font-weight: 700;
 }
 
-/* Lifecycle actions after a provider is chosen */
+/* Lifecycle actions after a provider is chosen (styled in features/client/jobs/JobLifecycle.css) */
 
 .post-lifecycle {
   max-width: 1180px;
   margin: 24px auto 0;
-  padding: 20px 24px;
-  border: 1px solid #e3eefc;
-  border-radius: var(--landing-radius);
-  background: var(--landing-surface);
-  box-shadow: 0 4px 14px rgba(5, 22, 40, 0.07);
-  color: var(--brand-navy);
-  line-height: 1.7;
-}
-
-.post-lifecycle h2 {
-  font-family: var(--landing-heading-font);
-  font-size: 1.3rem;
-}
-
-.post-lifecycle h3 {
-  margin-top: 12px;
-  font-size: 1.05rem;
-}
-
-.post-lifecycle ul,
-.post-lifecycle ol {
-  padding-inline-start: 20px;
-}
-
-.post-lifecycle button {
-  margin-top: 8px;
-  padding: 6px 18px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--brand-navy);
-  color: #ffffff;
-  font: inherit;
-  cursor: pointer;
-}
-
-.post-lifecycle button:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-.post-lifecycle input,
-.post-lifecycle textarea,
-.post-lifecycle select {
-  margin-top: 4px;
-  padding: 6px 10px;
-  border: 1px solid #c8d6df;
-  border-radius: 8px;
-  font: inherit;
 }
 
 /* Request info and offers */

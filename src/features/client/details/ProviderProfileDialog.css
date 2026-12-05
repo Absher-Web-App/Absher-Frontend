@@ -261,11 +261,11 @@
 
 .provider-dialog-button--accept {
   border: 0;
-  background: #2bb24c;
+  background: #051628;
   color: #ffffff;
 }
 
-.provider-dialog-button--accept:hover:not(:disabled) { background: #24983f; }
+.provider-dialog-button--accept:hover:not(:disabled) { background: #0d2a47; }
 
 .provider-dialog-button--ghost {
   border: 1px solid #cfd8dc;

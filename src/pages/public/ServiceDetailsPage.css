@@ -340,6 +340,10 @@
   transform: translateX(-4px);
 }
 
+:root[dir='ltr'] .service-tab[aria-current='page'] svg {
+  transform: translateX(4px);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .service-animate,
   .service-faq[open] p {

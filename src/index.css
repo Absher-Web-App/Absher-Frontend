@@ -1,7 +1,14 @@
 :root {
+  /*
+   * Background of every page. The design sets #F7FEFF at 90% opacity, which Figma shows over its
+   * canvas as #F4FBFB; a browser only has white behind the page, so the shown color is used as is.
+   * Page wrappers stay transparent so it is painted once.
+   */
+  --page-bg: #f4fbfb;
+
   font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
   color: #111827;
-  background: #ffffff;
+  background: var(--page-bg);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -10,6 +17,23 @@
 
 #root {
   min-height: 100svh;
+}
+
+/* Arrows and other directional icons are drawn for Arabic (right to left); mirror them in English. */
+:root[dir='ltr'] .flip-ltr {
+  transform: scaleX(-1);
+}
+
+/*
+ * Paragraphs take their direction from their own first letter, so text people write (request
+ * descriptions, messages, notes) reads correctly whatever the page language: an Arabic description
+ * on an English page stays right to left, with its full stop at the end.
+ */
+p,
+blockquote,
+dd,
+td {
+  unicode-bidi: plaintext;
 }
 
 body {

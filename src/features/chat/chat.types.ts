@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { pick } from '../../shared/i18n/i18n'
 
 const id = z.uuid()
 const timestamp = z.iso.datetime({ offset: true })
@@ -57,9 +58,9 @@ export const messagesPageSchema = z.object({
 export const readResponseSchema = z.object({ conversationId: id, readAt: timestamp })
 
 export const sendMessageSchema = z.object({
-  body: z.string().trim().min(1, 'Enter a message.')
-    .refine(body => Array.from(body).length <= 2000, 'Messages can contain up to 2,000 characters.')
-    .refine(body => !body.includes('\0'), 'Remove null characters from the message.'),
+  body: z.string().trim().min(1, { error: () => pick('اكتب رسالة.', 'Write a message.') })
+    .refine(body => Array.from(body).length <= 2000, { error: () => pick('يمكن أن تحتوي الرسالة على 2000 حرف كحد أقصى.', 'A message can be at most 2,000 characters.') })
+    .refine(body => !body.includes('\0'), { error: () => pick('أزل الأحرف غير الصالحة من الرسالة.', 'Remove the invalid characters from the message.') }),
   clientMessageId: id,
 })
 

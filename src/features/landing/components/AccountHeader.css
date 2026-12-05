@@ -1,0 +1,53 @@
+/* Small screens: links move into the side drawer; bell and profile stay in the bar. */
+@media (max-width: 1100px) {
+  .landing-header .account-nav-panel {
+    display: flex;
+    flex: none;
+    flex-basis: auto;
+    flex-direction: row;
+    align-items: center;
+    max-height: none;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .account-nav-panel > nav {
+    display: none;
+  }
+
+  .account-nav-panel .notifications {
+    margin-inline-start: 0;
+  }
+
+  .landing-header:has(.account-nav-panel) {
+    flex-wrap: nowrap;
+    gap: 12px;
+  }
+}
+
+/* Small screens: hamburger at the screen edge, then profile, then the bell. */
+@media (max-width: 1100px) {
+  .landing-header:has(.account-nav-panel) .landing-menu-button {
+    order: 1;
+    margin-inline-start: 0;
+  }
+
+  .landing-header .account-nav-panel {
+    margin-inline-start: auto;
+  }
+
+  /* Profile, wallet and sign out are in the side drawer here. */
+  .account-nav-panel .profile-menu {
+    display: none;
+  }
+}
+
+/* Narrow phones: the notifications list spans the screen under the header. */
+@media (max-width: 600px) {
+  .account-nav-panel :is(.notifications-panel, .notifications-toast) {
+    position: fixed;
+    inset-block-start: var(--landing-header-height);
+    inset-inline: 0.75rem;
+    width: auto;
+  }
+}

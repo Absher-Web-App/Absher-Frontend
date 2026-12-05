@@ -52,6 +52,17 @@
   color: #ffffff;
 }
 
+/*
+ * The photos are composed for Arabic: picture on the left, text on the right. They hold Arabic
+ * words and prices, so they cannot be mirrored; in English the text starts on the left, over the
+ * picture, so that side is darkened instead.
+ */
+:root[dir='ltr'] .client-hero {
+  background-image:
+    linear-gradient(to right, rgba(5, 22, 40, 0.9) 0%, rgba(5, 22, 40, 0.78) 38%, rgba(5, 22, 40, 0.25) 68%, rgba(5, 22, 40, 0) 85%),
+    var(--client-hero-image, none);
+}
+
 .client-hero-inner {
   display: flex;
   flex-direction: column;
@@ -320,7 +331,8 @@
 
 @media (max-width: 820px) {
   /* The photo fills the left side; darken it so the text stays readable once they overlap. */
-  .client-hero {
+  .client-hero,
+  :root[dir='ltr'] .client-hero {
     background-image:
       linear-gradient(rgba(5, 22, 40, 0.72), rgba(5, 22, 40, 0.72)),
       var(--client-hero-image, none);

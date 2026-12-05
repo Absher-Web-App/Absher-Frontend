@@ -2,8 +2,10 @@ import { Navigate, useLocation, useNavigate } from 'react-router'
 import { requestPasswordReset, verifyPasswordResetCode } from '../../features/auth/auth.api'
 import { VerifyCodeForm } from '../../features/auth/components/VerifyCodeForm'
 import { getAuthReturnTo } from '../../features/auth/returnTo'
+import { useLang } from '../../shared/i18n/i18n'
 
 export function VerifyResetCodePage() {
+  const { tr } = useLang()
   const { state } = useLocation()
   const navigate = useNavigate()
   const returnTo = getAuthReturnTo(state?.returnTo)
@@ -16,9 +18,9 @@ export function VerifyResetCodePage() {
 
   return (
     <>
-      <h1 className="auth-title">رمز التحقق</h1>
+      <h1 className="auth-title">{tr('رمز التحقق', 'Verification code')}</h1>
       <VerifyCodeForm
-        label="أدخل رمز التحقق :"
+        label={tr('أدخل رمز التحقق :', 'Enter the verification code:')}
         onVerify={async code => {
           const resetToken = await verifyPasswordResetCode({ email, code })
           navigate('/reset-password', { replace: true, state: { resetToken, returnTo } })

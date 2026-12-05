@@ -1,7 +1,8 @@
 import { services } from '../../landing/landingContent'
 import { CalendarIcon, PinIcon } from '../home/RequestCard'
-import { requestBadge, requestLocation, requestTiming, timingBadge } from '../home/requestFilters'
+import { maxPriceLabel, requestBadge, requestLocation, requestTiming, timingBadge } from '../home/requestFilters'
 import type { OwnedPost } from '../posts/posts.types'
+import { pick } from '../../../shared/i18n/i18n'
 import { SkeletonImage } from '../../../shared/ui/Skeleton'
 
 const price = new Intl.NumberFormat('en', { maximumFractionDigits: 2 })
@@ -16,7 +17,7 @@ export function RequestInfoCard({ post, title, slug, now }: { post: OwnedPost; t
   const photo = servicePhoto(slug)
   const badge = requestBadge(post, now)
   const timing = timingBadge(post)
-  const location = [requestLocation(post), post.exactAddress?.trim()].filter(Boolean).join('، ')
+  const location = [requestLocation(post), post.exactAddress?.trim()].filter(Boolean).join(pick('، ', ', '))
   return (
     <article className="post-info">
       {photo && <SkeletonImage className="post-info-photo" src={photo} alt="" width={322} height={125} />}
@@ -33,7 +34,7 @@ export function RequestInfoCard({ post, title, slug, now }: { post: OwnedPost; t
         <p><CalendarIcon />{requestTiming(post, now)}</p>
         <div className="client-request-row">
           {location ? <p><PinIcon />{location}</p> : <span />}
-          <strong className="client-request-price" aria-label={`السعر الأقصى ${price.format(post.maxPrice)} دولار`}>
+          <strong className="client-request-price" aria-label={maxPriceLabel(post.maxPrice)}>
             {price.format(post.maxPrice)}$
           </strong>
         </div>

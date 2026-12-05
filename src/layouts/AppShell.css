@@ -11,7 +11,8 @@
   line-height: 1.7;
 }
 
-.app-page :where(h2:not([class])) {
+/* The chat card inside job pages keeps its own messaging-app look, so these element styles skip it. */
+.app-page :where(h2:not([class])):not(:where(.post-chat *)) {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -23,7 +24,7 @@
   line-height: 1.5;
 }
 
-.app-page :where(h2:not([class]))::before {
+.app-page :where(h2:not([class])):not(:where(.post-chat *))::before {
   content: '';
   flex: none;
   width: 6px;
@@ -32,35 +33,35 @@
   background: var(--brand-lime);
 }
 
-.app-page :where(h3) {
+.app-page :where(h3):not(:where(.post-chat *)) {
   color: var(--brand-navy);
   font-family: var(--landing-heading-font);
   font-size: 1.15rem;
   font-weight: 700;
 }
 
-.app-page :where(p) {
+.app-page :where(p):not(:where(.post-chat *)) {
   margin: 10px 0;
 }
 
-.app-page :where(small) {
+.app-page :where(small):not(:where(.post-chat *)) {
   color: var(--landing-muted);
   font-size: 0.85rem;
 }
 
-.app-page :where(strong) {
+.app-page :where(strong):not(:where(.post-chat *)) {
   color: var(--brand-navy);
   font-weight: 700;
 }
 
-.app-page :where(a) {
+.app-page :where(a):not(:where(.post-chat *)) {
   color: var(--brand-emerald);
   font-weight: 600;
   text-decoration: none;
   text-underline-offset: 3px;
 }
 
-.app-page :where(a):hover {
+.app-page :where(a):not(:where(.post-chat *)):hover {
   text-decoration: underline;
 }
 
@@ -71,7 +72,7 @@
 
 /* Buttons */
 
-.app-page :where(button) {
+.app-page :where(button):not(:where(.post-chat *)) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -91,12 +92,12 @@
   transition: background-color 0.15s, border-color 0.15s, opacity 0.15s;
 }
 
-.app-page :where(button):hover:not(:disabled) {
+.app-page :where(button):not(:where(.post-chat *)):hover:not(:disabled) {
   border-color: var(--brand-teal);
   background: var(--brand-teal);
 }
 
-.app-page :where(button):disabled {
+.app-page :where(button):not(:where(.post-chat *)):disabled {
   opacity: 0.55;
   cursor: default;
 }
@@ -260,7 +261,7 @@
   font-weight: 600;
 }
 
-.app-page :where(input:not([type='checkbox'], [type='radio'], [type='file']), select, textarea) {
+.app-page :where(input:not([type='checkbox'], [type='radio'], [type='file']), select, textarea):not(:where(.post-chat *)) {
   box-sizing: border-box;
   width: 100%;
   min-height: 46px;
@@ -274,18 +275,18 @@
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 
-.app-page :where(textarea) {
+.app-page :where(textarea):not(:where(.post-chat *)) {
   min-height: 120px;
   resize: vertical;
 }
 
-.app-page :where(input, select, textarea):focus {
+.app-page :where(input, select, textarea):not(:where(.post-chat *)):focus {
   border-color: var(--brand-emerald);
   outline: none;
   box-shadow: 0 0 0 3px rgba(166, 230, 107, 0.45);
 }
 
-.app-page :where(fieldset > button:last-child, form > button:last-child) {
+.app-page :where(fieldset > button:last-child, form > button:last-child):not(:where(.post-chat *)) {
   min-width: 180px;
   min-height: 48px;
   margin-top: 12px;

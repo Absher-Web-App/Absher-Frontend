@@ -7,6 +7,7 @@ import { LandingFooter } from '../../features/landing/components/LandingFooter'
 import { LandingHeader } from '../../features/landing/components/LandingHeader'
 import { ArrowIcon } from '../../features/landing/components/LandingIcons'
 import { ProviderHeader } from '../../features/provider/components/ProviderHeader'
+import { useLang } from '../../shared/i18n/i18n'
 import './LandingPage.css'
 import './NotFoundPage.css'
 
@@ -22,43 +23,47 @@ const LostIllustration = () => (
 )
 
 export function NotFoundPage() {
+  const { tr } = useLang()
   const session = useSession()
   const role = session.status === 'authenticated' ? session.user.role : null
   const home = role ? getRoleHome(role) : null
 
   return (
-    <div className="landing not-found-page" dir="rtl" lang="ar" id="top">
+    <div className="landing not-found-page" id="top">
       {role === 'client' ? <ClientHeader /> : role === 'provider' ? <ProviderHeader /> : <LandingHeader sectionBase="/" />}
 
       <main className="landing-container not-found" aria-labelledby="not-found-title">
         <LostIllustration />
         <p className="not-found-code" aria-hidden="true" dir="ltr">4<span>0</span>4</p>
-        <h1 id="not-found-title" className="landing-title">الصفحة غير موجودة</h1>
+        <h1 id="not-found-title" className="landing-title">{tr('الصفحة غير موجودة', 'Page not found')}</h1>
         <p className="landing-subtitle">
-          يبدو أن هذا المشوار انتهى في مكان غير صحيح. ربما تغيّر الرابط أو لم تعد الصفحة متاحة.
+          {tr(
+            'يبدو أن هذا المشوار انتهى في مكان غير صحيح. ربما تغيّر الرابط أو لم تعد الصفحة متاحة.',
+            'Looks like this trip ended up in the wrong place. The link may have changed, or the page is no longer available.',
+          )}
         </p>
         <div className="not-found-actions">
           {home && (
             <Link className="landing-button landing-button-navy" to={home}>
-              الذهاب إلى حسابي
+              {tr('الذهاب إلى حسابي', 'Go to my account')}
               <ArrowIcon />
             </Link>
           )}
           {role === 'admin' && (
             <button type="button" className="landing-button landing-button-navy" onClick={() => { void signOut() }}>
-              تسجيل الخروج
+              {tr('تسجيل الخروج', 'Sign out')}
             </button>
           )}
           <Link className={`landing-button ${role ? 'landing-button-light' : 'landing-button-navy'}`} to="/">
-            العودة للرئيسية
+            {tr('العودة للرئيسية', 'Back to home')}
             {!role && <ArrowIcon />}
           </Link>
         </div>
         {session.status === 'guest' && session.logout === 'pending' && (
-          <p className="alert alert--loading" role="status">جارٍ تسجيل الخروج…</p>
+          <p className="alert alert--loading" role="status">{tr('جارٍ تسجيل الخروج…', 'Signing out…')}</p>
         )}
         {session.status === 'guest' && session.logout === 'failed' && (
-          <p className="alert alert--warning" role="alert">تم تسجيل خروجك من هذا الجهاز، لكن تعذّر تأكيد ذلك مع الخادم.</p>
+          <p className="alert alert--warning" role="alert">{tr('تم تسجيل خروجك من هذا الجهاز، لكن تعذّر تأكيد ذلك مع الخادم.', 'You were signed out on this device, but the server could not confirm it.')}</p>
         )}
       </main>
 

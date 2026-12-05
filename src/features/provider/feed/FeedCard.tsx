@@ -1,10 +1,13 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Link } from 'react-router'
+import { useLang } from '../../../shared/i18n/i18n'
 import { requestLocation } from '../../client/home/requestFilters'
 import { ArrowIcon } from '../../landing/components/LandingIcons'
 import type { PublicPost } from './feed.types'
 import { feedTiming, offersLabel } from './feedDisplay'
-import { OfferDialog } from '../offers/OfferDialog'
+// The popup only opens on click, so its code loads then (prefetched on hover or focus).
+const loadOfferDialog = () => import('../offers/OfferDialog')
+const OfferDialog = lazy(() => loadOfferDialog().then(m => ({ default: m.OfferDialog })))
 
 const CalendarIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
@@ -26,13 +29,14 @@ export function FeedCard({ post, title, now }: { post: PublicPost; title: string
   const location = requestLocation(post)
   const amount = price.format(Number(post.maxPrice))
   const [offering, setOffering] = useState(false)
+  const { tr } = useLang()
   return (
     <li className="client-request">
       <div className="client-request-head">
         <h3>{title}</h3>
         <div className="feed-badges">
           <span className="client-badge" data-tone={post.timingType === 'asap' ? 'active' : 'completed'}>
-            {post.timingType === 'asap' ? 'فوري' : 'مجدول'}
+            {post.timingType === 'asap' ? tr('فوري', 'ASAP') : tr('مجدول', 'Scheduled')}
           </span>
           <span className="client-badge" data-tone="waiting">{offersLabel(post.offersCount)}</span>
         </div>
@@ -43,21 +47,21 @@ export function FeedCard({ post, title, now }: { post: PublicPost; title: string
         <p><CalendarIcon />{feedTiming(post, now)}</p>
         <div className="client-request-row">
           {location ? <p><PinIcon />{location}</p> : <span />}
-          <strong className="client-request-price" aria-label={`السعر الأقصى ${amount} دولار`}>{amount}$</strong>
+          <strong className="client-request-price" aria-label={tr(`السعر الأقصى ${amount} دولار`, `Maximum price: $${amount}`)}>{amount}$</strong>
         </div>
       </div>
 
       <div className="feed-card-actions">
         <Link className="landing-button landing-button-navy client-request-button" to={`/provider/posts/${encodeURIComponent(post.id)}`}>
-          عرض التفاصيل
+          {tr('عرض التفاصيل', 'View details')}
           <ArrowIcon />
         </Link>
         <button type="button" className="landing-button feed-button-ghost client-request-button" aria-haspopup="dialog"
-          onClick={() => setOffering(true)}>
-          تقديم عرض
+          onPointerEnter={() => void loadOfferDialog()} onFocus={() => void loadOfferDialog()} onClick={() => setOffering(true)}>
+          {tr('تقديم عرض', 'Make an offer')}
         </button>
       </div>
-      {offering && <OfferDialog post={post} title={title} now={now} onClose={() => setOffering(false)} />}
+      {offering && <Suspense fallback={null}><OfferDialog post={post} title={title} now={now} onClose={() => setOffering(false)} /></Suspense>}
     </li>
   )
 }

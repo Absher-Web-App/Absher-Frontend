@@ -1,15 +1,16 @@
 import { appConfig } from '../../app/config'
 import { ApiError } from '../../shared/api/apiError'
 import { gatewayRequest } from '../../shared/api/httpClient'
+import { pick } from '../../shared/i18n/i18n'
 
 /** Limits from POST /providers/me/verification: one JPEG, PNG or WebP image up to 5MB. */
 export const idImageTypes = ['image/jpeg', 'image/png', 'image/webp'] as const
 export const maxIdImageBytes = 5 * 1024 * 1024
 
 export function validateIdImage(file: File | null | undefined): string | undefined {
-  if (!file || file.size === 0) return 'أرفق صورة الهوية.'
-  if (!(idImageTypes as readonly string[]).includes(file.type)) return 'يجب أن تكون الصورة بصيغة JPG أو PNG أو WebP.'
-  if (file.size > maxIdImageBytes) return 'يجب ألا يتجاوز حجم الصورة 5 ميغابايت.'
+  if (!file || file.size === 0) return pick('أرفق صورة الهوية.', 'Attach a photo of your ID.')
+  if (!(idImageTypes as readonly string[]).includes(file.type)) return pick('يجب أن تكون الصورة بصيغة JPG أو PNG أو WebP.', 'The image must be a JPG, PNG or WebP file.')
+  if (file.size > maxIdImageBytes) return pick('يجب ألا يتجاوز حجم الصورة 5 ميغابايت.', 'The image must be 5 MB or smaller.')
 }
 
 /**

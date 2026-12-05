@@ -1,4 +1,5 @@
 import { useState, type CSSProperties, type ImgHTMLAttributes } from 'react'
+import { useLang } from '../i18n/i18n'
 import './skeleton.css'
 
 type SkeletonProps = { className?: string; style?: CSSProperties }
@@ -34,10 +35,11 @@ export function SkeletonImage({ className = '', loading = 'lazy', onLoad, ...pro
 }
 
 /** Whole-page placeholder while a page's code downloads: header, hero, and a row of cards. */
-export function PageSkeleton({ label = 'جارٍ تحميل الصفحة…' }: { label?: string }) {
+export function PageSkeleton({ label }: { label?: string }) {
+  const { tr } = useLang()
   return (
-    <div className="page-skeleton" dir="rtl" lang="ar">
-      <SkeletonStatus label={label} />
+    <div className="page-skeleton">
+      <SkeletonStatus label={label ?? tr('جارٍ تحميل الصفحة…', 'Loading page…')} />
       <div className="page-skeleton-header">
         <Skeleton className="page-skeleton-logo" />
         <div className="page-skeleton-nav">
@@ -72,9 +74,10 @@ export function SkeletonCard({ className = '' }: { className?: string }) {
 
 /** Login and registration placeholder: the form column beside the hero photo. */
 export function AuthSkeleton() {
+  const { tr } = useLang()
   return (
-    <div className="auth-skeleton" dir="rtl" lang="ar">
-      <SkeletonStatus label="جارٍ تحميل الصفحة…" />
+    <div className="auth-skeleton">
+      <SkeletonStatus label={tr('جارٍ تحميل الصفحة…', 'Loading page…')} />
       <div className="auth-skeleton-form">
         <Skeleton style={{ width: 150, height: 18 }} />
         <Skeleton style={{ width: 120, height: 56, marginTop: 36 }} />

@@ -22,11 +22,11 @@
   --landing-heading-font: 'Cairo', 'Alexandria', system-ui, sans-serif;
   /* Room under the header content for the scroll rider (ScrollRider.css), so it never touches the logo. */
   --landing-rider-lane: 24px;
-  --landing-header-height: calc(90px + var(--landing-rider-lane));
+  --landing-header-height: calc(68px + var(--landing-rider-lane));
 
   min-height: 100svh;
   overflow-x: clip;
-  background: var(--landing-bg);
+  background: transparent;
   color: var(--landing-text);
   font-family: 'Alexandria', system-ui, 'Segoe UI', Tahoma, sans-serif;
   font-weight: 300;
@@ -158,7 +158,7 @@
   z-index: -1;
   width: 100vw;
   border-bottom: 1px solid rgba(8, 37, 67, 0.08);
-  background: var(--landing-bg);
+  background: var(--page-bg);
   box-shadow: 0 4px 16px rgba(8, 37, 67, 0.05);
   content: '';
   transform: translateX(-50%);
@@ -435,6 +435,16 @@
   to { transform: translateX(50%); }
 }
 
+/* In English the row starts on the left, so it moves the other way. */
+:root[dir='ltr'] .landing-marquee-track {
+  animation-name: landing-marquee-ltr;
+}
+
+@keyframes landing-marquee-ltr {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
 .landing-review {
   display: flex;
   flex-direction: column;
@@ -675,7 +685,7 @@
 
 .landing-footer::before {
   bottom: -409px;
-  left: -1257px;
+  inset-inline-end: -1257px;
   width: 1914px;
   height: 518px;
   background: #5a7f55;
@@ -683,7 +693,7 @@
 
 .landing-footer::after {
   bottom: -355px;
-  left: -1195px;
+  inset-inline-end: -1195px;
   width: 1790px;
   height: 410px;
   background: var(--brand-lime);
@@ -729,8 +739,13 @@
     margin: 0;
   }
 
+  /* The two buttons share a row, and stack when their labels are too long for it (English on phones). */
+  .landing-header-actions {
+    flex-wrap: wrap;
+  }
+
   .landing-header-actions .landing-button {
-    flex: 1;
+    flex: 1 1 auto;
   }
 
   .landing-services {

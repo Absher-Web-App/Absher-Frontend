@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useLang } from '../i18n/i18n'
 import './backToTop.css'
 
 /** How far the page must scroll before the button appears, in pixels. */
@@ -6,6 +7,7 @@ const showAfter = 500
 
 /** A floating arrow that glides back to the top of the page once the user has scrolled down. */
 export function BackToTop() {
+  const { tr } = useLang()
   const [visible, setVisible] = useState(false)
 
   useEffect(() => {
@@ -25,8 +27,8 @@ export function BackToTop() {
       type="button"
       className="back-to-top"
       data-visible={visible || undefined}
-      aria-label="العودة إلى أعلى الصفحة"
-      title="العودة إلى أعلى الصفحة"
+      aria-label={tr('العودة إلى أعلى الصفحة', 'Back to top')}
+      title={tr('العودة إلى أعلى الصفحة', 'Back to top')}
       // Hidden buttons stay out of the tab order.
       tabIndex={visible ? 0 : -1}
       aria-hidden={!visible || undefined}

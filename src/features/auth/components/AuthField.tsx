@@ -1,4 +1,5 @@
 import { useId, useState, type ComponentPropsWithoutRef, type ReactNode } from 'react'
+import { useLang } from '../../../shared/i18n/i18n'
 import { EyeIcon } from './AuthIcons'
 
 type AuthFieldProps = Omit<ComponentPropsWithoutRef<'input'>, 'id' | 'name'> & {
@@ -11,6 +12,7 @@ type AuthFieldProps = Omit<ComponentPropsWithoutRef<'input'>, 'id' | 'name'> & {
 }
 
 export function AuthField({ name, label, hideLabel, icon, error, type = 'text', ...input }: AuthFieldProps) {
+  const { tr } = useLang()
   const id = useId()
   const errorId = `${id}-error`
   const [visible, setVisible] = useState(false)
@@ -33,7 +35,7 @@ export function AuthField({ name, label, hideLabel, icon, error, type = 'text', 
           <button
             className="auth-icon-button"
             type="button"
-            aria-label={visible ? 'إخفاء كلمة السر' : 'إظهار كلمة السر'}
+            aria-label={visible ? tr('إخفاء كلمة السر', 'Hide password') : tr('إظهار كلمة السر', 'Show password')}
             aria-controls={id}
             aria-pressed={visible}
             onClick={() => setVisible(current => !current)}

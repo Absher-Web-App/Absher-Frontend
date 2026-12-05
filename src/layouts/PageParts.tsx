@@ -2,6 +2,7 @@ import { useId, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { heroImages } from './heroImages'
 import { StarIcon } from '../features/landing/components/LandingIcons'
+import { useLang } from '../shared/i18n/i18n'
 
 /*
  * Building blocks for the inner pages (inside AppShell). They reuse the classes of the
@@ -26,7 +27,7 @@ export function PageHero({ title, subtitle, image = heroImages.client, back, act
       <div className="landing-container client-hero-inner app-hero-inner">
         {back && (
           <Link className="app-hero-back" to={back.to}>
-            <span aria-hidden="true">→</span> {back.label}
+            <span className="flip-ltr" style={{ display: 'inline-block' }} aria-hidden="true">→</span> {back.label}
           </Link>
         )}
         <h1 id={id} className="app-hero-title">{title}</h1>
@@ -90,18 +91,19 @@ export function EmptyState({ icon, title, children, role }: { icon?: ReactNode; 
 export function Pager({ page, totalPages, onChange, busy = false, note }: {
   page: number; totalPages: number; onChange: (page: number) => void; busy?: boolean; note?: ReactNode
 }) {
+  const { tr } = useLang()
   return (
-    <nav className="app-pager" aria-label="التنقل بين الصفحات">
+    <nav className="app-pager" aria-label={tr('التنقل بين الصفحات', 'Pagination')}>
       <button type="button" className="app-pager-button" disabled={page <= 1} onClick={() => onChange(page - 1)}>
-        <span aria-hidden="true">→</span> السابق
+        <span className="flip-ltr" style={{ display: 'inline-block' }} aria-hidden="true">→</span> {tr('السابق', 'Previous')}
       </button>
       <span className="app-pager-info">
-        صفحة <strong>{page}</strong> من <strong>{totalPages}</strong>
+        {tr('صفحة', 'Page')} <strong>{page}</strong> {tr('من', 'of')} <strong>{totalPages}</strong>
         {note && <small> · {note}</small>}
-        {busy && <small> · جارٍ التحديث…</small>}
+        {busy && <small> · {tr('جارٍ التحديث…', 'Updating…')}</small>}
       </span>
       <button type="button" className="app-pager-button" disabled={page >= totalPages} onClick={() => onChange(page + 1)}>
-        التالي <span aria-hidden="true">←</span>
+        {tr('التالي', 'Next')} <span className="flip-ltr" style={{ display: 'inline-block' }} aria-hidden="true">←</span>
       </button>
     </nav>
   )
@@ -117,11 +119,12 @@ export function Stars({ rating }: { rating: number }) {
 }
 
 /** Round button that reloads a section. */
-export function RefreshButton({ onClick, busy, label = 'تحديث' }: { onClick: () => void; busy: boolean; label?: string }) {
+export function RefreshButton({ onClick, busy, label }: { onClick: () => void; busy: boolean; label?: string }) {
+  const { tr } = useLang()
   return (
     <button type="button" className="app-refresh" disabled={busy} onClick={onClick}>
       <RefreshIcon spinning={busy} />
-      {busy ? 'جارٍ التحديث…' : label}
+      {busy ? tr('جارٍ التحديث…', 'Updating…') : label ?? tr('تحديث', 'Refresh')}
     </button>
   )
 }

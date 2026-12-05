@@ -1,5 +1,5 @@
 import type { ClientJobAction, JobLifecyclePost, JobStatus } from './jobs.types.ts'
-import { postStatusLabel } from '../posts/postStatus.ts'
+import { isOpenPostExpired, postStatusLabel } from '../posts/postStatus.ts'
 
 const clientActions: Record<Exclude<JobStatus, 'open'>, readonly ClientJobAction[]> = {
   assigned: ['cancelAndReopen', 'completeAndRate'],
@@ -15,5 +15,5 @@ export function getJobStatusLabel(post: JobLifecyclePost): string {
 
 export function getClientJobActions(post: JobLifecyclePost): readonly ClientJobAction[] {
   if (post.status !== 'open') return clientActions[post.status]
-  return getJobStatusLabel(post) === 'Expired' ? ['cancelPost'] : ['manageOffers', 'cancelPost']
+  return isOpenPostExpired(post, Date.now()) ? ['cancelPost'] : ['manageOffers', 'cancelPost']
 }

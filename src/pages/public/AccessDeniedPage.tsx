@@ -3,6 +3,7 @@ import { useSession } from '../../app/providers/session'
 import { getRoleHome } from '../../features/auth/returnTo'
 import { signOut } from '../../features/auth/session'
 import { ArrowIcon } from '../../features/landing/components/LandingIcons'
+import { useLang } from '../../shared/i18n/i18n'
 import './NotFoundPage.css'
 
 /** A closed padlock on the brand navy, with a lime keyhole. */
@@ -17,6 +18,7 @@ const LockIllustration = () => (
 )
 
 export function AccessDeniedPage() {
+  const { tr } = useLang()
   const session = useSession()
   const home = session.status === 'authenticated' ? getRoleHome(session.user.role) : null
   const isAdmin = session.status === 'authenticated' && session.user.role === 'admin'
@@ -24,24 +26,25 @@ export function AccessDeniedPage() {
   return (
     <section className="not-found" aria-labelledby="access-denied-title">
       <LockIllustration />
-      <h1 id="access-denied-title" className="landing-title">لا تملك صلاحية الوصول</h1>
+      <h1 id="access-denied-title" className="landing-title">{tr('لا تملك صلاحية الوصول', 'Access denied')}</h1>
       <p className="landing-subtitle">{isAdmin
-        ? 'حسابك الحالي مخصص للوحة تحكم الإدارة. سجّل الخروج لاستخدام حساب عميل أو مزود خدمة.'
-        : 'حسابك لا يملك صلاحية الدخول إلى هذا القسم.'}</p>
+        ? tr('حسابك الحالي مخصص للوحة تحكم الإدارة. سجّل الخروج لاستخدام حساب عميل أو مزود خدمة.',
+          'Your account is for the admin dashboard. Sign out to use a client or service provider account.')
+        : tr('حسابك لا يملك صلاحية الدخول إلى هذا القسم.', 'Your account does not have access to this section.')}</p>
       <div className="not-found-actions">
         {home && (
           <Link className="landing-button landing-button-navy" to={home}>
-            الذهاب إلى حسابي
+            {tr('الذهاب إلى حسابي', 'Go to my account')}
             <ArrowIcon />
           </Link>
         )}
         {isAdmin && (
           <button type="button" className="landing-button landing-button-navy" onClick={() => { void signOut() }}>
-            تسجيل الخروج
+            {tr('تسجيل الخروج', 'Sign out')}
           </button>
         )}
         <Link className={`landing-button ${home || isAdmin ? 'landing-button-light' : 'landing-button-navy'}`} to="/">
-          العودة للرئيسية
+          {tr('العودة للرئيسية', 'Back to home')}
           {!home && !isAdmin && <ArrowIcon />}
         </Link>
       </div>

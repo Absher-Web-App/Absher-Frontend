@@ -59,7 +59,7 @@ test('a successful depart refetches offers and jobs before finishing', async t =
 test('a job that is not assigned in the cache sends no request', async t => {
   const { job, observer, requests } = setup(t)
   const onTheWay = await job('mock-post-3')
-  await assert.rejects(observer.mutate({ job: onTheWay, action: 'depart' }), /not available/)
+  await assert.rejects(observer.mutate({ job: onTheWay, action: 'depart' }), /غير متاحة/)
   assert.deepEqual(requests, [])
 })
 
@@ -69,7 +69,7 @@ test('a client cancellation in the meantime gives a clear 409 message and a refe
   store.simulateClientCancel('mock-post-2')
 
   const error = await observer.mutate({ job: stale, action: 'depart' }).catch(e => e)
-  assert.match(error.message, /changed before your update was saved/)
+  assert.match(error.message, /تغيّر هذا العمل قبل حفظ تحديثك/)
   assert.equal(error.cause.details.status, 409)
   assert.equal(client.getQueryState(jobs.queryKey).isInvalidated, true)
   assert.equal(findActiveJob(await client.fetchQuery({ ...jobs, staleTime: 0 }), 'mock-post-2'), null)
@@ -95,10 +95,10 @@ test('a fast double click sends exactly one request', async t => {
 
 test('failure messages never suggest a blind retry', () => {
   const http = status => new ApiError('x', { kind: 'http', status, body: undefined, retryAfter: null })
-  assert.match(describeJobActionError(new ApiError('x', { kind: 'network' })), /may not have been saved/)
-  assert.match(describeJobActionError(http(403)), /Only the provider chosen/)
-  assert.match(describeJobActionError(http(404)), /no longer available/)
-  assert.match(describeJobActionError(http(500)), /Check its status/)
+  assert.match(describeJobActionError(new ApiError('x', { kind: 'network' })), /ربما لم يُحفظ تحديثك/)
+  assert.match(describeJobActionError(http(403)), /إلا مزوّد الخدمة الذي اختاره العميل/)
+  assert.match(describeJobActionError(http(404)), /لم يعد متاحًا/)
+  assert.match(describeJobActionError(http(500)), /تحقّق من حالته/)
 })
 
 test('the store refuses actions on jobs the provider does not hold', async () => {

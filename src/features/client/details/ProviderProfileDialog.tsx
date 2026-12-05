@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { providerSource } from '../clientSources'
 import { PinIcon } from '../home/RequestCard'
+import { FavoriteButton } from '../favorites/FavoriteButton'
 import { useProviderProfile } from '../providers/providers.queries'
 import { StarIcon } from '../../landing/components/LandingIcons'
+import { useLang } from '../../../shared/i18n/i18n'
 import { Skeleton } from '../../../shared/ui/Skeleton'
 import { BriefcaseIcon, SearchIcon, Stars, TagIcon, UserIcon } from '../../../layouts/PageParts'
 import type { PostOffer } from '../offers/offers.types'
@@ -29,6 +31,7 @@ export function ProviderProfileDialog({ offer, canAccept, disabled, onAccept, on
   onAccept: () => void
   onClose: () => void
 }) {
+  const { tr } = useLang()
   const dialog = useRef<HTMLDialogElement>(null)
   const query = useProviderProfile(offer.provider.id, providerSource)
   const [failedPhotoUrl, setFailedPhotoUrl] = useState<string | null>(null)
@@ -50,7 +53,7 @@ export function ProviderProfileDialog({ offer, canAccept, disabled, onAccept, on
   let footer
   if (query.isPending) {
     body = (
-      <div className="provider-dialog-loading" role="status" aria-label="جارٍ تحميل ملف المزوّد…">
+      <div className="provider-dialog-loading" role="status" aria-label={tr('جارٍ تحميل ملف المزوّد…', "Loading the provider's profile…")}>
         <div className="provider-dialog-identity">
           <Skeleton style={{ width: 72, height: 72, borderRadius: 16 }} />
           <div style={{ flex: 1 }}>
@@ -66,11 +69,11 @@ export function ProviderProfileDialog({ offer, canAccept, disabled, onAccept, on
     body = (
       <div className="provider-dialog-state" role="alert">
         <span className="provider-dialog-state-icon" data-tone="error"><WarningIcon /></span>
-        <h3>تعذّر تحميل بيانات مزوّد الخدمة</h3>
-        <p>حدث خطأ أثناء جلب الملف الشخصي. تحقّق من اتصالك ثم حاول مجددًا.</p>
+        <h3>{tr('تعذّر تحميل بيانات مزوّد الخدمة', "Couldn't load the provider's details")}</h3>
+        <p>{tr('حدث خطأ أثناء جلب الملف الشخصي. تحقّق من اتصالك ثم حاول مجددًا.', 'Something went wrong while fetching the profile. Check your connection and try again.')}</p>
         <button type="button" className="provider-dialog-button provider-dialog-button--primary" disabled={query.isFetching}
           onClick={() => void query.refetch()}>
-          {query.isFetching ? 'جارٍ إعادة المحاولة…' : 'إعادة المحاولة'}
+          {query.isFetching ? tr('جارٍ إعادة المحاولة…', 'Retrying…') : tr('إعادة المحاولة', 'Try again')}
         </button>
       </div>
     )
@@ -78,13 +81,13 @@ export function ProviderProfileDialog({ offer, canAccept, disabled, onAccept, on
     body = (
       <div className="provider-dialog-state" role="status">
         <span className="provider-dialog-state-icon" data-tone="empty"><SearchIcon /></span>
-        <h3>لم يتم العثور على ملف المزوّد</h3>
-        <p>قد يكون الحساب غير متاح حاليًا. يمكنك العودة إلى قائمة العروض واختيار مزوّد آخر.</p>
+        <h3>{tr('لم يتم العثور على ملف المزوّد', 'Provider profile not found')}</h3>
+        <p>{tr('قد يكون الحساب غير متاح حاليًا. يمكنك العودة إلى قائمة العروض واختيار مزوّد آخر.', 'The account may be unavailable right now. You can go back to the offers and choose another provider.')}</p>
       </div>
     )
     footer = (
       <button type="button" className="provider-dialog-button provider-dialog-button--primary" onClick={onClose} autoFocus>
-        إغلاق والعودة للعروض
+        {tr('إغلاق والعودة للعروض', 'Close and back to offers')}
       </button>
     )
   } else {
@@ -92,10 +95,10 @@ export function ProviderProfileDialog({ offer, canAccept, disabled, onAccept, on
     const showPhoto = photoUrl && photoUrl !== failedPhotoUrl
     body = (
       <>
-        <section className="provider-dialog-identity" aria-label={`ملف ${displayName}`}>
+        <section className="provider-dialog-identity" aria-label={tr(`ملف ${displayName}`, `${displayName}'s profile`)}>
           <span className="provider-dialog-avatar">
             {showPhoto ? (
-              <img src={photoUrl} alt={`صورة ${displayName}`} width={72} height={72} loading="lazy" decoding="async"
+              <img src={photoUrl} alt={tr(`صورة ${displayName}`, `Photo of ${displayName}`)} width={72} height={72} loading="lazy" decoding="async"
                 referrerPolicy="no-referrer" onError={() => setFailedPhotoUrl(photoUrl)} />
             ) : displayName.trim().charAt(0)}
           </span>
@@ -106,51 +109,52 @@ export function ProviderProfileDialog({ offer, canAccept, disabled, onAccept, on
               {avgRating !== null && <span><Stars rating={avgRating} /></span>}
             </p>
           </div>
+          <FavoriteButton provider={profile} className="provider-dialog-favorite" />
         </section>
 
         <div className="provider-dialog-stats">
           <div className="provider-dialog-stat" data-tone="amber">
-            <span className="provider-dialog-stat-label"><StarIcon filled size={16} />متوسط التقييم</span>
-            <strong>{avgRating === null ? 'مزوّد جديد' : `${avgRating.toFixed(1)} / 5`}</strong>
-            <small>{avgRating === null ? 'لا توجد تقييمات بعد' : 'من تقييمات العملاء'}</small>
+            <span className="provider-dialog-stat-label"><StarIcon filled size={16} />{tr('متوسط التقييم', 'Average rating')}</span>
+            <strong>{avgRating === null ? tr('مزوّد جديد', 'New provider') : `${avgRating.toFixed(1)} / 5`}</strong>
+            <small>{avgRating === null ? tr('لا توجد تقييمات بعد', 'No ratings yet') : tr('من تقييمات العملاء', 'From client ratings')}</small>
           </div>
           <div className="provider-dialog-stat" data-tone="lime">
-            <span className="provider-dialog-stat-label"><BriefcaseIcon />المهام المنجزة</span>
+            <span className="provider-dialog-stat-label"><BriefcaseIcon />{tr('المهام المنجزة', 'Completed tasks')}</span>
             <strong>{completedJobsCount}</strong>
-            <small>مهمة منجزة بنجاح</small>
+            <small>{tr('مهمة منجزة بنجاح', 'Tasks completed successfully')}</small>
           </div>
           <div className="provider-dialog-stat" data-tone="sky">
-            <span className="provider-dialog-stat-label"><TagIcon />سعر العرض الحالي</span>
+            <span className="provider-dialog-stat-label"><TagIcon />{tr('سعر العرض الحالي', 'Current offer price')}</span>
             <strong>{offerPrice}</strong>
-            <small>شامل تكلفة الخدمة</small>
+            <small>{tr('شامل تكلفة الخدمة', 'Includes the service cost')}</small>
           </div>
         </div>
 
         <section className="provider-dialog-bio" aria-labelledby={`${titleId}-bio`}>
-          <h3 id={`${titleId}-bio`}><UserIcon />نبذة عن مزوّد الخدمة</h3>
-          <p>{bio ?? 'لم يُضف المزوّد نبذة بعد.'}</p>
+          <h3 id={`${titleId}-bio`}><UserIcon />{tr('نبذة عن مزوّد الخدمة', 'About the provider')}</h3>
+          <p>{bio ?? tr('لم يُضف المزوّد نبذة بعد.', "The provider hasn't added a bio yet.")}</p>
         </section>
       </>
     )
     footer = canAccept && (
       <button type="button" className="provider-dialog-button provider-dialog-button--accept" disabled={disabled} onClick={onAccept}>
-        اعتماد وقبول العرض ({offerPrice})
+        {tr(`اعتماد وقبول العرض (${offerPrice})`, `Accept offer (${offerPrice})`)}
       </button>
     )
   }
 
   return (
-    <dialog ref={dialog} className="provider-dialog" dir="rtl" lang="ar" aria-labelledby={titleId}
+    <dialog ref={dialog} className="provider-dialog" aria-labelledby={titleId}
       onClose={onClose} onClick={event => { if (event.target === event.currentTarget) onClose() }}>
       <header className="provider-dialog-head">
-        <h2 id={titleId}>ملف مزوّد الخدمة</h2>
-        <button type="button" className="provider-dialog-x" aria-label="إغلاق" onClick={onClose}><CloseIcon /></button>
+        <h2 id={titleId}>{tr('ملف مزوّد الخدمة', 'Provider profile')}</h2>
+        <button type="button" className="provider-dialog-x" aria-label={tr('إغلاق', 'Close')} onClick={onClose}><CloseIcon /></button>
       </header>
       <div className="provider-dialog-body">{body}</div>
       <footer className="provider-dialog-foot">
         {footer}
         {!notFound && (
-          <button type="button" className="provider-dialog-button provider-dialog-button--ghost" onClick={onClose}>إغلاق</button>
+          <button type="button" className="provider-dialog-button provider-dialog-button--ghost" onClick={onClose}>{tr('إغلاق', 'Close')}</button>
         )}
       </footer>
     </dialog>

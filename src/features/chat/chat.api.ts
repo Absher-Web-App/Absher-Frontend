@@ -1,5 +1,7 @@
 import type { z } from 'zod'
+import { appConfig } from '../../app/config'
 import { ApiError } from '../../shared/api/apiError'
+import { pick } from '../../shared/i18n/i18n'
 import { authenticatedRequest, getSession, getSessionRevision } from '../auth/session'
 import {
   conversationSchema, conversationsPageSchema, messageSchema, messagesPageSchema,
@@ -13,6 +15,18 @@ export function assertChatSession(account: ChatAccount, revision: number) {
     session.user.id !== account.id || session.user.role !== account.role) {
     throw new DOMException('The chat session changed.', 'AbortError')
   }
+}
+
+const useMocks = import.meta.env.DEV && appConfig.useMockApi
+const mock = () => import('./chat.mock')
+
+/** Runs a mock chat call with the same session checks as a gateway call. */
+async function mockChat<T>(account: ChatAccount, run: (module: Awaited<ReturnType<typeof mock>>) => Promise<T>) {
+  const revision = getSessionRevision()
+  assertChatSession(account, revision)
+  const result = await run(await mock())
+  assertChatSession(account, revision)
+  return result
 }
 
 function invalidChatResponse() {
@@ -39,6 +53,7 @@ async function requestChat<T>(account: ChatAccount, path: `/${string}`, schema: 
 }
 
 export async function listConversations(account: ChatAccount, params: ConversationFilter, signal: AbortSignal) {
+  if (useMocks) return mockChat(account, m => m.mockListConversations(account, params, signal))
   const query = new URLSearchParams()
   if (params.status) query.set('status', params.status)
   if (params.page !== undefined) query.set('page', String(params.page))
@@ -53,6 +68,7 @@ export async function listConversations(account: ChatAccount, params: Conversati
 }
 
 export async function getConversation(account: ChatAccount, conversationId: string, signal: AbortSignal) {
+  if (useMocks) return mockChat(account, m => m.mockGetConversation(account, conversationId, signal))
   const result = await requestChat(account, `/conversations/${encodeURIComponent(conversationId)}`, conversationSchema, { signal })
   if (result.id !== conversationId) throw invalidChatResponse()
   checkParticipant(account, result)
@@ -60,6 +76,7 @@ export async function getConversation(account: ChatAccount, conversationId: stri
 }
 
 export async function getConversationByPost(account: ChatAccount, postId: string, signal: AbortSignal) {
+  if (useMocks) return mockChat(account, m => m.mockGetConversationByPost(account, postId, signal))
   try {
     const result = await requestChat(account, `/conversations/by-post/${encodeURIComponent(postId)}`, conversationSchema, { signal })
     if (result.postId !== postId) throw invalidChatResponse()
@@ -72,6 +89,7 @@ export async function getConversationByPost(account: ChatAccount, postId: string
 }
 
 export async function listMessages(account: ChatAccount, conversationId: string, cursor: string | undefined, signal: AbortSignal) {
+  if (useMocks) return mockChat(account, m => m.mockListMessages(account, conversationId, cursor, signal))
   const query = new URLSearchParams({ limit: '30' })
   if (cursor) query.set('cursor', cursor)
   const result = await requestChat(account, `/conversations/${encodeURIComponent(conversationId)}/messages?${query}`,
@@ -82,6 +100,7 @@ export async function listMessages(account: ChatAccount, conversationId: string,
 }
 
 export async function sendChatMessage(account: ChatAccount, conversationId: string, input: SendMessage) {
+  if (useMocks) return mockChat(account, m => m.mockSendMessage(account, conversationId, sendMessageSchema.parse(input)))
   const result = await requestChat(account, `/conversations/${encodeURIComponent(conversationId)}/messages`, messageSchema, {
     method: 'POST', json: sendMessageSchema.parse(input),
   })
@@ -91,6 +110,7 @@ export async function sendChatMessage(account: ChatAccount, conversationId: stri
 }
 
 export async function markConversationRead(account: ChatAccount, conversationId: string) {
+  if (useMocks) return mockChat(account, m => m.mockMarkRead(account, conversationId))
   const result = await requestChat(account, `/conversations/${encodeURIComponent(conversationId)}/read`,
     readResponseSchema, { method: 'PATCH' })
   if (result.conversationId !== conversationId) throw invalidChatResponse()
@@ -108,10 +128,10 @@ export function describeChatError(error: unknown, fallback: string): string {
       ? error.details.body as { error?: { message?: unknown } } | undefined : undefined
     const message = body?.error?.message
     return typeof message === 'string' && message.length > 0 && message.length <= 240
-      ? message : 'This account does not have permission to use this conversation.'
+      ? message : pick('لا يملك هذا الحساب صلاحية استخدام هذه المحادثة.', 'This account cannot use this conversation.')
   }
-  if (status === 404) return 'This conversation is unavailable.'
-  if (status === 409) return 'This conversation is closed.'
-  if (status === 429) return 'Too many requests. Try again after the cooldown.'
+  if (status === 404) return pick('هذه المحادثة غير متاحة.', 'This conversation is unavailable.')
+  if (status === 409) return pick('هذه المحادثة مغلقة.', 'This conversation is closed.')
+  if (status === 429) return pick('طلبات كثيرة. حاول مجددًا بعد قليل.', 'Too many requests. Try again shortly.')
   return fallback
 }

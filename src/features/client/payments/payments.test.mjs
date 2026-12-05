@@ -35,8 +35,8 @@ test('reads the public gateway history endpoint and caches only supported histor
   assert.equal(page, 2)
   assert.deepEqual(history, [{ ...mockPaymentHistory[0], settlementPending: true }, ...mockPaymentHistory.slice(1)])
   assert.deepEqual(client.getQueryData(paymentHistoryKey), history)
-  assert.deepEqual(history.map(({ status }) => paymentStatusLabels[status]),
-    ['Held', 'Released', 'Fully refunded', '50/50 split confirmed'])
+  assert.deepEqual(history.map(({ status }) => paymentStatusLabels[status].ar),
+    ['محجوز', 'تم التحويل للمزوّد', 'مسترد بالكامل', 'تأكّد التقسيم 50/50'])
 })
 
 test('distinguishes an empty history from a failed request', async (t) => {

@@ -43,10 +43,10 @@ test('the seed has one payment per accepted or cancelled offer, in all four stat
 test('the four statuses are labelled distinctly and payouts are never estimated', () => {
   const base = { totalAmount: 180, providerPayoutAmount: 0, platformFeeAmount: 0, clientRefundAmount: 0, postStatus: 'assigned' }
   assert.deepEqual(getEarningInfo({ ...base, status: 'held' }).payout, null)
-  assert.equal(getEarningInfo({ ...base, status: 'held' }).label, 'Held')
+  assert.equal(getEarningInfo({ ...base, status: 'held' }).label, 'محجوز')
   assert.equal(getEarningInfo({ ...base, status: 'released', providerPayoutAmount: 162 }).payout, 162)
   assert.equal(getEarningInfo({ ...base, status: 'refunded_full', clientRefundAmount: 180 }).payout, 0)
-  assert.equal(getEarningInfo({ ...base, status: 'split_50_50', providerPayoutAmount: 90 }).label, '50/50 split')
+  assert.equal(getEarningInfo({ ...base, status: 'split_50_50', providerPayoutAmount: 90 }).label, 'مقسوم 50/50')
   const labels = ['held', 'released', 'refunded_full', 'split_50_50'].map(status => getEarningInfo({ ...base, status }).label)
   assert.equal(new Set(labels).size, 4)
 })

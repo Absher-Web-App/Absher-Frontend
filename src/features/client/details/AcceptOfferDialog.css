@@ -1,0 +1,214 @@
+/* Accept-offer confirmation, in the style of the site's other dialogs (SignOutDialog). */
+
+.accept-dialog {
+  box-sizing: border-box;
+  width: min(480px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 30px 28px 26px;
+  border: 0;
+  border-radius: 18px;
+  background: #ffffff;
+  color: #051628;
+  box-shadow: 0 18px 48px rgba(5, 22, 40, 0.22);
+  text-align: center;
+}
+
+.accept-dialog::backdrop {
+  background: rgba(5, 22, 40, 0.45);
+}
+
+.accept-dialog[open] {
+  animation: accept-dialog-in 0.18s ease-out;
+}
+
+@keyframes accept-dialog-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .accept-dialog[open] { animation: none; }
+}
+
+.accept-dialog-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 12px;
+  border-radius: 50%;
+  background: #e7f3ea;
+  color: #378e5b;
+}
+
+.accept-dialog h2 {
+  margin: 0 0 18px;
+  font-family: var(--landing-heading-font, inherit);
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+/* The chosen offer: provider on the start side, price on the end side. */
+.accept-dialog-offer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #e3eefc;
+  border-radius: 14px;
+  background: #f4fbfb;
+  text-align: start;
+}
+
+.accept-dialog-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #dbecf1;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.accept-dialog-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.accept-dialog-provider {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.accept-dialog-provider strong {
+  overflow: hidden;
+  font-size: 1.05rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.accept-dialog-provider span {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  color: #5b6b7b;
+  font-size: 0.85rem;
+}
+
+.accept-dialog-provider svg {
+  color: #f5b301;
+}
+
+.accept-dialog-price {
+  display: grid;
+  flex: none;
+  justify-items: end;
+}
+
+.accept-dialog-price small {
+  color: #5b6b7b;
+  font-size: 0.8rem;
+}
+
+.accept-dialog-price strong {
+  color: #2b7049;
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.accept-dialog-points {
+  display: grid;
+  gap: 12px;
+  margin: 18px 0 24px;
+  padding: 0;
+  list-style: none;
+  text-align: start;
+}
+
+.accept-dialog-points li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  color: #33475b;
+  font-size: 0.93rem;
+  line-height: 1.65;
+}
+
+.accept-dialog-points svg {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  padding: 7px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  background: #eef5fb;
+  color: #124e78;
+}
+
+.accept-dialog-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.accept-dialog-actions button {
+  flex: 1;
+  min-height: 48px;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.accept-dialog-confirm {
+  flex: 1.6 !important;
+  border: 0;
+  background: #051628;
+  color: #ffffff;
+}
+
+.accept-dialog-confirm:hover {
+  background: #173459;
+}
+
+.accept-dialog-cancel {
+  border: 1px solid #dce5ed;
+  background: #ffffff;
+  color: #051628;
+}
+
+.accept-dialog-cancel:hover {
+  background: #f1f5f9;
+}
+
+.accept-dialog-actions button:focus-visible {
+  outline: 2px solid #124e78;
+  outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+  .accept-dialog {
+    padding: 24px 18px 20px;
+  }
+
+  .accept-dialog-offer {
+    flex-wrap: wrap;
+  }
+
+  .accept-dialog-price {
+    flex-basis: 100%;
+    grid-auto-flow: column;
+    justify-content: space-between;
+    align-items: baseline;
+    padding-top: 8px;
+    border-top: 1px dashed #d3e2ea;
+  }
+
+  .accept-dialog-actions {
+    flex-direction: column;
+  }
+}

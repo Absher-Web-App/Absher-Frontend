@@ -1,3 +1,4 @@
+import { useLang } from '../../../shared/i18n/i18n'
 import type { PostStatus } from '../posts/posts.types'
 
 const CheckIcon = () => (
@@ -28,10 +29,10 @@ const DoneIcon = () => (
 )
 
 const steps = [
-  { label: 'نشر الطلب', icon: <CheckIcon /> },
-  { label: 'قبول عرض', icon: <OfferIcon /> },
-  { label: 'قيد التنفيذ', icon: <ProgressIcon /> },
-  { label: 'تم انجاز الطلب', icon: <DoneIcon /> },
+  { id: 'posted', label: { ar: 'نشر الطلب', en: 'Request posted' }, icon: <CheckIcon /> },
+  { id: 'accepted', label: { ar: 'قبول عرض', en: 'Offer accepted' }, icon: <OfferIcon /> },
+  { id: 'progress', label: { ar: 'قيد التنفيذ', en: 'In progress' }, icon: <ProgressIcon /> },
+  { id: 'done', label: { ar: 'تم انجاز الطلب', en: 'Request completed' }, icon: <DoneIcon /> },
 ]
 
 const reached: Record<PostStatus, number> = {
@@ -45,21 +46,22 @@ const reached: Record<PostStatus, number> = {
 
 /** "حالة الطلب": the four request stages, with every reached stage in green. */
 export function RequestStatusSteps({ status }: { status: PostStatus }) {
+  const { tr, t } = useLang()
   const current = reached[status]
   return (
     <section className="post-steps" aria-labelledby="post-steps-title">
-      <h2 id="post-steps-title">حالة الطلب :</h2>
-      {status === 'cancelled' && <p className="post-steps-note">تم إلغاء هذا الطلب.</p>}
+      <h2 id="post-steps-title">{tr('حالة الطلب :', 'Request status:')}</h2>
+      {status === 'cancelled' && <p className="post-steps-note">{tr('تم إلغاء هذا الطلب.', 'This request was cancelled.')}</p>}
       <ol>
         {steps.map((step, index) => (
           <li
-            key={step.label}
+            key={step.id}
             data-done={index <= current}
             data-link-done={index < current}
             aria-current={index === current ? 'step' : undefined}
           >
             <span className="post-steps-dot">{step.icon}</span>
-            <span className="post-steps-label">{step.label}</span>
+            <span className="post-steps-label">{t(step.label)}</span>
           </li>
         ))}
       </ol>

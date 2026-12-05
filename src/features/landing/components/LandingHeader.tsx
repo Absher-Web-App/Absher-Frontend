@@ -4,6 +4,8 @@ import logoImage from '../../../assets/auth/logo.webp'
 import { landingLinks, navSections } from '../landingContent'
 import { MenuIcon } from './LandingIcons'
 import { ScrollRider } from './ScrollRider'
+import { LanguageSwitch } from '../../../shared/i18n/LanguageSwitch'
+import { useLang } from '../../../shared/i18n/i18n'
 
 /** Tracks which landing section is currently under the pinned header. */
 function useActiveSection(ids: readonly string[], enabled: boolean) {
@@ -48,6 +50,7 @@ const sectionIds = navSections.map(section => section.id)
 
 /** Pass `sectionBase` ("/") when the header sits on a page other than the landing page. */
 export function LandingHeader({ sectionBase = '' }: { sectionBase?: string }) {
+  const { t, tr } = useLang()
   const [menuOpen, setMenuOpen] = useState(false)
   const closeMenu = () => setMenuOpen(false)
   const activeSection = useActiveSection(sectionIds, !sectionBase)
@@ -55,8 +58,8 @@ export function LandingHeader({ sectionBase = '' }: { sectionBase?: string }) {
   return (
     <header className="landing-header landing-container">
       {/* Section links go through the router; the landing page scrolls to them smoothly. */}
-      <Link className="landing-logo" to={{ pathname: '/', hash: sectionBase ? '' : '#top' }} aria-label="أبشر - الرئيسية">
-        <img src={logoImage} alt="" width={117} height={56} />
+      <Link className="landing-logo" to={{ pathname: '/', hash: sectionBase ? '' : '#top' }} aria-label={tr('أبشر - الرئيسية', 'Absher - Home')}>
+        <img src={logoImage} alt="" width={117} height={56} decoding="async" />
       </Link>
 
       <button
@@ -64,14 +67,14 @@ export function LandingHeader({ sectionBase = '' }: { sectionBase?: string }) {
         type="button"
         aria-expanded={menuOpen}
         aria-controls="landing-nav"
-        aria-label={menuOpen ? 'إغلاق القائمة' : 'فتح القائمة'}
+        aria-label={menuOpen ? tr('إغلاق القائمة', 'Close menu') : tr('فتح القائمة', 'Open menu')}
         onClick={() => setMenuOpen(open => !open)}
       >
         <MenuIcon open={menuOpen} />
       </button>
 
       <div id="landing-nav" className="landing-nav-panel" data-open={menuOpen || undefined}>
-        <nav aria-label="أقسام الصفحة">
+        <nav aria-label={tr('أقسام الصفحة', 'Page sections')}>
           <ul className="landing-nav">
             {navSections.map(section => (
               <li key={section.id}>
@@ -80,16 +83,18 @@ export function LandingHeader({ sectionBase = '' }: { sectionBase?: string }) {
                   aria-current={section.id === activeSection ? 'location' : undefined}
                   onClick={closeMenu}
                 >
-                  {section.label}
+                  {t(section.label)}
                 </Link>
               </li>
             ))}
           </ul>
         </nav>
         <div className="landing-header-actions">
-          <Link className="landing-button landing-button-navy" to={landingLinks.requestService}>اطلب خدمة</Link>
-          <Link className="landing-button landing-button-green landing-join-provider" to={landingLinks.joinAsProvider}>انضم كمزود خدمة</Link>
+          <Link className="landing-button landing-button-navy" to={landingLinks.requestService}>{tr('اطلب خدمة', 'Request a service')}</Link>
+          <Link className="landing-button landing-button-green landing-join-provider" to={landingLinks.joinAsProvider}>{tr('انضم كمزود خدمة', 'Become a provider')}</Link>
         </div>
+        {/* On phones the language switch lives in this menu; on wide screens it is in the footer only. */}
+        <LanguageSwitch className="landing-menu-language" />
       </div>
       <ScrollRider />
     </header>

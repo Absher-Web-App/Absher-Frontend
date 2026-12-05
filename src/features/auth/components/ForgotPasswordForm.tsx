@@ -4,6 +4,7 @@ import { normalizeEmail, requestPasswordReset } from '../auth.api'
 import { authErrorMessage, readForm, usePendingSubmit, validateEmail } from '../authForm'
 import { AuthField } from './AuthField'
 import { MailIcon } from './AuthIcons'
+import { useLang } from '../../../shared/i18n/i18n'
 
 type ForgotPasswordFormProps = {
   initialEmail?: string
@@ -12,6 +13,7 @@ type ForgotPasswordFormProps = {
 }
 
 export function ForgotPasswordForm({ initialEmail, returnTo, disabled }: ForgotPasswordFormProps) {
+  const { tr } = useLang()
   const navigate = useNavigate()
   const { pending, run } = usePendingSubmit()
   const [message, setMessage] = useState('')
@@ -46,15 +48,15 @@ export function ForgotPasswordForm({ initialEmail, returnTo, disabled }: ForgotP
       <fieldset disabled={pending || disabled}>
         <AuthField
           name="email"
-          label="البريد الإلكتروني :"
-          placeholder="البريد الإلكتروني"
+          label={tr('البريد الإلكتروني :', 'Email:')}
+          placeholder={tr('البريد الإلكتروني', 'Email')}
           type="email"
           autoComplete="email"
           defaultValue={initialEmail}
           icon={<MailIcon />}
           error={emailError}
         />
-        <button className="auth-submit" type="submit">{pending ? 'جارٍ الإرسال…' : 'إرسال كود التحقق'}</button>
+        <button className="auth-submit" type="submit">{pending ? tr('جارٍ الإرسال…', 'Sending…') : tr('إرسال كود التحقق', 'Send verification code')}</button>
       </fieldset>
     </form>
   )

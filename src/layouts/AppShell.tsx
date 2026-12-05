@@ -12,7 +12,7 @@ import './AppParts.css'
  */
 export function AppShell({ header, children }: { header: ReactNode; children: ReactNode }) {
   return (
-    <div className="landing client-home app-shell" dir="rtl" lang="ar" id="top">
+    <div className="landing client-home app-shell" id="top">
       {header}
       <main className="app-page">
         {children}

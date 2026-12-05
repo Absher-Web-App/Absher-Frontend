@@ -1,0 +1,67 @@
+.client-profile-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--app-divider);
+}
+
+.client-profile-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--brand-navy);
+  color: #fff;
+  font-size: 1.8rem;
+  font-weight: 700;
+  object-fit: cover;
+}
+
+.app-page .client-profile-head h2 {
+  margin: 0 0 4px;
+  color: var(--brand-navy);
+  font-family: var(--landing-heading-font);
+  font-size: 1.4rem;
+}
+
+.app-page .client-profile-head p {
+  margin: 0;
+  color: var(--landing-muted);
+}
+
+.client-profile-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin: 0;
+}
+
+.client-profile-field {
+  padding: 14px 16px;
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+}
+
+.client-profile-field dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  color: var(--landing-muted);
+  font-size: 0.9rem;
+}
+
+.client-profile-field dt svg {
+  color: var(--brand-emerald);
+}
+
+.client-profile-field dd {
+  margin: 0;
+  color: var(--brand-navy);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}

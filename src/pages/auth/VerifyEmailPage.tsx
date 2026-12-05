@@ -2,9 +2,11 @@ import { Navigate, useLocation, useNavigate } from 'react-router'
 import { resendEmailVerification, verifyEmail } from '../../features/auth/auth.api'
 import { VerifyCodeForm } from '../../features/auth/components/VerifyCodeForm'
 import { getClientReturnTo } from '../../features/auth/returnTo'
+import { useLang } from '../../shared/i18n/i18n'
 
 /** Sign-up step two: the code emailed to a new client. Verified clients then log in. */
 export function VerifyEmailPage() {
+  const { tr } = useLang()
   const { state } = useLocation()
   const navigate = useNavigate()
   const returnTo = getClientReturnTo(state?.returnTo)
@@ -17,9 +19,9 @@ export function VerifyEmailPage() {
 
   return (
     <>
-      <h1 className="auth-title">رمز التحقق</h1>
+      <h1 className="auth-title">{tr('رمز التحقق', 'Verification code')}</h1>
       <VerifyCodeForm
-        label="أدخل رمز التحقق المرسل إلى بريدك الالكتروني :"
+        label={tr('أدخل رمز التحقق المرسل إلى بريدك الالكتروني :', 'Enter the verification code sent to your email:')}
         onVerify={async code => {
           await verifyEmail({ email, code })
           navigate('/login?role=client', { replace: true, state: { emailVerified: true, email, returnTo } })

@@ -56,7 +56,7 @@ test('full provider flow: depart then start', async t => {
 
 test('start cannot skip depart: an assigned job sends no request', async t => {
   const { job, observer, requests } = setup(t)
-  await assert.rejects(observer.mutate({ job: await job('mock-post-2'), action: 'start' }), /not available/)
+  await assert.rejects(observer.mutate({ job: await job('mock-post-2'), action: 'start' }), /غير متاحة/)
   assert.deepEqual(requests, [])
 })
 
@@ -65,7 +65,7 @@ test('stale state: client cancelled while on the way gives 409 and the job disap
   const stale = await job('mock-post-3')
   assert.equal(store.simulateClientCancel('mock-post-3'), 'cancelled')
   const error = await observer.mutate({ job: stale, action: 'start' }).catch(e => e)
-  assert.match(error.message, /changed before your update was saved/)
+  assert.match(error.message, /تغيّر هذا العمل قبل حفظ تحديثك/)
   assert.equal(error.cause.details.status, 409)
   assert.equal(await fresh('mock-post-3'), null)
 })

@@ -30,7 +30,7 @@ test('direct detail URL loads without navigation state, reloads, and handles mis
   await h.render(() => null)
   h.dom.window.history.replaceState(null, '', '/provider/posts/missing')
   await h.render(AppRouter)
-  await h.waitFor(() => h.container.textContent.includes('no longer available'))
+  await h.waitFor(() => h.container.textContent.includes('لم تعد هذه المعلومات متاحة'))
 })
 
 test('live provider detail uses the gateway and strips private fields', async t => {

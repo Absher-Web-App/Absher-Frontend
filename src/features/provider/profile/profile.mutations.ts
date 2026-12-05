@@ -2,6 +2,7 @@ import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-q
 import { queryKeys } from '../../../shared/lib/queryKeys'
 import { ApiError } from '../../../shared/api/apiError'
 import { isConflict } from '../../../shared/api/isConflict'
+import { pick } from '../../../shared/i18n/i18n'
 import { assertProviderAccount, providerRequestGuard } from '../providerSession'
 import { submitProviderVerification, updateProviderProfile } from './profile.api'
 import { ownProfileKey } from './profile.queries'
@@ -35,21 +36,21 @@ export async function uploadVerificationForProfile(
 export function describeVerificationUploadError(error: unknown): string {
   if (error instanceof ApiError) {
     const { details } = error
-    if (details.kind === 'network') return 'Could not reach the server. Reload your profile to check the upload before trying again.'
-    if (details.kind === 'timeout') return 'The upload timed out. Reload your profile to check the upload before trying again.'
+    if (details.kind === 'network') return pick('تعذّر الوصول إلى الخادم. أعد تحميل ملفك للتحقق من الرفع قبل المحاولة مجددًا.', 'Could not reach the server. Reload your profile to check the upload before trying again.')
+    if (details.kind === 'timeout') return pick('انتهت مهلة الرفع. أعد تحميل ملفك للتحقق من الرفع قبل المحاولة مجددًا.', 'The upload timed out. Reload your profile to check the upload before trying again.')
     if (details.kind === 'http') {
       switch (details.status) {
-        case 400: return 'Choose a valid JPEG, PNG, or WebP image.'
-        case 401: return 'Your session could not authorize the upload. Reload your profile or sign in again.'
-        case 403: return 'You do not have permission to upload an ID photo for this profile.'
-        case 404: return 'Your provider profile could not be found.'
-        case 409: return 'Your identity has already been verified.'
-        case 413: return 'Choose an image up to 5 MB.'
-        case 429: return 'Too many upload attempts. Try again shortly.'
+        case 400: return pick('اختر صورة صالحة بصيغة JPEG أو PNG أو WebP.', 'Choose a valid JPEG, PNG, or WebP image.')
+        case 401: return pick('تعذّر تفويض الرفع بجلستك الحالية. أعد تحميل ملفك أو سجّل الدخول مجددًا.', 'Your session could not authorize the upload. Reload your profile or sign in again.')
+        case 403: return pick('لا تملك صلاحية رفع صورة هوية لهذا الملف.', 'You do not have permission to upload an ID photo for this profile.')
+        case 404: return pick('تعذّر العثور على ملفك كمزوّد خدمة.', 'Your provider profile could not be found.')
+        case 409: return pick('تم التحقق من هويتك مسبقًا.', 'Your identity has already been verified.')
+        case 413: return pick('اختر صورة لا يتجاوز حجمها 5 ميغابايت.', 'Choose an image up to 5 MB.')
+        case 429: return pick('محاولات رفع كثيرة. حاول مجددًا بعد قليل.', 'Too many upload attempts. Try again shortly.')
       }
     }
   }
-  return 'The upload could not be confirmed. Reload your profile before trying again.'
+  return pick('تعذّر تأكيد الرفع. أعد تحميل ملفك قبل المحاولة مجددًا.', 'The upload could not be confirmed. Reload your profile before trying again.')
 }
 
 export function updateProfileOptions(cache: QueryClient, accountId: string, profileId: string) {

@@ -25,6 +25,10 @@
   background: linear-gradient(to left, #85dd6f, #378e5b);
 }
 
+:root[dir='ltr'] .scroll-rider-line {
+  background: linear-gradient(to right, #85dd6f, #378e5b);
+}
+
 .scroll-rider-rider {
   position: absolute;
   bottom: 1px;
@@ -45,6 +49,15 @@
 
 .scroll-rider[data-direction='back'] .scroll-rider-icon {
   transform: none;
+}
+
+/* In English "forward" is to the right, the way the icon is drawn. */
+:root[dir='ltr'] .scroll-rider-icon {
+  transform: none;
+}
+
+:root[dir='ltr'] .scroll-rider[data-direction='back'] .scroll-rider-icon {
+  transform: scaleX(-1);
 }
 
 .scroll-rider-spokes {

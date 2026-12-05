@@ -2,6 +2,7 @@ import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-quer
 import type { QueryClient } from '@tanstack/react-query'
 import { useProviderAccountId } from '../useProviderAccountId.ts'
 import { ApiError } from '../../../shared/api/apiError.ts'
+import { pick } from '../../../shared/i18n/i18n.ts'
 import { isConflict } from '../../../shared/api/isConflict.ts'
 import { queryKeys } from '../../../shared/lib/queryKeys.ts'
 import { canPerformJobAction } from './jobs.rules.ts'
@@ -21,16 +22,22 @@ export function jobActionMutationKey(providerId: string) {
 /** Turns a failed job action into a message the provider can act on. */
 export function describeJobActionError(error: unknown): string {
   if (isConflict(error)) {
-    return 'This job changed before your update was saved. The client may have cancelled or completed it. The latest details are now shown.'
+    return pick(
+      'تغيّر هذا العمل قبل حفظ تحديثك؛ ربما ألغاه العميل أو أكمله. تظهر الآن أحدث التفاصيل.',
+      'This job changed before your update was saved. The client may have cancelled or completed it. The latest details are now shown.',
+    )
   }
   if (error instanceof ApiError) {
     if (error.details.kind === 'network') {
-      return 'Could not reach the server. Your update may not have been saved. Check the job status before trying again.'
+      return pick(
+        'تعذّر الوصول إلى الخادم، وربما لم يُحفظ تحديثك. تحقّق من حالة العمل قبل المحاولة مجددًا.',
+        'Could not reach the server. Your update may not have been saved. Check the job status before trying again.',
+      )
     }
-    if (error.details.kind === 'http' && error.details.status === 403) return 'Only the provider chosen for this job can update it.'
-    if (error.details.kind === 'http' && error.details.status === 404) return 'This job is no longer available.'
+    if (error.details.kind === 'http' && error.details.status === 403) return pick('لا يحدّث هذا العمل إلا مزوّد الخدمة الذي اختاره العميل.', 'Only the provider chosen for this job can update it.')
+    if (error.details.kind === 'http' && error.details.status === 404) return pick('هذا العمل لم يعد متاحًا.', 'This job is no longer available.')
   }
-  return 'Could not update the job. Check its status before trying again.'
+  return pick('تعذّر تحديث العمل. تحقّق من حالته قبل المحاولة مجددًا.', 'Could not update the job. Check its status before trying again.')
 }
 
 export function jobActionOptions(client: QueryClient, providerId: string, source: JobActionSource) {
@@ -40,7 +47,7 @@ export function jobActionOptions(client: QueryClient, providerId: string, source
     retry: false,
     mutationFn: async ({ job, action }: JobActionRequest) => {
       if (!canPerformJobAction(job, action)) {
-        throw new Error('This step is not available for the job right now.')
+        throw new Error(pick('هذه الخطوة غير متاحة لهذا العمل حاليًا.', 'This step is not available for the job right now.'))
       }
       try {
         await source(job.post.id, action)

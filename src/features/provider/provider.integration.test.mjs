@@ -421,7 +421,7 @@ test('mock Provider flow and rendered profile/feed states', async t => {
   assert.match(profileHtml, /name="bio"/)
   assert.doesNotMatch(profileHtml, /name="(?:avgRating|completedJobsCount|photoUrl)"/)
   assert.match(profileHtml, /لا توجد صورة شخصية/)
-  assert.match(profileHtml, /Unverified/)
+  assert.match(profileHtml, /غير موثّق/)
   const { uploadVerificationForProfile } = await load('features/provider/profile/profile.mutations.ts')
   globalThis.fetch = async () => { throw new Error('Mock verification must not call the gateway') }
   await uploadVerificationForProfile(client, accountId, profileId, new File(['image'], 'id.png', { type: 'image/png' }), new AbortController().signal)
