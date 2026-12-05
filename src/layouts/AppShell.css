@@ -5,38 +5,10 @@
  */
 
 .app-page {
-  padding-block: 32px clamp(56px, 8vw, 96px);
+  padding-bottom: clamp(56px, 8vw, 96px);
   color: var(--brand-navy);
   font-size: 1rem;
   line-height: 1.7;
-}
-
-/* Page title: a compact navy banner echoing the client hero. */
-.app-page :where(h1:not([class])) {
-  position: relative;
-  margin: 0 0 28px;
-  padding: clamp(28px, 4vw, 44px) clamp(20px, 4vw, 40px);
-  overflow: hidden;
-  border-radius: var(--landing-radius);
-  background:
-    radial-gradient(circle at 8% 120%, rgba(166, 230, 107, 0.35), transparent 45%),
-    radial-gradient(circle at 92% -20%, rgba(150, 195, 241, 0.25), transparent 40%),
-    var(--brand-navy);
-  color: #ffffff;
-  font-family: var(--landing-heading-font);
-  font-size: clamp(1.75rem, 3.4vw, 2.5rem);
-  font-weight: 700;
-  line-height: 1.4;
-}
-
-.app-page :where(h1:not([class]))::after {
-  content: '';
-  display: block;
-  width: 56px;
-  height: 4px;
-  margin-top: 12px;
-  border-radius: 999px;
-  background: var(--brand-lime);
 }
 
 .app-page :where(h2:not([class])) {
@@ -130,13 +102,13 @@
 }
 
 /* Lists of records become cards. Navigation lists and alert lists are left alone. */
-.app-page :where(ul:not(.alert, nav ul)) {
+.app-page :where(ul:not([class], nav ul)) {
   display: grid;
   gap: 14px;
   margin: 16px 0;
 }
 
-.app-page :where(ul:not(.alert, nav ul) > li) {
+.app-page :where(ul:not([class], nav ul) > li) {
   padding: 18px 22px;
   border: 1px solid #e3eefc;
   border-radius: var(--landing-radius);
@@ -144,19 +116,19 @@
   box-shadow: 0 4px 14px rgba(5, 22, 40, 0.07);
 }
 
-.app-page :where(ul:not(.alert, nav ul) > li > h2) {
+.app-page :where(ul:not([class], nav ul) > li > h2) {
   margin-top: 0;
 }
 
 /* In-page navigation (dashboard shortcuts) uses the client filter chips. */
-.app-page :where(nav ul) {
+.app-page :where(nav:not([class]) ul) {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin: 0 0 8px;
 }
 
-.app-page :where(nav a) {
+.app-page :where(nav:not([class]) a) {
   display: inline-block;
   padding: 6px 20px;
   border-radius: 999px;
@@ -167,44 +139,13 @@
   transition: background-color 0.15s;
 }
 
-.app-page :where(nav a):hover {
+.app-page :where(nav:not([class]) a):hover {
   background: var(--brand-mist);
   text-decoration: none;
 }
 
-/* Dashboard: its three sections sit side by side as cards. */
-.app-page :where(section:has(> section)) {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 22px;
-  align-items: start;
-}
-
-.app-page :where(section:has(> section) > :not(section)) {
-  grid-column: 1 / -1;
-}
-
-.app-page :where(section > section) {
-  padding: 20px 22px;
-  border: 1px solid #e3eefc;
-  border-radius: var(--landing-radius);
-  background: var(--landing-surface);
-  box-shadow: 0 4px 14px rgba(5, 22, 40, 0.07);
-}
-
-.app-page :where(section > section > h2) {
-  margin-top: 0;
-}
-
-.app-page :where(section > section ul:not(.alert, nav ul) > li) {
-  padding: 10px 14px;
-  border-color: #e6ecef;
-  background: #f7feff;
-  box-shadow: none;
-}
-
 /* Tables: a rounded card that scrolls sideways on narrow screens. */
-.app-page :where(table) {
+.app-page :where(table:not([class])) {
   display: block;
   width: 100%;
   max-width: 100%;
@@ -218,11 +159,11 @@
   border-collapse: separate;
 }
 
-.app-page :where(thead) {
+.app-page :where(table:not([class]) thead) {
   background: #dbecf1;
 }
 
-.app-page :where(th) {
+.app-page :where(table:not([class]) th) {
   padding: 12px 16px;
   color: var(--brand-navy);
   font-family: var(--landing-heading-font);
@@ -232,19 +173,19 @@
   white-space: nowrap;
 }
 
-.app-page :where(td) {
+.app-page :where(table:not([class]) td) {
   padding: 12px 16px;
   border-top: 1px solid #e6ecef;
   font-size: 0.95rem;
   vertical-align: top;
 }
 
-.app-page :where(tbody tr):hover {
+.app-page :where(table:not([class]) tbody tr):hover {
   background: #f7feff;
 }
 
 /* Key/value details (provider profile, job details). */
-.app-page :where(dl) {
+.app-page :where(dl:not([class])) {
   display: grid;
   grid-template-columns: minmax(120px, max-content) 1fr;
   gap: 0;
@@ -255,40 +196,40 @@
   background: var(--landing-surface);
 }
 
-.app-page :where(dt, dd) {
+.app-page :where(dl:not([class]) > :is(dt, dd)) {
   margin: 0;
   padding: 12px 18px;
   border-top: 1px solid #e6ecef;
 }
 
-.app-page :where(dt) {
+.app-page :where(dl:not([class]) > dt) {
   grid-column: 1;
   background: #f1f8fa;
   color: var(--landing-muted);
   font-weight: 600;
 }
 
-.app-page :where(dd) {
+.app-page :where(dl:not([class]) > dd) {
   grid-column: 2;
 }
 
-.app-page :where(dt:first-child, dt:first-child + dd) {
+.app-page :where(dl:not([class]) > dt:first-child, dl:not([class]) > dt:first-child + dd) {
   border-top: 0;
 }
 
 /* Several <dd> under one <dt> continue in the value column without a divider. */
-.app-page :where(dd + dd) {
+.app-page :where(dl:not([class]) > dd + dd) {
   border-top: 0;
   padding-top: 0;
 }
 
 /* Forms */
 
-.app-page :where(form) {
+.app-page :where(form:not([class])) {
   max-width: 760px;
 }
 
-.app-page :where(fieldset) {
+.app-page :where(fieldset:not([class])) {
   min-width: 0;
   margin: 16px 0;
   padding: 24px clamp(18px, 3vw, 32px);
@@ -298,7 +239,7 @@
   box-shadow: 0 4px 14px rgba(5, 22, 40, 0.07);
 }
 
-.app-page :where(legend) {
+.app-page :where(fieldset:not([class]) > legend) {
   float: inline-start;
   width: 100%;
   margin-bottom: 16px;
@@ -358,16 +299,6 @@
   background: var(--brand-meadow);
 }
 
-/* Profile photo */
-.app-page :where(section > img) {
-  width: 128px;
-  height: 128px;
-  border: 4px solid #ffffff;
-  border-radius: 50%;
-  box-shadow: 0 6px 18px rgba(5, 22, 40, 0.15);
-  object-fit: cover;
-}
-
 /* Developer-only cache dump */
 .app-page :where(details) {
   margin-top: 24px;
@@ -390,15 +321,15 @@
 }
 
 @media (max-width: 640px) {
-  .app-page :where(dl) {
+  .app-page :where(dl:not([class])) {
     grid-template-columns: 1fr;
   }
 
-  .app-page :where(dt, dd) {
+  .app-page :where(dl:not([class]) > :is(dt, dd)) {
     grid-column: 1;
   }
 
-  .app-page :where(dd) {
+  .app-page :where(dl:not([class]) > dd) {
     border-top: 0;
     padding-top: 4px;
   }

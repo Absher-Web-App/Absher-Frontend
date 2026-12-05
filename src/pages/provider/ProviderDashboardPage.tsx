@@ -1,168 +1,230 @@
 import { Link } from 'react-router'
 import { useSession } from '../../app/providers/session'
-import {
-  DASHBOARD_RECENT_OFFERS,
-  describeLoadError,
-  summarizeRecentOffers,
-} from '../../features/provider/dashboard/dashboard.summary'
-import { useActiveJobs } from '../../features/provider/jobs/jobs.queries'
-import { jobStageInfo } from '../../features/provider/jobs/jobs.rules'
-import { useMyOffers } from '../../features/provider/offers/my-offers.queries'
-import { getOfferStatusInfo } from '../../features/provider/offers/offer-status.rules'
+import { useCategoryName } from '../../features/categories/useCategoryName'
+import { DASHBOARD_RECENT_OFFERS, summarizeRecentOffers } from '../../features/provider/dashboard/dashboard.summary'
 import { EarningsTotalsView } from '../../features/provider/earnings/components/EarningsTotalsView'
 import { EARNINGS_PAGE_SIZE, useEarnings } from '../../features/provider/earnings/earnings.queries'
 import { formatAmount, getEarningInfo } from '../../features/provider/earnings/earnings.rules'
+import { useActiveJobs } from '../../features/provider/jobs/jobs.queries'
+import { useMyOffers } from '../../features/provider/offers/my-offers.queries'
+import { getOfferStatusInfo } from '../../features/provider/offers/offer-status.rules'
+import { earningViewCopy, jobStageCopy, loadErrorMessage, offerViewCopy } from '../../features/provider/providerLabels'
 import { earningsSource, myOffersSource } from '../../features/provider/providerSources'
+import { ArrowIcon } from '../../features/landing/components/LandingIcons'
 import { ContentSkeleton } from '../../shared/ui/Skeleton'
+import { Badge, BriefcaseIcon, PageBody, PageHero, SearchIcon, TagIcon, UserIcon, WalletIcon } from '../../layouts/PageParts'
+import { heroImages } from '../../layouts/heroImages'
 
-// Each section loads and fails on its own, so one broken request never blanks the whole dashboard.
+// Each panel loads and fails on its own, so one broken request never blanks the whole dashboard.
 
-function OffersOverview() {
-  const query = useMyOffers({ page: 1, pageSize: DASHBOARD_RECENT_OFFERS }, myOffersSource)
-
-  if (query.isPending) return <ContentSkeleton label="جارٍ تحميل عروضك…" rows={2} />
-  if (query.isError) {
-    return (
-      <div className="alert alert--error" role="alert">
-        <p>{describeLoadError(query.error, 'offers')}</p>
-        <button type="button" onClick={() => { void query.refetch() }}>إعادة المحاولة</button>
-      </div>
-    )
-  }
-
-  const summary = summarizeRecentOffers(query.data, query.dataUpdatedAt)
-  if (summary.total === 0) {
-    return <p>لم تقدّم أي عروض بعد. <Link to="/provider/posts">تصفّح الطلبات المفتوحة</Link> لتقديم عرضك الأول.</p>
-  }
-
+function PanelError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <>
-      <p>
-        إجمالي العروض: <strong>{summary.total}</strong>.{' '}
-        {summary.hasMore ? `آخر ${summary.recent.length} عروض:` : 'منها:'}{' '}
-        {summary.active} نشطة، {summary.pending} بانتظار العميل، {summary.history} مغلقة.
-        {query.isFetching ? ' جارٍ التحديث…' : ''}
-      </p>
-      {summary.needsRefresh && (
-        <p className="alert alert--warning" role="alert">
-          تغيّرت بعض العروض منذ التحميل.{' '}
-          <button type="button" disabled={query.isFetching} onClick={() => { void query.refetch() }}>تحديث</button>
-        </p>
-      )}
-      <ul>
-        {summary.recent.map(offer => {
-          const info = getOfferStatusInfo(offer, query.dataUpdatedAt)
-          return (
-            <li key={offer.id}>
-              {offer.post.category.nameEn} ({offer.post.city}) — {offer.offeredPrice} — <strong>{info.label}</strong>
-            </li>
-          )
-        })}
-      </ul>
-      <p><Link to="/provider/offers">عرض كل العروض ←</Link></p>
-    </>
+    <div className="app-stack">
+      <p className="alert alert--error" role="alert">{message}</p>
+      <button type="button" className="app-btn app-btn-ghost" onClick={onRetry}>إعادة المحاولة</button>
+    </div>
   )
 }
 
-const DASHBOARD_ACTIVE_JOBS = 3
+function PanelLink({ to, children }: { to: string; children: string }) {
+  return <Link className="app-link-arrow app-panel-foot" to={to}>{children} <ArrowIcon /></Link>
+}
 
-function ActiveJobsPreview() {
+function ActiveJobsPanel() {
   const query = useActiveJobs(myOffersSource)
+  const categoryName = useCategoryName()
 
-  if (query.isPending) return <ContentSkeleton label="جارٍ تحميل أعمالك الجارية…" rows={2} />
-  if (query.isError) {
-    return (
-      <div className="alert alert--error" role="alert">
-        <p>{describeLoadError(query.error, 'active jobs')}</p>
-        <button type="button" onClick={() => { void query.refetch() }}>إعادة المحاولة</button>
-      </div>
+  let body
+  if (query.isPending) body = <ContentSkeleton label="جارٍ تحميل أعمالك الجارية…" rows={2} />
+  else if (query.isError) body = <PanelError message={loadErrorMessage(query.error, 'أعمالك الجارية')} onRetry={() => void query.refetch()} />
+  else if (query.data.jobs.length === 0) body = <p className="app-muted">لا توجد أعمال جارية حاليًا. عندما يختار عميل عرضك سيظهر العمل هنا.</p>
+  else {
+    body = (
+      <>
+        <p className="app-panel-figure"><strong>{query.data.jobs.length}</strong> عمل جارٍ</p>
+        <ul className="app-mini-list">
+          {query.data.jobs.slice(0, 3).map(job => {
+            const stage = jobStageCopy[job.post.status]
+            return (
+              <li key={job.post.id}>
+                <span className="app-mini-main">
+                  <Link to={`/provider/jobs/${encodeURIComponent(job.post.id)}`}>{categoryName(job.post.category)}</Link>
+                  <small>{job.post.city}، {job.post.area}</small>
+                </span>
+                <span className="app-mini-side">
+                  <Badge tone="active">{stage.label}</Badge>
+                  <small className="app-muted">المرحلة {stage.step} من 3</small>
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+      </>
     )
   }
-  const { jobs } = query.data
-  if (jobs.length === 0) return <p>لا توجد أعمال جارية حاليًا.</p>
 
   return (
-    <>
-      <p>الأعمال الجارية: <strong>{jobs.length}</strong></p>
-      <ul>
-        {jobs.slice(0, DASHBOARD_ACTIVE_JOBS).map(job => (
-          <li key={job.post.id}>
-            <Link to={`/provider/jobs/${encodeURIComponent(job.post.id)}`}>{job.post.category.nameEn}</Link>{' '}
-            ({job.post.city}) — <strong>{jobStageInfo[job.post.status].label}</strong>
-          </li>
-        ))}
-      </ul>
-      <p><Link to="/provider/jobs">عرض كل الأعمال ←</Link></p>
-    </>
+    <section className="app-card app-panel" aria-labelledby="dashboard-active-jobs">
+      <div className="app-panel-head">
+        <h2 id="dashboard-active-jobs"><BriefcaseIcon />الأعمال الجارية</h2>
+      </div>
+      {body}
+      <PanelLink to="/provider/jobs">عرض كل الأعمال</PanelLink>
+    </section>
+  )
+}
+
+function OffersPanel() {
+  const query = useMyOffers({ page: 1, pageSize: DASHBOARD_RECENT_OFFERS }, myOffersSource)
+  const categoryName = useCategoryName()
+
+  let body
+  if (query.isPending) body = <ContentSkeleton label="جارٍ تحميل عروضك…" rows={2} />
+  else if (query.isError) body = <PanelError message={loadErrorMessage(query.error, 'عروضك')} onRetry={() => void query.refetch()} />
+  else {
+    const summary = summarizeRecentOffers(query.data, query.dataUpdatedAt)
+    body = summary.total === 0 ? (
+      <p className="app-muted">لم تقدّم أي عروض بعد. <Link to="/provider/posts">تصفّح الطلبات المفتوحة</Link> لتقديم عرضك الأول.</p>
+    ) : (
+      <>
+        <p className="app-panel-figure"><strong>{summary.total}</strong> عرض {query.isFetching && <small>· جارٍ التحديث…</small>}</p>
+        <div className="app-panel-summary" aria-label={summary.hasMore ? `آخر ${summary.recent.length} عروض` : 'كل العروض'}>
+          <Badge tone="active">{summary.active} نشطة</Badge>
+          <Badge tone="waiting">{summary.pending} بانتظار العميل</Badge>
+          <Badge tone="expired">{summary.history} مغلقة</Badge>
+        </div>
+        {summary.needsRefresh && (
+          <p className="alert alert--warning" role="alert">
+            تغيّرت بعض العروض منذ التحميل.{' '}
+            <button type="button" className="app-btn app-btn-ghost" disabled={query.isFetching} onClick={() => { void query.refetch() }}>تحديث</button>
+          </p>
+        )}
+        <ul className="app-mini-list">
+          {summary.recent.map(offer => {
+            const view = offerViewCopy[getOfferStatusInfo(offer, query.dataUpdatedAt).view]
+            return (
+              <li key={offer.id}>
+                <span className="app-mini-main">
+                  <strong>{categoryName(offer.post.category)}</strong>
+                  <small>{offer.post.city} · عرضك {offer.offeredPrice}</small>
+                </span>
+                <span className="app-mini-side"><Badge tone={view.tone}>{view.label}</Badge></span>
+              </li>
+            )
+          })}
+        </ul>
+      </>
+    )
+  }
+
+  return (
+    <section className="app-card app-panel" aria-labelledby="dashboard-offers">
+      <div className="app-panel-head">
+        <h2 id="dashboard-offers"><TagIcon />عروضي</h2>
+      </div>
+      {body}
+      <PanelLink to="/provider/offers">عرض كل العروض</PanelLink>
+    </section>
   )
 }
 
 /** GET /v1/payments/earnings page 1, shared with the Earnings page cache. */
-function EarningsOverview() {
+function EarningsPanel() {
   const query = useEarnings({ page: 1, pageSize: EARNINGS_PAGE_SIZE }, earningsSource)
-  if (query.isPending) return <ContentSkeleton label="جارٍ تحميل الأرباح…" rows={2} />
-  if (query.isError) {
-    return (
-      <div className="alert alert--error" role="alert">
-        <p>{describeLoadError(query.error, 'earnings')}</p>
-        <button type="button" onClick={() => { void query.refetch() }}>إعادة المحاولة</button>
-      </div>
+
+  let body
+  if (query.isPending) body = <ContentSkeleton label="جارٍ تحميل الأرباح…" rows={2} />
+  else if (query.isError) body = <PanelError message={loadErrorMessage(query.error, 'أرباحك')} onRetry={() => void query.refetch()} />
+  else if (query.data.total === 0) body = <p className="app-muted">لا توجد مدفوعات بعد. يُحجز المبلغ عندما يقبل العميل أحد عروضك.</p>
+  else {
+    body = (
+      <>
+        <EarningsTotalsView page={query.data} />
+        <ul className="app-mini-list">
+          {query.data.items.slice(0, 3).map(entry => {
+            const info = getEarningInfo(entry)
+            const view = earningViewCopy[info.view]
+            return (
+              <li key={entry.id}>
+                <span className="app-mini-main">
+                  <strong className="app-ref" title={entry.postId}>{entry.postId}</strong>
+                  {info.payout !== null && <small>مستحقاتك {formatAmount(info.payout, query.data.currency)}</small>}
+                </span>
+                <span className="app-mini-side"><Badge tone={view.tone}>{view.label}</Badge></span>
+              </li>
+            )
+          })}
+        </ul>
+      </>
     )
   }
-  if (query.data.total === 0) return <p>لا توجد مدفوعات بعد.</p>
+
   return (
-    <>
-      <EarningsTotalsView page={query.data} />
-      <ul>
-        {query.data.items.slice(0, 3).map(entry => {
-          const info = getEarningInfo(entry)
-          return (
-            <li key={entry.id}>
-              {entry.postId}: <strong>{info.label}</strong>
-              {info.payout !== null && <> — مستحقاتك {formatAmount(info.payout, query.data.currency)}</>}
-            </li>
-          )
-        })}
-      </ul>
-      <p><Link to="/provider/earnings">عرض كل الأرباح ←</Link></p>
-    </>
+    <section className="app-card app-panel" aria-labelledby="dashboard-earnings">
+      <div className="app-panel-head">
+        <h2 id="dashboard-earnings"><WalletIcon />الأرباح</h2>
+      </div>
+      {body}
+      <PanelLink to="/provider/earnings">عرض كل الأرباح</PanelLink>
+    </section>
   )
 }
+
+const shortcuts = [
+  { to: '/provider/posts', label: 'الطلبات المفتوحة', hint: 'قدّم عروضًا جديدة', icon: <SearchIcon /> },
+  { to: '/provider/offers', label: 'عروضي', hint: 'تابع حالة عروضك', icon: <TagIcon /> },
+  { to: '/provider/jobs', label: 'أعمالي', hint: 'الأعمال الجارية', icon: <BriefcaseIcon /> },
+  { to: '/provider/earnings', label: 'الأرباح', hint: 'المحجوز والمحوّل', icon: <WalletIcon /> },
+]
 
 export function ProviderDashboardPage() {
   const session = useSession()
   const isProvider = session.status === 'authenticated' && session.user.role === 'provider'
 
   return (
-    <section>
-      <h1>لوحة المزوّد</h1>
-      <nav aria-label="أقسام المزوّد">
-        <ul>
-          <li><Link to="/provider/posts">الطلبات المفتوحة</Link></li>
-          <li><Link to="/provider/offers">عروضي</Link></li>
-          <li><Link to="/provider/jobs">أعمالي</Link></li>
-          <li><Link to="/provider/earnings">الأرباح</Link></li>
-        </ul>
-      </nav>
+    <>
+      <PageHero
+        image={heroImages.provider}
+        title="لوحة المزوّد"
+        subtitle="نظرة سريعة على أعمالك الجارية وعروضك وأرباحك، في مكان واحد."
+        actions={
+          <>
+            <Link className="landing-button landing-button-green" to="/provider/posts">
+              تصفّح الطلبات المفتوحة
+              <ArrowIcon />
+            </Link>
+            <Link className="landing-button app-hero-ghost" to="/provider/profile">
+              <UserIcon />
+              ملفي الشخصي
+            </Link>
+          </>
+        }
+      />
 
-      {!isProvider ? (
-        <p className="alert alert--warning" role="alert">سجّل الدخول كمزوّد خدمة لعرض لوحتك.</p>
-      ) : (
-        <>
-          <section aria-labelledby="dashboard-active-jobs">
-            <h2 id="dashboard-active-jobs">الأعمال الجارية</h2>
-            <ActiveJobsPreview />
-          </section>
-          <section aria-labelledby="dashboard-offers">
-            <h2 id="dashboard-offers">عروضي</h2>
-            <OffersOverview />
-          </section>
-          <section aria-labelledby="dashboard-earnings">
-            <h2 id="dashboard-earnings">الأرباح</h2>
-            <EarningsOverview />
-          </section>
-        </>
-      )}
-    </section>
+      <PageBody>
+        <nav className="app-shortcuts-nav" aria-label="أقسام المزوّد">
+          <ul className="app-shortcuts">
+            {shortcuts.map(item => (
+              <li key={item.to}>
+                <Link className="app-shortcut" to={item.to}>
+                  <span className="app-shortcut-icon">{item.icon}</span>
+                  <span className="app-shortcut-text"><strong>{item.label}</strong><small>{item.hint}</small></span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        {!isProvider ? (
+          <p className="alert alert--warning" role="alert">سجّل الدخول كمزوّد خدمة لعرض لوحتك.</p>
+        ) : (
+          <div className="app-panels">
+            <ActiveJobsPanel />
+            <OffersPanel />
+            <EarningsPanel />
+          </div>
+        )}
+      </PageBody>
+    </>
   )
 }

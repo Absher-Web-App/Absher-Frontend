@@ -55,7 +55,7 @@ test('offer form rejects invalid price, suppresses duplicate submit, and refresh
   await h.submit('form[aria-label="Offer price"]')
   await h.waitFor(() => h.container.textContent.includes('Offer submitted.'))
   assert.match(h.container.textContent, /25.00 — pending/)
-  assert.match(h.container.textContent, /1 offer/)
+  assert.match(h.container.textContent, /1 عرض/)
   assert.equal(h.find('#offer-price'), null)
   const accountId = h.session.getSession().user.id
   const { getProviderDatabase } = await h.load('mocks/provider/runtime.ts')

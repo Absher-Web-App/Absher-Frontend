@@ -1,0 +1,283 @@
+/* "ملف مزوّد الخدمة" popup opened from an offer card. */
+
+.provider-dialog {
+  width: min(640px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: #ffffff;
+  color: var(--brand-navy, #051628);
+  box-shadow: 0 18px 48px rgba(5, 22, 40, 0.22);
+  overflow: hidden;
+}
+
+.provider-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  animation: provider-dialog-in 0.18s ease-out;
+}
+
+.provider-dialog::backdrop {
+  background: rgba(5, 22, 40, 0.45);
+}
+
+@keyframes provider-dialog-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .provider-dialog[open] { animation: none; }
+}
+
+.provider-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 22px;
+  border-bottom: 1px solid #e6eef0;
+}
+
+.provider-dialog-head h2 {
+  margin: 0;
+  font-family: var(--landing-heading-font);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.provider-dialog-x {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: #f0f4f5;
+  color: var(--brand-navy, #051628);
+  cursor: pointer;
+}
+
+.provider-dialog-x:hover { background: #e3eaec; }
+
+.provider-dialog-body {
+  display: grid;
+  gap: 20px;
+  padding: 22px;
+  overflow-y: auto;
+}
+
+.provider-dialog-identity {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.provider-dialog-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #0f3b2f;
+  color: #ffffff;
+  font-family: var(--landing-heading-font);
+  font-size: 1.8rem;
+  font-weight: 700;
+}
+
+.provider-dialog-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.provider-dialog-name {
+  margin: 0;
+  font-family: var(--landing-heading-font);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.provider-dialog-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin: 6px 0 0;
+  color: var(--landing-muted, #5b6670);
+  font-size: 0.95rem;
+}
+
+.provider-dialog-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.provider-dialog-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.provider-dialog-stat {
+  display: grid;
+  gap: 4px;
+  padding: 14px 12px;
+  border: 1px solid #e6eef0;
+  border-radius: 12px;
+  background: #fafeff;
+  text-align: center;
+}
+
+.provider-dialog-stat-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--landing-muted, #5b6670);
+  font-size: 0.85rem;
+}
+
+.provider-dialog-stat-label svg { width: 16px; height: 16px; }
+.provider-dialog-stat[data-tone='amber'] .provider-dialog-stat-label svg { color: #e0a526; }
+.provider-dialog-stat[data-tone='lime'] .provider-dialog-stat-label svg { color: #5f9a2c; }
+.provider-dialog-stat[data-tone='sky'] .provider-dialog-stat-label svg { color: #28649b; }
+
+.provider-dialog-stat strong {
+  font-family: var(--landing-heading-font);
+  font-size: 1.35rem;
+}
+
+.provider-dialog-stat[data-tone='lime'] strong { color: #3f7a17; }
+
+.provider-dialog-stat small {
+  color: #8a9196;
+  font-size: 0.75rem;
+}
+
+.provider-dialog-bio h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.provider-dialog-bio p {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #f3f6f7;
+  color: #2d302a;
+  line-height: 1.7;
+  white-space: pre-line;
+}
+
+.provider-dialog-state {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 28px 12px 8px;
+  text-align: center;
+}
+
+.provider-dialog-state h3 {
+  margin: 6px 0 0;
+  font-family: var(--landing-heading-font);
+  font-size: 1.3rem;
+}
+
+.provider-dialog-state p {
+  max-width: 400px;
+  margin: 0 0 8px;
+  color: var(--landing-muted, #5b6670);
+  line-height: 1.6;
+}
+
+.provider-dialog-state-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+}
+
+.provider-dialog-state-icon[data-tone='error'] { background: #fdecec; color: #c0392b; }
+.provider-dialog-state-icon[data-tone='empty'] { background: #fdf3dc; color: #b7791f; }
+.provider-dialog-state-icon svg { width: 30px; height: 30px; }
+
+.provider-dialog-loading {
+  display: grid;
+  gap: 16px;
+}
+
+.provider-dialog-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 22px;
+  border-top: 1px solid #e6eef0;
+}
+
+.provider-dialog-foot:empty { display: none; }
+
+.provider-dialog-foot .provider-dialog-button--ghost:only-child { margin-inline-start: auto; }
+
+.provider-dialog-button {
+  min-height: 44px;
+  padding: 0 22px;
+  border-radius: 8px;
+  font-family: var(--landing-heading-font);
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.provider-dialog-button:focus-visible,
+.provider-dialog-x:focus-visible {
+  outline: 3px solid var(--brand-lime, #a6e66b);
+  outline-offset: 2px;
+}
+
+.provider-dialog-button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.provider-dialog-button--primary {
+  border: 0;
+  background: #0f3b2f;
+  color: #ffffff;
+}
+
+.provider-dialog-button--primary:hover:not(:disabled) { background: #0a2a21; }
+
+.provider-dialog-button--accept {
+  border: 0;
+  background: #2bb24c;
+  color: #ffffff;
+}
+
+.provider-dialog-button--accept:hover:not(:disabled) { background: #24983f; }
+
+.provider-dialog-button--ghost {
+  border: 1px solid #cfd8dc;
+  background: #ffffff;
+  color: var(--brand-navy, #051628);
+}
+
+.provider-dialog-button--ghost:hover:not(:disabled) { background: #eef3f7; }
+
+@media (max-width: 520px) {
+  .provider-dialog-body { padding: 18px 16px; }
+  .provider-dialog-stats { grid-template-columns: 1fr; }
+  .provider-dialog-name { font-size: 1.25rem; }
+  .provider-dialog-foot { flex-direction: column-reverse; align-items: stretch; }
+}

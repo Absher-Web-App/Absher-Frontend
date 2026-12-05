@@ -20,6 +20,7 @@ const PublicLayout = lazy(() => import('../../layouts/PublicLayout').then(m => (
 const ClientRegisterPage = lazy(() => import('../../pages/auth/ClientRegisterPage').then(m => ({ default: m.ClientRegisterPage })))
 const LoginPage = lazy(() => import('../../pages/auth/LoginPage').then(m => ({ default: m.LoginPage })))
 const CreatePostPage = lazy(() => import('../../pages/client/CreatePostPage').then(m => ({ default: m.CreatePostPage })))
+const ClientLandingPage = lazy(() => import('../../pages/client/ClientLandingPage').then(m => ({ default: m.ClientLandingPage })))
 const ClientHomePage = lazy(() => import('../../pages/client/ClientHomePage').then(m => ({ default: m.ClientHomePage })))
 const MyPostsPage = lazy(() => import('../../pages/client/MyPostsPage').then(m => ({ default: m.MyPostsPage })))
 const PaymentHistoryPage = lazy(() => import('../../pages/client/PaymentHistoryPage').then(m => ({ default: m.PaymentHistoryPage })))
@@ -91,6 +92,7 @@ export function AppRoutes() {
         <Route path="client" element={<RequireClient />}>
           <Route index element={<ClientHomePage />} />
           {/* Designed pages bring their own header and footer. */}
+          <Route path="home" element={<ClientLandingPage />} />
           <Route path="posts/:postId" element={<PostDetailsPage />} />
           <Route element={<ClientLayout />}>
             <Route path="posts" element={<MyPostsPage />} />

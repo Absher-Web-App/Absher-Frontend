@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Link, useLocation } from 'react-router'
+import { Link, Navigate, useLocation } from 'react-router'
 import { getRoleHome } from '../../features/auth/returnTo'
 import { useSession } from '../../app/providers/session'
 import clientImage from '../../assets/landing/client-at-home.webp'
@@ -10,7 +10,7 @@ import { LandingHeader } from '../../features/landing/components/LandingHeader'
 import { ArrowIcon, ShieldIcon, StarIcon, UsersIcon } from '../../features/landing/components/LandingIcons'
 import { ReviewsMarquee } from '../../features/landing/components/ReviewsMarquee'
 import { heroStats, landingLinks, reviewRows, services } from '../../features/landing/landingContent'
-import { SkeletonCard, SkeletonImage, SkeletonStatus } from '../../shared/ui/Skeleton'
+import { PageSkeleton, SkeletonCard, SkeletonImage, SkeletonStatus } from '../../shared/ui/Skeleton'
 import './LandingPage.css'
 import { useCategories } from '../../features/categories/categories.queries'
 
@@ -29,7 +29,25 @@ function useSectionScroll() {
   }, [hash, key])
 }
 
+/** Where a signed-in user's "home" is; the landing page itself is for guests. */
+function signedInHome(role: string) {
+  if (role === 'client') return '/client/home'
+  if (role === 'provider') return getRoleHome('provider')
+  return null
+}
+
 export function LandingPage() {
+  const session = useSession()
+  const { hash } = useLocation()
+  const home = session.status === 'authenticated' ? signedInHome(session.user.role) : null
+
+  // Signed-in clients and providers have their own home; keep the section they asked for.
+  if (home) return <Navigate to={home + hash} replace />
+  if (session.status === 'loading') return <PageSkeleton />
+  return <GuestLanding />
+}
+
+function GuestLanding() {
   useSectionScroll()
   const session = useSession()
   const categories = useCategories()

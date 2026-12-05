@@ -20,7 +20,7 @@ test('direct detail URL loads without navigation state, reloads, and handles mis
   await h.providerLogin()
   const { AppRouter } = await h.load('app/router/AppRouter.tsx')
   await h.render(AppRouter)
-  await h.waitFor(() => h.container.textContent.includes('Maximum price:'))
+  await h.waitFor(() => h.container.textContent.includes('السعر الأقصى:'))
   assert.match(h.container.textContent, /دمشق/)
   assert.doesNotMatch(h.container.textContent, /secret|exactAddress|latitude|longitude/)
   await h.render(() => null)

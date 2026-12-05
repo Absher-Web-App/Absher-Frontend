@@ -9,7 +9,7 @@ const MockProviderControls = import.meta.env.DEV ? lazy(() => import('../mocks/p
 export function ProviderLayout() {
   return (
     <AppShell header={<ProviderHeader />}>
-      {MockProviderControls && appConfig.showDevTools && <Suspense fallback={null}><MockProviderControls /></Suspense>}
+      {MockProviderControls && appConfig.showDevTools && <div className="landing-container"><Suspense fallback={null}><MockProviderControls /></Suspense></div>}
       <Outlet />
     </AppShell>
   )
