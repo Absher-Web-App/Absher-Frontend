@@ -12,11 +12,13 @@ export function PublicLayout() {
 
   return (
     <AppShell header={header}>
-      {session.status === 'guest' && session.logout === 'pending' && <p className="alert alert--loading" role="status">جارٍ تسجيل الخروج…</p>}
-      {session.status === 'guest' && session.logout === 'failed' && (
-        <p className="alert alert--warning" role="alert">تم تسجيل خروجك من هذا الجهاز، لكن تعذّر تأكيد ذلك مع الخادم.</p>
-      )}
-      <Outlet />
+      <div className="landing-container">
+        {session.status === 'guest' && session.logout === 'pending' && <p className="alert alert--loading" role="status">جارٍ تسجيل الخروج…</p>}
+        {session.status === 'guest' && session.logout === 'failed' && (
+          <p className="alert alert--warning" role="alert">تم تسجيل خروجك من هذا الجهاز، لكن تعذّر تأكيد ذلك مع الخادم.</p>
+        )}
+        <Outlet />
+      </div>
     </AppShell>
   )
 }

@@ -1,8 +1,10 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { requestLocation } from '../../client/home/requestFilters'
 import { ArrowIcon } from '../../landing/components/LandingIcons'
 import type { PublicPost } from './feed.types'
 import { feedTiming, offersLabel } from './feedDisplay'
+import { OfferDialog } from '../offers/OfferDialog'
 
 const CalendarIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
@@ -23,6 +25,7 @@ const price = new Intl.NumberFormat('en', { maximumFractionDigits: 2 })
 export function FeedCard({ post, title, now }: { post: PublicPost; title: string; now: number }) {
   const location = requestLocation(post)
   const amount = price.format(Number(post.maxPrice))
+  const [offering, setOffering] = useState(false)
   return (
     <li className="client-request">
       <div className="client-request-head">
@@ -44,10 +47,17 @@ export function FeedCard({ post, title, now }: { post: PublicPost; title: string
         </div>
       </div>
 
-      <Link className="landing-button landing-button-navy client-request-button" to={`/provider/posts/${encodeURIComponent(post.id)}`}>
-        عرض التفاصيل
-        <ArrowIcon />
-      </Link>
+      <div className="feed-card-actions">
+        <Link className="landing-button landing-button-navy client-request-button" to={`/provider/posts/${encodeURIComponent(post.id)}`}>
+          عرض التفاصيل
+          <ArrowIcon />
+        </Link>
+        <button type="button" className="landing-button feed-button-ghost client-request-button" aria-haspopup="dialog"
+          onClick={() => setOffering(true)}>
+          تقديم عرض
+        </button>
+      </div>
+      {offering && <OfferDialog post={post} title={title} now={now} onClose={() => setOffering(false)} />}
     </li>
   )
 }

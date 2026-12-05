@@ -263,6 +263,10 @@
 }
 
 .post-offer-name {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
   color: var(--brand-navy);
   font-family: var(--landing-heading-font);
   font-size: 1.1rem;

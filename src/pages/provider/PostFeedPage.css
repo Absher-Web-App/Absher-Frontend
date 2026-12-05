@@ -31,7 +31,8 @@
   margin-top: 28px;
   min-width: 216px;
   min-height: 50px;
-  background: #8ac5a7;
+  /* Same green as the other pages' hero buttons. */
+  background: #ace676;
   color: var(--brand-navy);
   font-size: 1.1rem;
 }
@@ -200,4 +201,17 @@
   .provider-feed-cta {
     width: 100%;
   }
+}
+
+/* Card actions: details and the offer popup, side by side. */
+.feed-card-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.feed-card-actions .client-request-button {
+  margin-top: 0;
+  padding-inline: 12px;
 }

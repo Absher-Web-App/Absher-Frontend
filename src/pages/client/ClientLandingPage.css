@@ -1,0 +1,207 @@
+/*
+ * Client home ("الرئيسية" for a signed-in client). Builds on LandingPage.css and the brand
+ * tokens in ClientHomePage.css; only the parts the guest landing page does not have live here.
+ */
+
+/* Hero (same photo and layout as the other client pages) with a second, outlined action */
+
+.client-landing-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.client-landing .client-landing-ghost {
+  min-height: 56px;
+  margin-top: 40px;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  background: transparent;
+  color: #ffffff;
+  font-size: 1.2rem;
+}
+
+.client-landing .client-landing-ghost:hover {
+  border-color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* The trust photo is a wide shot; crop it to the feature frame around the hand-over. */
+.client-landing .client-landing-photo {
+  aspect-ratio: 575 / 518;
+  object-fit: cover;
+  object-position: 60% center;
+}
+
+/* Section heading with a link on the other side */
+
+.client-landing-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.client-landing-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--brand-emerald);
+  font-family: var(--landing-heading-font);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.client-landing-more:hover {
+  text-decoration: underline;
+}
+
+.client-landing .client-landing-requests {
+  max-width: none;
+  margin-top: 28px;
+}
+
+/* How it works */
+
+.client-landing-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 32px;
+  padding: 0;
+  list-style: none;
+}
+
+.client-landing-steps li {
+  position: relative;
+  padding: 28px 22px 24px;
+  border: 1px solid #e3eefc;
+  border-radius: var(--landing-radius);
+  background: var(--landing-surface);
+  box-shadow: 0 4px 14px rgba(5, 22, 40, 0.07);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.client-landing-steps li:hover {
+  box-shadow: 0 10px 28px rgba(5, 22, 40, 0.12);
+  transform: translateY(-3px);
+}
+
+/* A line linking each step to the next, on wide screens. */
+.client-landing-steps li:not(:last-child)::after {
+  position: absolute;
+  top: 50px;
+  inset-inline-end: -24px;
+  width: 24px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--brand-lime);
+  content: '';
+}
+
+.client-landing-step-number {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--brand-navy);
+  color: var(--brand-lime);
+  font-family: var(--landing-heading-font);
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.client-landing-steps h3 {
+  margin-top: 18px;
+  color: var(--brand-navy);
+  font-family: var(--landing-heading-font);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.client-landing-steps p {
+  margin-top: 8px;
+  color: var(--landing-muted);
+  line-height: 1.7;
+}
+
+/* Why Absher: trust points beside the photo */
+
+.client-landing-trust {
+  display: grid;
+  gap: 20px;
+  width: 100%;
+  margin: 24px 0 32px;
+  padding: 0;
+  list-style: none;
+}
+
+.client-landing-trust li {
+  display: flex;
+  gap: 16px;
+  text-align: start;
+}
+
+.client-landing-trust-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: #e8f8d9;
+  color: var(--brand-emerald);
+}
+
+.client-landing-trust h3 {
+  color: var(--brand-navy);
+  font-family: var(--landing-heading-font);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.client-landing-trust p {
+  margin-top: 4px;
+  color: var(--landing-muted);
+  line-height: 1.7;
+}
+
+/* Responsive */
+
+@media (max-width: 1100px) {
+  .client-landing-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .client-landing-steps li::after {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .client-landing-hero-actions .landing-button {
+    width: 100%;
+  }
+
+  .client-landing .client-landing-ghost {
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .client-landing-steps {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .client-landing-steps li {
+    transition: none;
+  }
+
+  .client-landing-steps li:hover {
+    transform: none;
+  }
+}

@@ -417,10 +417,10 @@ test('mock Provider flow and rendered profile/feed states', async t => {
       createElement(MemoryRouter, { initialEntries: [path] }, createElement(Component)))))
   }
   const profileHtml = render(ProviderProfilePage, '/provider/profile')
-  assert.match(profileHtml, /Not rated yet/)
+  assert.match(profileHtml, /بلا تقييم بعد/)
   assert.match(profileHtml, /name="bio"/)
   assert.doesNotMatch(profileHtml, /name="(?:avgRating|completedJobsCount|photoUrl)"/)
-  assert.match(profileHtml, /No profile photo/)
+  assert.match(profileHtml, /لا توجد صورة شخصية/)
   assert.match(profileHtml, /Unverified/)
   const { uploadVerificationForProfile } = await load('features/provider/profile/profile.mutations.ts')
   globalThis.fetch = async () => { throw new Error('Mock verification must not call the gateway') }

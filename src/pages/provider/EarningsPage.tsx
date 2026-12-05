@@ -1,14 +1,13 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
 import { useSession } from '../../app/providers/session'
-import { describeLoadError } from '../../features/provider/dashboard/dashboard.summary'
 import { EarningsTotalsView } from '../../features/provider/earnings/components/EarningsTotalsView'
 import { EARNINGS_PAGE_SIZE, useEarnings } from '../../features/provider/earnings/earnings.queries'
 import { formatAmount, getEarningInfo } from '../../features/provider/earnings/earnings.rules'
+import { earningViewCopy, formatDateTime, loadErrorMessage } from '../../features/provider/providerLabels'
 import { earningsSource } from '../../features/provider/providerSources'
 import { ContentSkeleton } from '../../shared/ui/Skeleton'
-
-const date = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : '—')
+import { Badge, EmptyState, PageBody, PageHero, Pager, RefreshButton, SectionHead, WalletIcon } from '../../layouts/PageParts'
+import { heroImages } from '../../layouts/heroImages'
 
 export function EarningsPage() {
   const session = useSession()
@@ -17,57 +16,83 @@ export function EarningsPage() {
   const query = useEarnings({ page, pageSize: EARNINGS_PAGE_SIZE }, earningsSource)
 
   return (
-    <section>
-      <p><Link to="/provider">→ لوحتي</Link></p>
-      <h1>الأرباح</h1>
+    <>
+      <PageHero
+        image={heroImages.provider}
+        title="الأرباح"
+        subtitle="ما حُوّل لك، وما زال محجوزًا لأعمال جارية، وتفاصيل كل عملية بعد رسوم المنصة."
+        back={{ to: '/provider', label: 'لوحتي' }}
+      />
 
-      {!isProvider ? (
-        <p className="alert alert--warning" role="alert">سجّل الدخول كمزوّد خدمة لعرض أرباحك.</p>
-      ) : query.isPending ? (
-        <ContentSkeleton label="جارٍ تحميل أرباحك…" />
-      ) : query.isError ? (
-        <div className="alert alert--error" role="alert">
-          <p>{describeLoadError(query.error, 'earnings')}</p>
-          <button type="button" onClick={() => { void query.refetch() }}>إعادة المحاولة</button>
-        </div>
-      ) : query.data.total === 0 ? (
-        <p>لا توجد مدفوعات بعد. يُحجز المبلغ عندما يقبل العميل أحد عروضك.</p>
-      ) : (
-        <>
-          <EarningsTotalsView page={query.data} />
-          <table>
-            <thead>
-              <tr><th>العمل</th><th>الحالة</th><th>المبلغ المحجوز</th><th>رسوم المنصة</th><th>مستحقاتك</th><th>المسترد للعميل</th><th>تاريخ الحجز</th><th>تاريخ التسوية</th></tr>
-            </thead>
-            <tbody>
-              {query.data.items.map(entry => {
-                const info = getEarningInfo(entry)
-                const money = (amount: number) => formatAmount(amount, query.data.currency)
-                return (
-                  <tr key={entry.id}>
-                    <td>{entry.postId}</td>
-                    <td><strong>{info.label}</strong><br /><small>{info.description}</small></td>
-                    <td>{money(entry.totalAmount)}</td>
-                    <td>{info.payout === null ? '—' : money(entry.platformFeeAmount)}</td>
-                    <td>{info.payout === null ? <em>لم تتم التسوية بعد</em> : <strong>{money(info.payout)}</strong>}</td>
-                    <td>{info.payout === null ? '—' : money(entry.clientRefundAmount)}</td>
-                    <td>{date(entry.heldAt)}</td>
-                    <td>{date(entry.settledAt)}</td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-          <p>
-            <button type="button" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>السابق</button>{' '}
-            صفحة {page} من {Math.max(1, Math.ceil(query.data.total / EARNINGS_PAGE_SIZE))}{' '}
-            <button type="button" disabled={page * EARNINGS_PAGE_SIZE >= query.data.total} onClick={() => setPage(p => p + 1)}>التالي</button>{' '}
-            <button type="button" disabled={query.isFetching} onClick={() => { void query.refetch() }}>تحديث</button>
-            {query.isFetching ? ' جارٍ التحديث…' : ''}
-          </p>
-          <p><small>المبالغ كما سوّاها الخادم تمامًا، ولا تظهر العملة إلا إذا أرسلها الخادم.</small></p>
-        </>
-      )}
-    </section>
+      <PageBody>
+        {!isProvider ? (
+          <p className="alert alert--warning" role="alert">سجّل الدخول كمزوّد خدمة لعرض أرباحك.</p>
+        ) : query.isPending ? (
+          <ContentSkeleton label="جارٍ تحميل أرباحك…" />
+        ) : query.isError ? (
+          <EmptyState role="alert" title={loadErrorMessage(query.error, 'أرباحك')}>
+            <button type="button" className="landing-button landing-button-navy" onClick={() => { void query.refetch() }}>إعادة المحاولة</button>
+          </EmptyState>
+        ) : query.data.total === 0 ? (
+          <EmptyState icon={<WalletIcon />} title="لا توجد مدفوعات بعد.">
+            <p>يُحجز المبلغ عندما يقبل العميل أحد عروضك، ويظهر هنا تلقائيًا.</p>
+          </EmptyState>
+        ) : (
+          <>
+            <EarningsTotalsView page={query.data} />
+            <SectionHead
+              title="سجل العمليات"
+              action={<RefreshButton busy={query.isFetching} onClick={() => void query.refetch()} />}
+            />
+            <div className="app-table-card">
+              <div className="app-table-scroll">
+                <table className="app-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">العمل</th>
+                      <th scope="col">الحالة</th>
+                      <th scope="col">المبلغ المحجوز</th>
+                      <th scope="col">رسوم المنصة</th>
+                      <th scope="col">مستحقاتك</th>
+                      <th scope="col">المسترد للعميل</th>
+                      <th scope="col">تاريخ الحجز</th>
+                      <th scope="col">تاريخ التسوية</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {query.data.items.map(entry => {
+                      const info = getEarningInfo(entry)
+                      const view = earningViewCopy[info.view]
+                      const money = (amount: number) => formatAmount(amount, query.data.currency)
+                      return (
+                        <tr key={entry.id}>
+                          <td data-label="العمل"><span className="app-ref" title={entry.postId}>{entry.postId}</span></td>
+                          <td data-label="الحالة"><Badge tone={view.tone}>{view.label}</Badge><small>{view.description}</small></td>
+                          <td data-label="المبلغ المحجوز"><span className="app-amount">{money(entry.totalAmount)}</span></td>
+                          <td data-label="رسوم المنصة">{info.payout === null ? '—' : money(entry.platformFeeAmount)}</td>
+                          <td data-label="مستحقاتك">
+                            {info.payout === null ? <em className="app-muted">لم تتم التسوية بعد</em> : <span className="app-amount" data-tone="lime">{money(info.payout)}</span>}
+                          </td>
+                          <td data-label="المسترد للعميل">{info.payout === null ? '—' : money(entry.clientRefundAmount)}</td>
+                          <td data-label="تاريخ الحجز">{formatDateTime(entry.heldAt)}</td>
+                          <td data-label="تاريخ التسوية">{formatDateTime(entry.settledAt)}</td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <p className="app-table-note">المبالغ كما سوّاها الخادم تمامًا، ولا تظهر العملة إلا إذا أرسلها الخادم.</p>
+            <Pager
+              page={page}
+              totalPages={Math.max(1, Math.ceil(query.data.total / EARNINGS_PAGE_SIZE))}
+              onChange={setPage}
+              busy={query.isFetching}
+            />
+          </>
+        )}
+      </PageBody>
+    </>
   )
 }

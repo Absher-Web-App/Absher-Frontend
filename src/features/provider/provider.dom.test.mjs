@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createElement } from 'react'
+import { MemoryRouter } from 'react-router'
 import { domHarness } from '../../test/domHarness.mjs'
 
 test('mounted bio editor follows refreshed data and protects a draft against remote changes', async t => {
@@ -15,7 +16,7 @@ test('mounted bio editor follows refreshed data and protects a draft against rem
   await h.fill('textarea', 'Unsaved draft')
   await h.render(ProfileEditor, { accountId, profile: { ...profile, bio: 'Changed elsewhere' } })
   assert.equal(h.find('textarea').value, 'Unsaved draft')
-  assert.match(h.container.textContent, /Current saved bio: Changed elsewhere/)
+  assert.match(h.container.textContent, /النبذة المحفوظة حاليًا: Changed elsewhere/)
   assert.equal(h.find('button[type="submit"]').disabled, true)
   await h.click('button[type="button"]')
   assert.equal(h.find('textarea').value, 'Changed elsewhere')
@@ -67,7 +68,7 @@ test('mock verification validates, prevents duplicate uploads and releases local
     return url
   })
   t.mock.method(URL, 'revokeObjectURL', url => revoked.push(url))
-  await h.render(ProviderProfilePage)
+  await h.render(() => createElement(MemoryRouter, null, createElement(ProviderProfilePage)))
   const form = 'section.verification-card form'
   await h.waitFor(() => h.find(form))
 
@@ -131,7 +132,7 @@ test('live verification displays upload errors and reconciles an already-verifie
   const { ProviderProfilePage } = await h.load('pages/provider/ProviderProfilePage.tsx')
   const { ownProfileKey } = await h.load('features/provider/profile/profile.queries.ts')
   const key = ownProfileKey(accountId, accountId)
-  await h.render(ProviderProfilePage)
+  await h.render(() => createElement(MemoryRouter, null, createElement(ProviderProfilePage)))
   const form = 'section.verification-card form'
   await h.waitFor(() => h.find(form))
   const before = h.client.getQueryData(key)

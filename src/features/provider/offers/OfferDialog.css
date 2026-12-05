@@ -1,0 +1,243 @@
+/* "تقديم عرض سعر" popup on the provider feed. */
+
+.offer-dialog {
+  width: min(620px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--landing-bg, #f7feff);
+  color: var(--brand-navy, #051628);
+  box-shadow: 0 18px 48px rgba(5, 22, 40, 0.22);
+  overflow: auto;
+}
+
+.offer-dialog::backdrop {
+  background: rgba(5, 22, 40, 0.45);
+}
+
+.offer-dialog[open] {
+  animation: offer-dialog-in 0.18s ease-out;
+}
+
+@keyframes offer-dialog-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .offer-dialog[open] { animation: none; }
+}
+
+.offer-dialog-body {
+  padding: 32px 26px 36px;
+}
+
+.offer-dialog-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.offer-dialog-head h2 {
+  margin: 0;
+  font-family: var(--landing-heading-font);
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.offer-dialog-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+
+.offer-dialog-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: 1rem;
+}
+
+.offer-dialog-tag[data-tone='asap'],
+.offer-dialog-tag[data-tone='scheduled'] {
+  min-width: 136px;
+  justify-content: center;
+  background: #c9f0a4;
+  color: #648a40;
+}
+
+.offer-dialog-tag[data-tone='category'] {
+  background: #d3e2fb;
+  color: #28649b;
+}
+
+.offer-dialog-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px;
+  margin-top: 36px;
+}
+
+.offer-dialog-facts span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: #e6e7e8;
+  font-size: 1rem;
+}
+
+.offer-dialog-form fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.offer-dialog-label {
+  display: block;
+  margin-top: 18px;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.offer-dialog-label--spaced {
+  margin-top: 40px;
+}
+
+.offer-dialog-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  margin-top: 10px;
+  padding: 0 22px;
+  border: 1px solid #e1ecef;
+  border-radius: 12px;
+  background: #fafeff;
+  color: #6b7378;
+}
+
+/* The price field is narrower than the note, as in the design. */
+.offer-dialog-form fieldset > .offer-dialog-field:first-of-type {
+  width: min(100%, 402px);
+}
+
+.offer-dialog-field:focus-within {
+  border-color: var(--brand-navy, #051628);
+  outline: 3px solid rgba(5, 22, 40, 0.1);
+}
+
+.offer-dialog-field[data-invalid] {
+  border-color: #d26a6a;
+}
+
+.offer-dialog-field input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--brand-navy, #051628);
+  font: inherit;
+  font-size: 1rem;
+  outline: none;
+}
+
+.offer-dialog-field input::placeholder {
+  color: #8a9196;
+}
+
+.offer-dialog-hint {
+  margin: 8px 0 0;
+  color: #2d302a;
+  font-size: 0.75rem;
+}
+
+.offer-dialog-error {
+  margin: 6px 0 0;
+  color: #b02a2a;
+  font-size: 0.85rem;
+}
+
+.offer-dialog-note {
+  margin: 18px 0 0;
+  color: var(--landing-muted, #5b6670);
+}
+
+.offer-dialog-form > .alert,
+.offer-dialog-done > .alert {
+  margin-top: 18px;
+}
+
+.offer-dialog-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 38px;
+  padding-inline: 10px;
+}
+
+.offer-dialog-button {
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 6px;
+  font-family: var(--landing-heading-font);
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.offer-dialog-button:focus-visible {
+  outline: 3px solid var(--brand-lime, #a6e66b);
+  outline-offset: 2px;
+}
+
+.offer-dialog-button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.offer-dialog-button--primary {
+  border: 0;
+  background: #222b45;
+  color: #ffffff;
+}
+
+.offer-dialog-button--primary:hover:not(:disabled) {
+  background: var(--brand-navy, #051628);
+}
+
+.offer-dialog-button--ghost {
+  border: 1px solid #222b45;
+  background: #ffffff;
+  color: var(--brand-navy, #051628);
+}
+
+.offer-dialog-button--ghost:hover:not(:disabled) {
+  background: #eef3f7;
+}
+
+.offer-dialog-form > .offer-dialog-button--ghost {
+  margin-top: 12px;
+}
+
+.offer-dialog-loading {
+  display: grid;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+@media (max-width: 520px) {
+  .offer-dialog-body { padding: 24px 18px 28px; }
+  .offer-dialog-head h2 { font-size: 1.45rem; }
+  .offer-dialog-tags, .offer-dialog-facts { gap: 12px; }
+  .offer-dialog-facts { margin-top: 24px; }
+  .offer-dialog-actions { padding-inline: 0; }
+}
