@@ -1,7 +1,7 @@
 import { Box, Drawer } from '@mui/material'
 import { useCallback, useState } from 'react'
 import { Outlet } from 'react-router-dom'
-import backgroundImage from '../assets/brand/absher-login-promo.webp'
+
 import { SIDEBAR_WIDTH } from '../theme/theme'
 import { Header } from './Header'
 import { Sidebar, SidebarNav } from './Sidebar'
@@ -20,18 +20,7 @@ export function DashboardLayout() {
         flexDirection: 'column',
         bgcolor: 'background.default',
 
-        '&::before': {
-          content: '""',
-          position: 'fixed',
-          inset: 0,
-          zIndex: 1,
-          pointerEvents: 'none',
-          backgroundImage: `url(${backgroundImage})`,
-          backgroundRepeat: 'no-repeat',
-          backgroundPosition: 'center',
-          backgroundSize: 'cover',
-          opacity: 0.06,
-        },
+       
       }}
     >
       <Box
