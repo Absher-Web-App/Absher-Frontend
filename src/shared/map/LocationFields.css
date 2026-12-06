@@ -105,7 +105,7 @@
 .loc-address-icon {
   position: absolute;
   top: 50%;
-  inset-inline-start: 14px;
+  right: 14px;
   color: var(--brand-navy, #051628);
   line-height: 0;
   transform: translateY(-50%);
@@ -113,10 +113,21 @@
 }
 
 .app-page .loc-address input {
-  padding-inline-start: 40px;
+  padding-right: 42px;
   border-color: transparent;
   background: var(--app-tint, #f1f8fa);
   font-weight: 600;
+}
+
+/* The pin sits on the right in Arabic and on the left in English, whatever language the address is typed in. */
+:root[dir='ltr'] .loc-address-icon {
+  right: auto;
+  left: 14px;
+}
+
+:root[dir='ltr'] .app-page .loc-address input {
+  padding-right: 14px;
+  padding-left: 42px;
 }
 
 .app-page .loc-address input:focus {
