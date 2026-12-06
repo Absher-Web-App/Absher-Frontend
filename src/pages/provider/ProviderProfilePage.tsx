@@ -26,8 +26,8 @@ export function ProviderProfilePage() {
             : <ContentSkeleton label={tr('جارٍ تحميل ملفك…', 'Loading your profile…')} rows={1} />
           : <>
               {query.isFetching && <p className="alert alert--loading" role="status">{tr('جارٍ تحديث الملف…', 'Updating your profile…')}</p>}
-              <VerificationUpload key={'verification:' + accountId + ':' + profileId} accountId={accountId} profileId={profileId} verification={query.data.verification} />
               <ProfileEditor key={accountId + ':' + profileId} accountId={accountId} profile={query.data} />
+              <VerificationUpload key={'verification:' + accountId + ':' + profileId} accountId={accountId} profileId={profileId} verification={query.data.verification} />
             </>}
         {ready && (
           <div className="app-pager">
