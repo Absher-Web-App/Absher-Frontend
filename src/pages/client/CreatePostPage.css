@@ -1,0 +1,354 @@
+/*
+ * "إنشاء طلب" page: the details card on the start side, then location, timing and a note on the other.
+ * On narrow screens the cards stack and the publish button moves to the very end.
+ */
+
+/* Hero art on the far side of the title. */
+.app-hero-inner:has(.cp-hero-art) {
+  position: relative;
+}
+
+.cp-hero-art {
+  position: absolute;
+  top: 50%;
+  inset-inline-end: 0;
+  width: clamp(200px, 24vw, 300px);
+  height: auto;
+  transform: translateY(-50%);
+}
+
+/* Layout */
+
+.cp-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.cp-main {
+  display: grid;
+  gap: 20px;
+  padding: clamp(20px, 2.4vw, 26px);
+  border: 1px solid var(--app-border);
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: var(--app-shadow);
+}
+
+.cp-side {
+  display: grid;
+  gap: 20px;
+}
+
+/* Cards */
+
+.cp-card {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  margin: 0;
+  padding: 20px;
+  border: 1px solid var(--app-border);
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: var(--app-shadow);
+}
+
+/* The details fieldset sits inside .cp-main, which already draws the card. */
+.cp-main > .cp-details {
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+.app-page .cp-card-title {
+  float: inline-start;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 0 0 4px;
+  padding: 0;
+  color: var(--brand-navy);
+  font-family: var(--landing-heading-font);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.cp-card-title + * {
+  clear: both;
+}
+
+/* Fields */
+
+.cp-field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.app-page .cp-field > label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.cp-field > label svg {
+  flex: none;
+  color: var(--brand-navy);
+}
+
+.cp-required {
+  color: #d93b3b;
+}
+
+.cp-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.app-page .cp-field select,
+.app-page .cp-field input,
+.app-page .cp-field textarea {
+  border-color: #dbe5ea;
+  background-color: #f8fbfc;
+}
+
+.app-page .cp-field select:focus,
+.app-page .cp-field input:focus,
+.app-page .cp-field textarea:focus {
+  background-color: #ffffff;
+}
+
+.app-page .cp-field ::placeholder {
+  color: #94a2ab;
+}
+
+.cp-textarea {
+  position: relative;
+}
+
+.app-page .cp-textarea textarea {
+  display: block;
+  min-height: 130px;
+  padding-bottom: 30px;
+}
+
+.cp-count {
+  position: absolute;
+  bottom: 8px;
+  inset-inline-end: 14px;
+  color: var(--landing-muted);
+  font-size: 0.78rem;
+  pointer-events: none;
+}
+
+/* The price label and its box share one row. */
+.cp-field-inline {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+}
+
+.app-page .cp-field-inline > label {
+  white-space: nowrap;
+}
+
+/* Price with the currency in a grey box at the end. */
+.cp-price {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid #dbe5ea;
+  border-radius: 8px;
+  background: #f8fbfc;
+}
+
+.cp-price:focus-within {
+  border-color: var(--brand-navy);
+}
+
+.app-page .cp-price input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  border-radius: 0;
+  text-align: start;
+}
+
+.cp-price-unit {
+  display: grid;
+  place-items: center;
+  padding-inline: 16px;
+  border-inline-start: 1px solid #dbe5ea;
+  background: #eef3f5;
+  color: var(--brand-navy);
+  font-weight: 700;
+}
+
+/* Publish */
+
+.cp-submit {
+  display: grid;
+  gap: 12px;
+}
+
+.app-page .cp-publish {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  margin: 0;
+  border: 0;
+  border-radius: 10px;
+  background: #051628;
+  color: #ffffff;
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.app-page .cp-publish:hover:not(:disabled) {
+  background: #1f424e;
+}
+
+.app-page .cp-publish:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* Timing: two tiles, urgent (green) and scheduled (blue). */
+
+.cp-timing {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.app-page .cp-timing-option {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  padding: 16px 12px;
+  border: 1.5px solid #c9dbe8;
+  border-radius: 12px;
+  background: #f4f9fd;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
+}
+
+.cp-timing-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cp-timing-option strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--brand-navy);
+  font-size: 0.98rem;
+}
+
+.app-page .cp-timing-option small {
+  color: var(--landing-muted);
+  font-size: 0.76rem;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.app-page .cp-timing-option:hover {
+  border-color: var(--brand-sky);
+}
+
+.app-page .cp-timing-option:has(input[value='asap']:checked) {
+  border-color: var(--brand-meadow);
+  background: #eefbe3;
+  box-shadow: 0 0 0 3px rgba(166, 230, 107, 0.3);
+}
+
+.app-page .cp-timing-option:has(input[value='scheduled']:checked) {
+  border-color: #6aa7e4;
+  background: #e8f2fc;
+  box-shadow: 0 0 0 3px rgba(150, 195, 241, 0.35);
+}
+
+.app-page .cp-timing-option:has(input:focus-visible) {
+  outline: 3px solid var(--brand-lime);
+  outline-offset: 2px;
+}
+
+/* Note */
+
+.app-page .cp-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid #cfe2f6;
+  border-radius: 12px;
+  background: #eaf3fc;
+  color: var(--brand-navy);
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.7;
+}
+
+.cp-info svg {
+  flex: none;
+  color: #2f6fb3;
+}
+
+/* Narrow screens */
+
+@media (max-width: 960px) {
+  .cp-hero-art {
+    display: none;
+  }
+
+  .cp-grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* The card dissolves so the publish button can follow the location and timing cards. */
+  .cp-main {
+    display: contents;
+  }
+
+  .cp-main > .cp-details {
+    padding: 20px;
+    border: 1px solid var(--app-border);
+    box-shadow: var(--app-shadow);
+  }
+
+  .cp-side {
+    order: 1;
+  }
+
+  .cp-submit {
+    order: 2;
+  }
+}
+
+@media (max-width: 560px) {
+  .cp-row,
+  .cp-timing,
+  .cp-field-inline {
+    grid-template-columns: 1fr;
+  }
+
+  .app-page .cp-field-inline > label {
+    white-space: normal;
+  }
+}

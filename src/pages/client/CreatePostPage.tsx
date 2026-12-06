@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { WhenPicker } from '../../features/client/posts/WhenPicker'
 import { Link, useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
@@ -11,21 +11,48 @@ import { LocationFields } from '../../shared/map/LocationFields'
 import { ApiError } from '../../shared/api/apiError'
 import { queryKeys } from '../../shared/lib/queryKeys'
 import { useLang } from '../../shared/i18n/i18n'
-import { Skeleton } from '../../shared/ui/Skeleton'
-import { ShieldIcon } from '../../features/landing/components/LandingIcons'
 import { InfoIcon, PageBody, PageHero } from '../../layouts/PageParts'
+import './CreatePostPage.css'
 
-function CategoryPicker() {
+/* Small icons in the card headings and fields, on the same 24px grid as the rest of the app. */
+function Glyph({ children, size = 20 }: { children: ReactNode; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9"
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {children}
+    </svg>
+  )
+}
+const DocIcon = () => <Glyph><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z" /><path d="M14 3v5h5M9 13h6M9 17h4" /></Glyph>
+const CityPinIcon = () => <Glyph size={18}><path d="M12 21s-7-7.6-7-12a7 7 0 0 1 14 0c0 4.4-7 12-7 12Z" /><circle cx="12" cy="9" r="2.5" /></Glyph>
+const MapIcon = () => <Glyph size={18}><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3Z" /><path d="M9 3v15M15 6v15" /></Glyph>
+const WalletIcon = () => <Glyph size={18}><path d="M4 7h15a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h12" /><path d="M16 13.5h2" /></Glyph>
+const SendIcon = () => <Glyph size={18}><path d="M21 3 10 14M21 3l-7 18-4-7-7-4Z" /></Glyph>
+const ClockIcon = () => <Glyph><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></Glyph>
+const BoltIcon = () => <Glyph size={18}><path d="M13 2 4 14h7l-1 8 9-12h-7Z" /></Glyph>
+const CalendarIcon = () => <Glyph size={18}><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></Glyph>
+
+/* Suggestions for the city field; any other city can still be typed. */
+const cities = [
+  { ar: 'دمشق', en: 'Damascus' }, { ar: 'ريف دمشق', en: 'Rif Dimashq' }, { ar: 'حلب', en: 'Aleppo' },
+  { ar: 'حمص', en: 'Homs' }, { ar: 'حماة', en: 'Hama' }, { ar: 'اللاذقية', en: 'Latakia' },
+  { ar: 'طرطوس', en: 'Tartus' }, { ar: 'درعا', en: 'Daraa' }, { ar: 'السويداء', en: 'As-Suwayda' },
+  { ar: 'إدلب', en: 'Idlib' }, { ar: 'دير الزور', en: 'Deir ez-Zor' }, { ar: 'الحسكة', en: 'Al-Hasakah' },
+  { ar: 'الرقة', en: 'Raqqa' }, { ar: 'القنيطرة', en: 'Quneitra' },
+]
+
+const descriptionLimit = 1000
+
+function CategorySelect() {
   const { lang, tr } = useLang()
   const { data, isFetching, isPaused, refetch } = useCategories()
 
   if (!data) {
-    if (isPaused) return <p className="alert alert--loading" role="status">{tr('بانتظار الاتصال لتحميل الفئات…', 'Waiting for a connection to load categories…')}</p>
-    if (isFetching) {
+    if (isPaused || isFetching) {
       return (
-        <div className="app-choices" role="status" aria-label={tr('جارٍ تحميل الفئات…', 'Loading categories…')}>
-          {Array.from({ length: 4 }, (_, index) => <Skeleton key={index} style={{ height: 64, borderRadius: 12 }} />)}
-        </div>
+        <select id="cp-category" disabled defaultValue="">
+          <option value="">{isPaused ? tr('بانتظار الاتصال لتحميل الفئات…', 'Waiting for a connection to load categories…') : tr('جارٍ تحميل الفئات…', 'Loading categories…')}</option>
+        </select>
       )
     }
     return (
@@ -39,14 +66,38 @@ function CategoryPicker() {
   if (!data.length) return <p className="alert alert--info" role="status">{tr('لا توجد فئات متاحة حاليًا.', 'No categories are available right now.')}</p>
 
   return (
-    <div className="app-choices" role="radiogroup" aria-label={tr('فئة الخدمة', 'Service category')}>
+    <select id="cp-category" name="categoryId" required defaultValue="">
+      <option value="" disabled>{tr('اختر الفئة المناسبة', 'Choose a category')}</option>
       {data.map(category => (
-        <label key={category.id} className="app-choice">
-          <input type="radio" name="categoryId" value={category.id} required />
-          {lang === 'en' ? category.nameEn : category.nameAr || category.nameEn}
-        </label>
+        <option key={category.id} value={category.id}>{lang === 'en' ? category.nameEn : category.nameAr || category.nameEn}</option>
       ))}
-    </div>
+    </select>
+  )
+}
+
+/** Hero art: a map with a pin beside a checked list. */
+function RequestArt() {
+  return (
+    <svg className="cp-hero-art" viewBox="0 0 260 170" aria-hidden="true">
+      <g transform="translate(10 70) skewY(-14)">
+        <rect width="120" height="80" rx="8" fill="#5d86b8" />
+        <path d="M0 30h120M40 0v80M80 0v80" stroke="#9cc0e6" strokeWidth="5" />
+      </g>
+      <path d="M70 20a26 26 0 0 0-26 26c0 20 26 50 26 50s26-30 26-50a26 26 0 0 0-26-26Z" fill="#6f8496" stroke="#c9d6e2" strokeWidth="2" />
+      <circle cx="70" cy="46" r="9" fill="#24394d" />
+      <g transform="rotate(-8 190 85)">
+        <rect x="140" y="30" width="100" height="110" rx="14" fill="rgba(171,208,221,0.18)" stroke="#a6e66b" strokeWidth="2" />
+        {[55, 83, 111].map(y => (
+          <g key={y}>
+            <rect x="152" y={y - 9} width="18" height="18" rx="4" fill="#a6e66b" />
+            <path d={`m156 ${y}l4 4 7-8`} stroke="#051628" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+            <rect x="178" y={y - 5} width="48" height="4" rx="2" fill="#dbe5ea" />
+            <rect x="178" y={y + 3} width="32" height="3" rx="1.5" fill="#abd0dd" />
+          </g>
+        ))}
+      </g>
+      <path d="M226 14l10-10M236 26l14-4M216 8l2-8" stroke="#a6e66b" strokeWidth="3" strokeLinecap="round" />
+    </svg>
   )
 }
 
@@ -64,6 +115,7 @@ export function CreatePostPage() {
   const [errors, setErrors] = useState<string[]>([])
   const [checkPosts, setCheckPosts] = useState(false)
   const [timing, setTiming] = useState('asap')
+  const [descriptionLength, setDescriptionLength] = useState(0)
 
   function editPublication() {
     if (!publication.current || busy.current) return
@@ -142,92 +194,97 @@ export function CreatePostPage() {
   return (
     <>
       <PageHero
-        title={tr('اطلب خدمة جديدة', 'Request a new service')}
-        subtitle={tr('صف مهمتك وحدّد ميزانيتك، وسيتنافس مزودو الخدمة القريبون منك على تقديم أفضل العروض.', 'Describe your task and set your budget, and nearby providers will compete to send you the best offers.')}
-        back={{ to: '/client', label: tr('طلباتي', 'My requests') }}
-      />
+        title={tr('إنشاء طلب جديد', 'Create a new request')}
+        subtitle={tr('أخبرنا بما تحتاجه وسنصل إليك بأفضل مزودي الخدمات', "Tell us what you need and we'll connect you with the best service providers")}
+      >
+        <RequestArt />
+      </PageHero>
 
-      <PageBody className="app-split">
-        <form className="app-form" onSubmit={submit} onChange={editPublication} noValidate={unconfirmed} aria-label={tr('تفاصيل الطلب', 'Request details')}>
-          <fieldset className="app-form-section" disabled={pending}>
-            <legend><span className="app-step-number">1</span>{tr('ما الخدمة التي تحتاجها؟', 'What service do you need?')}</legend>
-            <CategoryPicker />
-          </fieldset>
+      <PageBody>
+        <form className="cp-grid" onSubmit={submit} onChange={editPublication} noValidate={unconfirmed} aria-label={tr('تفاصيل الطلب', 'Request details')}>
+          <div className="cp-main">
+            <fieldset className="cp-card cp-details" disabled={pending}>
+              <legend className="cp-card-title"><DocIcon />{tr('تفاصيل الطلب', 'Request details')}</legend>
 
-          <fieldset className="app-form-section" disabled={pending}>
-            <legend><span className="app-step-number">2</span>{tr('صف المهمة', 'Describe the task')}</legend>
-            <label className="app-field">
-              {tr('وصف المهمة', 'Task description')}
-              <span className="app-field-hint">{tr('اذكر ما يلزم إنجازه بدقة، وأي تفاصيل تساعد المزوّد على تسعير عرضه.', 'Say exactly what needs doing, plus any details that help providers price their offer.')}</span>
-              <textarea name="description" required rows={5} />
-            </label>
-          </fieldset>
+              <div className="cp-field">
+                <label htmlFor="cp-category">{tr('الفئة الرئيسية', 'Main category')} <span className="cp-required" aria-hidden="true">*</span></label>
+                <CategorySelect />
+              </div>
 
-          <fieldset className="app-form-section" disabled={pending}>
-            <legend><span className="app-step-number">3</span>{tr('الميزانية والتوقيت', 'Budget and timing')}</legend>
-            <div className="app-fields">
-              <label className="app-field">
-                {tr('السعر الأقصى', 'Maximum price')}
-                <span className="app-affix">
-                  <input name="max_price" inputMode="decimal" dir="ltr" required />
-                  <span className="app-affix-sign" aria-hidden="true">$</span>
-                </span>
-              </label>
-              <div className="app-field">
-                <span id="timing-label">{tr('التوقيت', 'Timing')}</span>
-                <div className="app-segment" role="radiogroup" aria-labelledby="timing-label">
-                  <label>
-                    <input type="radio" name="timing_type" value="asap" checked={timing === 'asap'} onChange={() => setTiming('asap')} />
-                    {tr('بأسرع وقت', 'As soon as possible')}
-                  </label>
-                  <label>
-                    <input type="radio" name="timing_type" value="scheduled" checked={timing === 'scheduled'} onChange={() => setTiming('scheduled')} />
-                    {tr('مجدول', 'Scheduled')}
-                  </label>
+              <div className="cp-field">
+                <label htmlFor="cp-description">{tr('الوصف التفصيلي', 'Detailed description')} <span className="cp-required" aria-hidden="true">*</span></label>
+                <div className="cp-textarea">
+                  <textarea id="cp-description" name="description" required rows={5} maxLength={descriptionLimit}
+                    placeholder={tr('اكتب وصفًا واضحًا للخدمة المطلوبة…', 'Write a clear description of the service you need…')}
+                    aria-describedby="cp-description-count" onInput={event => setDescriptionLength(event.currentTarget.value.length)} />
+                  <span id="cp-description-count" className="cp-count" dir="ltr">{descriptionLength} / {descriptionLimit}</span>
                 </div>
               </div>
-              <div className="app-field app-field-wide">
-                <WhenPicker key={timing} timing={timing === 'scheduled' ? 'scheduled' : 'asap'} />
+
+              <div className="cp-row">
+                <div className="cp-field">
+                  <label htmlFor="cp-city"><CityPinIcon />{tr('المدينة', 'City')} <span className="cp-required" aria-hidden="true">*</span></label>
+                  <input id="cp-city" name="city" required autoComplete="address-level2" list="cp-cities" placeholder={tr('اختر المدينة', 'Choose the city')} />
+                  <datalist id="cp-cities">{cities.map(city => <option key={city.en} value={tr(city.ar, city.en)} />)}</datalist>
+                </div>
+                <div className="cp-field">
+                  <label htmlFor="cp-area"><MapIcon />{tr('المنطقة', 'Area')} <span className="cp-required" aria-hidden="true">*</span></label>
+                  <input id="cp-area" name="area" required autoComplete="address-level3" placeholder={tr('اكتب المنطقة أو الحي', 'Type the area or neighborhood')} />
+                </div>
               </div>
+
+              <div className="cp-field cp-field-inline">
+                <label htmlFor="cp-price"><WalletIcon />{tr('أقصى سعر مستعد لدفعه', 'Most you are willing to pay')} <span className="cp-required" aria-hidden="true">*</span></label>
+                <div className="cp-price">
+                  <input id="cp-price" name="max_price" inputMode="decimal" dir="ltr" required placeholder={tr('أدخل المبلغ', 'Enter the amount')} />
+                  <span className="cp-price-unit">$</span>
+                </div>
+              </div>
+            </fieldset>
+
+            <div className="cp-submit">
+              {errors.length > 0 && <ul className="alert alert--error" role="alert">{errors.map(message => <li key={message}>{message}</li>)}</ul>}
+              {checkPosts && (
+                <div className="alert alert--warning" role="alert">
+                  <p>{tr('ربما حُفظ طلبك السابق بالتفاصيل الأصلية. تحقّق من طلباتك قبل نشر طلب آخر.', 'Your earlier request may already be saved with its original details. Check My Posts before publishing another request.')}</p>
+                  <Link to="/client/posts">{tr('عرض طلباتي', 'View My Posts')}</Link>
+                </div>
+              )}
+              <button type="submit" className="cp-publish" disabled={pending || locating || (!unconfirmed && !categories.data?.length)}>
+                <SendIcon />
+                {pending ? tr('جارٍ النشر…', 'Posting…') : unconfirmed ? tr('إعادة محاولة النشر', 'Retry posting') : tr('نشر الطلب', 'Post request')}
+              </button>
             </div>
-          </fieldset>
+          </div>
 
-          <LocationFields
-            locating={locating}
-            onLocatingChange={setLocating}
-            disabled={pending}
-            legend={<><span className="app-step-number">4</span>{tr('أين تُنفَّذ الخدمة؟', 'Where is the service needed?')}</>}
-          />
+          <div className="cp-side">
+            <LocationFields
+              locating={locating}
+              onLocatingChange={setLocating}
+              disabled={pending}
+              legend={tr('موقعك (اختياري)', 'Your location (optional)')}
+            />
 
-          {errors.length > 0 && <ul className="alert alert--error" role="alert">{errors.map(message => <li key={message}>{message}</li>)}</ul>}
-          {checkPosts && (
-            <div className="alert alert--warning" role="alert">
-              <p>{tr('ربما حُفظ طلبك السابق بالتفاصيل الأصلية. تحقّق من طلباتك قبل نشر طلب آخر.', 'Your earlier request may already be saved with its original details. Check My Posts before publishing another request.')}</p>
-              <Link to="/client/posts">{tr('عرض طلباتي', 'View My Posts')}</Link>
-            </div>
-          )}
+            <fieldset className="cp-card" disabled={pending}>
+              <legend className="cp-card-title"><ClockIcon />{tr('الجدول الزمني', 'Schedule')}</legend>
+              <div className="cp-timing">
+                <label className="cp-timing-option">
+                  <input type="radio" name="timing_type" value="asap" checked={timing === 'asap'} onChange={() => setTiming('asap')} />
+                  <strong><BoltIcon />{tr('عاجل الآن', 'Urgent now')}</strong>
+                  <small>{tr('أريد تنفيذ الطلب في أقرب وقت ممكن', 'I want it done as soon as possible')}</small>
+                </label>
+                <label className="cp-timing-option">
+                  <input type="radio" name="timing_type" value="scheduled" checked={timing === 'scheduled'} onChange={() => setTiming('scheduled')} />
+                  <strong><CalendarIcon />{tr('محدد لاحقًا', 'Scheduled')}</strong>
+                  <small>{tr('أختار تاريخ ووقت محدد', 'I pick a specific date and time')}</small>
+                </label>
+              </div>
+              <WhenPicker key={timing} timing={timing === 'scheduled' ? 'scheduled' : 'asap'} />
+            </fieldset>
 
-          <div className="app-form-submit">
-            <p>{tr('بعد النشر ستصلك العروض في صفحة الطلب، ولن تدفع شيئًا حتى تختار عرضًا.', "Once posted, offers arrive on the request page. You pay nothing until you choose one.")}</p>
-            <button type="submit" className="app-btn app-btn-lime" disabled={pending || locating || (!unconfirmed && !categories.data?.length)}>
-              {pending ? tr('جارٍ النشر…', 'Posting…') : unconfirmed ? tr('إعادة محاولة النشر', 'Retry posting') : tr('نشر الطلب', 'Post request')}
-            </button>
+            <p className="cp-info"><InfoIcon />{tr('لن تدفع شيئًا حتى تختار عرضًا، ويمكنك إلغاء الطلب مجانًا ما دام مفتوحًا.', "You pay nothing until you choose an offer, and you can cancel for free while the request is open.")}</p>
           </div>
         </form>
-
-        <aside className="app-stack app-sticky" aria-label={tr('كيف يعمل الطلب', 'How requests work')}>
-          <section className="app-card">
-            <h2 className="app-card-title">{tr('كيف يعمل؟', 'How it works')}</h2>
-            <ol className="app-how">
-              <li><div><strong>{tr('انشر طلبك', 'Post your request')}</strong><span>{tr('حدّد الخدمة والميزانية والموعد المناسب لك.', 'Choose the service, budget and time that suit you.')}</span></div></li>
-              <li><div><strong>{tr('قارن العروض', 'Compare offers')}</strong><span>{tr('يرسل المزودون أسعارهم، وتطّلع على ملف كل منهم.', 'Providers send their prices, and you can view each profile.')}</span></div></li>
-              <li><div><strong>{tr('اختر الأنسب', 'Choose the best fit')}</strong><span>{tr('يُحجز المبلغ بأمان حتى تتم المهمة.', 'The amount is held securely until the task is done.')}</span></div></li>
-              <li><div><strong>{tr('أكمل وقيّم', 'Complete and rate')}</strong><span>{tr('عند انتهاء المهمة أكّدها وقيّم المزوّد.', 'When the task is done, confirm it and rate the provider.')}</span></div></li>
-            </ol>
-          </section>
-          <p className="app-note"><ShieldIcon />{tr('لا يظهر رقمك ولا عنوانك التفصيلي إلا للمزوّد الذي تختار عرضه.', 'Your number and exact address are shown only to the provider whose offer you accept.')}</p>
-          <p className="app-note"><InfoIcon />{tr('يمكنك إلغاء الطلب مجانًا ما دام مفتوحًا ولم تختر أي عرض.', 'You can cancel for free while the request is open and no offer is accepted.')}</p>
-        </aside>
       </PageBody>
     </>
   )

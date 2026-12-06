@@ -14,8 +14,8 @@ test('client and provider preview complete the same request through the mounted 
     await h.waitFor(() => button(label) && !button(label).disabled && !button(label).closest('fieldset:disabled'))
     await h.act(async () => button(label).click())
   }
-  await h.waitFor(() => h.find('input[name=categoryId]'))
-  await h.click('input[name=categoryId]')
+  await h.waitFor(() => h.find('select[name=categoryId] option:not([value=""])'))
+  await h.fill('select[name=categoryId]', h.find('select[name=categoryId] option:not([value=""])').value)
   await h.click('input[name=timing_type][value=scheduled]')
   for (const [field, value] of Object.entries({ description: 'Deliver the demo groceries', city: 'Riyadh', area: 'Central', exact_address: 'Demo address only', max_price: '100', localTime: '2099-01-01T10:00' })) await h.fill('[name=' + field + ']', value)
   await h.submit()

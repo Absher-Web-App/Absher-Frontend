@@ -48,7 +48,7 @@ test('publish retries preserve the key and body, while edits and new posts rotat
 
   async function fillForm(description = 'Deliver a parcel to my office') {
     await h.waitFor(() => h.find('[name=categoryId]'))
-    await h.click('[name=categoryId]')
+    await h.fill('[name=categoryId]', category.id)
     for (const [field, value] of Object.entries({
       description, max_price: '40', localTime: '2099-01-03T11:00', city: 'Damascus', area: 'Midan',
     })) await h.fill('[name=' + field + ']', value)

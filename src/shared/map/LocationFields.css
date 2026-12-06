@@ -1,0 +1,140 @@
+/* The "your location" card: a map with a locate button on it, then the address line. */
+
+.loc-card {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  margin: 0;
+  padding: 20px;
+  border: 1px solid var(--app-border, #e3eefc);
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: var(--app-shadow, 0 4px 14px rgba(5, 22, 40, 0.07));
+}
+
+.app-page .loc-title {
+  float: inline-start;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  color: var(--brand-navy, #051628);
+  font-family: var(--landing-heading-font);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.loc-title + * {
+  clear: both;
+}
+
+.loc-title svg {
+  color: var(--brand-navy, #051628);
+}
+
+.loc-map {
+  position: relative;
+  overflow: hidden;
+  height: 210px;
+  border: 1px solid #dbe5ea;
+  border-radius: 12px;
+  /* A quiet street pattern until a real point is captured. */
+  background:
+    linear-gradient(115deg, transparent 47%, #f6dc8c 47%, #f6dc8c 50%, transparent 50%),
+    linear-gradient(25deg, transparent 58%, #f6dc8c 58%, #f6dc8c 60.5%, transparent 60.5%),
+    radial-gradient(circle at 80% 85%, #cfe8c4 0 14%, transparent 14.5%),
+    radial-gradient(circle at 15% 20%, #d9ebd2 0 9%, transparent 9.5%),
+    repeating-linear-gradient(0deg, transparent 0 34px, #ffffff 34px 37px),
+    repeating-linear-gradient(90deg, transparent 0 46px, #ffffff 46px 49px),
+    #eceff1;
+}
+
+.loc-map iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.loc-map-pin {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  color: #1f7ae0;
+  filter: drop-shadow(0 4px 6px rgba(5, 22, 40, 0.25));
+  transform: translate(-50%, -80%);
+}
+
+.app-page .loc-locate {
+  position: absolute;
+  top: 10px;
+  inset-inline-end: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  margin: 0;
+  padding: 6px 12px;
+  border: 1px solid #dbe5ea;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(5, 22, 40, 0.12);
+  color: var(--brand-navy, #051628);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.app-page .loc-locate:hover:not(:disabled) {
+  border-color: var(--brand-navy, #051628);
+}
+
+.app-page .loc-locate:disabled {
+  cursor: progress;
+  opacity: 0.75;
+}
+
+.app-page .loc-address {
+  position: relative;
+  display: block;
+}
+
+.loc-address-icon {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: 14px;
+  color: var(--brand-navy, #051628);
+  line-height: 0;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.app-page .loc-address input {
+  padding-inline-start: 40px;
+  border-color: transparent;
+  background: var(--app-tint, #f1f8fa);
+  font-weight: 600;
+}
+
+.app-page .loc-address input:focus {
+  background: #ffffff;
+}
+
+.loc-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.app-page .loc-hint {
+  margin: 0;
+  color: var(--landing-muted, #5b6670);
+  font-size: 0.78rem;
+  line-height: 1.6;
+}

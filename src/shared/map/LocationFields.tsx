@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { reverseAddress } from './reverseAddress'
 import { useLang } from '../i18n/i18n'
 import { browserLocation, type MapAdapter } from './location'
+import './LocationFields.css'
 
 type LocationFieldsProps = {
   adapter?: MapAdapter
@@ -11,6 +12,21 @@ type LocationFieldsProps = {
   legend?: ReactNode
   disabled?: boolean
 }
+
+/** An OpenStreetMap view centred on the point, with a marker on it. */
+function mapUrl(latitude: string, longitude: string) {
+  const lat = Number(latitude)
+  const lon = Number(longitude)
+  const span = 0.006
+  const bbox = [lon - span, lat - span / 2, lon + span, lat + span / 2].map(value => value.toFixed(6)).join(',')
+  return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${latitude},${longitude}`
+}
+
+const PinIcon = ({ size = 20 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z" />
+  </svg>
+)
 
 export function LocationFields({ adapter = browserLocation, locating, onLocatingChange, legend, disabled = false }: LocationFieldsProps) {
   const { tr } = useLang()
@@ -55,29 +71,38 @@ export function LocationFields({ adapter = browserLocation, locating, onLocating
     }
   }
 
+  const located = point.latitude !== '' && point.longitude !== ''
+
   return (
-    <fieldset className="app-form-section" disabled={disabled}>
-      <legend>{legend ?? tr('موقع الخدمة', 'Service location')}</legend>
-      <div className="app-fields">
-        <label className="app-field">{tr('المدينة', 'City')} <input name="city" required autoComplete="address-level2" /></label>
-        <label className="app-field">{tr('المنطقة أو الحي', 'Area or neighborhood')} <input name="area" required autoComplete="address-level3" /></label>
-        <label className="app-field app-field-wide">
-          {tr('العنوان التفصيلي', 'Exact address')} <span className="app-field-hint">{tr('اختياري، ويظهر فقط للمزوّد الذي تختاره.', 'Optional. Shown only to the provider you choose.')}</span>
-          <input name="exact_address" dir="auto" autoComplete="street-address" maxLength={250} readOnly={locating}
-            value={address} onChange={event => { setAddress(event.target.value); setAutofilled(false) }} />
-        </label>
-        <input type="hidden" name="latitude" value={point.latitude} />
-        <input type="hidden" name="longitude" value={point.longitude} />
-        <div className="app-field-wide">
-          <button type="button" className="app-btn app-btn-ghost app-locate" disabled={locating} onClick={() => { void locate() }}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="4" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
-            </svg>
-            {locating ? tr('جارٍ تحديد الموقع…', 'Finding your location…') : tr('استخدم موقعي الحالي', 'Use my current location')}
-          </button>
-          <p className="app-field-hint">{tr('يستخدم Photon إحداثياتك للعثور على العنوان.', 'Photon uses your coordinates to find the address.')} <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a></p>
-        </div>
+    <fieldset className="loc-card" disabled={disabled}>
+      <legend className="loc-title"><PinIcon />{legend ?? tr('موقع الخدمة', 'Service location')}</legend>
+
+      <div className="loc-map" data-located={located || undefined}>
+        {located
+          ? <iframe title={tr('خريطة موقع الخدمة', 'Service location map')} src={mapUrl(point.latitude, point.longitude)} loading="lazy" referrerPolicy="no-referrer" />
+          : <span className="loc-map-pin"><PinIcon size={40} /></span>}
+        <button type="button" className="loc-locate app-locate" disabled={locating} onClick={() => { void locate() }}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+          </svg>
+          {locating ? tr('جارٍ تحديد الموقع…', 'Finding your location…') : tr('استخدام موقعي الحالي', 'Use my current location')}
+        </button>
       </div>
+
+      <label className="loc-address">
+        <span className="loc-address-icon"><PinIcon size={18} /></span>
+        <span className="loc-sr">{tr('العنوان التفصيلي', 'Exact address')}</span>
+        <input name="exact_address" dir="auto" autoComplete="street-address" maxLength={250} readOnly={locating}
+          placeholder={tr('العنوان التفصيلي، مثل: دمشق - المزة', 'Exact address, e.g. Damascus - Mazzeh')}
+          value={address} onChange={event => { setAddress(event.target.value); setAutofilled(false) }} />
+      </label>
+      <input type="hidden" name="latitude" value={point.latitude} />
+      <input type="hidden" name="longitude" value={point.longitude} />
+
+      <p className="loc-hint">
+        {tr('يظهر العنوان فقط للمزوّد الذي تختار عرضه. يستخدم Photon إحداثياتك للعثور على العنوان.', 'The address is shown only to the provider you choose. Photon uses your coordinates to find the address.')}{' '}
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a>
+      </p>
       {error && <p className="alert alert--warning" role="status">{error}</p>}
     </fieldset>
   )
