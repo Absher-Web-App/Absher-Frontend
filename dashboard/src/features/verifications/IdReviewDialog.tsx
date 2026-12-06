@@ -1,19 +1,21 @@
+import { zodResolver } from '@hookform/resolvers/zod'
 import {
   Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Skeleton,
   TextField, Typography, useMediaQuery,
 } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
 import { useId, useRef, useState } from 'react'
+import { useForm } from 'react-hook-form'
 import { Trans, useTranslation } from 'react-i18next'
 import { getWriteErrorMessage } from '../../api/errors'
 import type { ProviderVerificationItemResponse, ReviewProviderVerificationRequest } from '../../api/types'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { formatDateTime } from '../../utils/format'
+import { rejectionReasonSchema } from './rejectionReasonSchema'
+import type { RejectionReasonFormValues } from './rejectionReasonSchema'
 import { useProtectedImage } from './useProtectedImage'
 import { VERIFICATION_COLORS, VERIFICATION_LABELS } from './verificationLabels'
 
-const REASON_MIN_LENGTH = 3
-const REASON_MAX_LENGTH = 300
 /** Translation keys of the one-click rejection reasons. */
 const REASON_KEYS = [
   'verifications.dialog.reasonUnclear',
@@ -40,30 +42,41 @@ export function IdReviewDialog({ item, onClose, onStale, onDecision }: IdReviewD
   const [zoom, setZoom] = useState(1)
   const [turns, setTurns] = useState(0)
   const [showReason, setShowReason] = useState(false)
-  const [reason, setReason] = useState('')
-  const [reasonError, setReasonError] = useState<string | null>(null)
+  // Validated only when "Continue" is pressed; an error clears as soon as the reviewer edits the reason.
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    setFocus,
+    clearErrors,
+    formState: { errors },
+  } = useForm<RejectionReasonFormValues>({
+    resolver: zodResolver(rejectionReasonSchema),
+    defaultValues: { reason: '' },
+    reValidateMode: 'onSubmit',
+  })
+  // MUI's TextField puts `ref` on the root div, so the input ref goes through `inputRef` to let focus-on-error work.
+  const { ref: reasonRef, onChange: onReasonChange, ...reasonField } = register('reason')
   const [decision, setDecision] = useState<ReviewProviderVerificationRequest | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const submitting = useRef(false)
-  const reasonInput = useRef<HTMLTextAreaElement>(null)
 
   const currentImage = image.status === 'available' && rendered?.url === image.url ? rendered : null
   const broken = image.status === 'available' && brokenUrl === image.url
   const canDecide = !!currentImage && !broken && !!submissionId && item.verificationStatus === 'pending' && !saving
   const rotated = turns % 2 !== 0
   const ratio = currentImage ? (rotated ? 1 / currentImage.ratio : currentImage.ratio) : 1
-  const trimmedReason = reason.trim()
+  // Schema errors are translation keys, resolved here (same convention as LoginForm).
+  const reasonError = errors.reason?.message ? t(errors.reason.message, { defaultValue: errors.reason.message }) : null
 
   function proposeRejection() {
     if (!canDecide || !submissionId) return
-    if (trimmedReason.length < REASON_MIN_LENGTH || trimmedReason.length > REASON_MAX_LENGTH) {
-      setReasonError(t('verifications.dialog.reasonInvalid'))
-      reasonInput.current?.focus()
-      return
-    }
-    setError(null)
-    setDecision({ status: 'rejected', reason: trimmedReason, submissionId })
+    // On invalid input handleSubmit sets the error and focuses the reason field; values.reason is already trimmed.
+    void handleSubmit((values) => {
+      setError(null)
+      setDecision({ status: 'rejected', reason: values.reason, submissionId })
+    })()
   }
 
   async function confirmDecision() {
@@ -133,6 +146,7 @@ export function IdReviewDialog({ item, onClose, onStale, onDecision }: IdReviewD
                       sx={{
                         height: 'clamp(220px, 48dvh, 560px)', containerType: 'size', overflow: 'auto',
                         borderRadius: 2, bgcolor: 'action.hover',
+                        '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 2 },
                         position: currentImage ? 'relative' : 'absolute',
                         visibility: currentImage ? 'visible' : 'hidden',
                       }}
@@ -202,9 +216,9 @@ export function IdReviewDialog({ item, onClose, onStale, onDecision }: IdReviewD
                 <>
                   <TextField
                     label={t('verifications.dialog.reasonLabel')}
-                    value={reason}
-                    onChange={(event) => { setReason(event.target.value); setReasonError(null) }}
-                    inputRef={reasonInput}
+                    {...reasonField}
+                    onChange={(event) => { void onReasonChange(event); clearErrors('reason') }}
+                    inputRef={reasonRef}
                     autoFocus
                     multiline
                     minRows={2}
@@ -218,9 +232,9 @@ export function IdReviewDialog({ item, onClose, onStale, onDecision }: IdReviewD
                     {REASON_KEYS.map((key) => (
                       <Chip key={key} size="small" label={t(key)} variant="outlined"
                         disabled={saving} onClick={() => {
-                          setReason(t(key))
-                          setReasonError(null)
-                          reasonInput.current?.focus()
+                          setValue('reason', t(key))
+                          clearErrors('reason')
+                          setFocus('reason')
                         }} />
                     ))}
                   </Box>

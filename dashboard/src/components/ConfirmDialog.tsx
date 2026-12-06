@@ -59,7 +59,8 @@ export function ConfirmDialog({
         </DialogContentText>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2.5, gap: 1, flexWrap: 'wrap' }}>
-        <Button onClick={handleClose} disabled={loading} color="inherit">
+        {/* Cancel gets initial focus so an immediate Enter/Space never runs the action. */}
+        <Button onClick={handleClose} disabled={loading} color="inherit" autoFocus>
           {cancelLabel ?? t('common.cancel')}
         </Button>
         <Button
@@ -67,7 +68,6 @@ export function ConfirmDialog({
           disabled={loading}
           color={confirmColor}
           variant="contained"
-          autoFocus
         >
           {loading ? t('common.pleaseWait') : (confirmLabel ?? t('common.confirm'))}
         </Button>

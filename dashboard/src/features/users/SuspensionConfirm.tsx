@@ -1,11 +1,11 @@
+import { zodResolver } from '@hookform/resolvers/zod'
 import { TextField, Typography } from '@mui/material'
-import { useState } from 'react'
+import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import type { UserRole } from '../../api/types'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
-
-/** Maximum length of `reason` in SuspendUserRequest. */
-const REASON_MAX_LENGTH = 300
+import { SUSPENSION_REASON_MAX_LENGTH, suspensionSchema } from './suspensionSchema'
+import type { SuspensionFormValues } from './suspensionSchema'
 
 /** Minimal data the dialog needs; a user row or a moderation record's provider both satisfy it. */
 export interface SuspensionSubject {
@@ -28,7 +28,18 @@ interface SuspensionConfirmProps {
  */
 export function SuspensionConfirm({ user, loading, onConfirm, onCancel }: SuspensionConfirmProps) {
   const { t } = useTranslation()
-  const [reason, setReason] = useState('')
+  const {
+    register,
+    handleSubmit,
+    control,
+    formState: { errors },
+  } = useForm<SuspensionFormValues>({
+    resolver: zodResolver(suspensionSchema),
+    defaultValues: { reason: '' },
+  })
+  // MUI's TextField puts `ref` on the root div, so the input ref goes through `inputRef` to let focus-on-error work.
+  const { ref: reasonRef, ...reasonField } = register('reason')
+  const reasonLength = useWatch({ control, name: 'reason' }).length
   const suspending = user ? !user.isSuspended : true
   const name = user?.fullName ?? ''
 
@@ -41,6 +52,9 @@ export function SuspensionConfirm({ user, loading, onConfirm, onCancel }: Suspen
     description = t('suspension.descUser', { name })
   }
 
+  // Schema errors are translation keys, resolved here (same convention as LoginForm).
+  const reasonError = errors.reason?.message ? t(errors.reason.message, { defaultValue: errors.reason.message }) : undefined
+
   return (
     <ConfirmDialog
       open={user !== null}
@@ -52,14 +66,15 @@ export function SuspensionConfirm({ user, loading, onConfirm, onCancel }: Suspen
           </Typography>
           <TextField
             label={t('suspension.reason')}
-            value={reason}
-            onChange={(event) => setReason(event.target.value)}
+            {...reasonField}
+            inputRef={reasonRef}
             multiline
             minRows={2}
             fullWidth
             disabled={loading}
-            helperText={`${reason.length}/${REASON_MAX_LENGTH}`}
-            slotProps={{ htmlInput: { maxLength: REASON_MAX_LENGTH } }}
+            error={Boolean(errors.reason)}
+            helperText={reasonError ?? `${reasonLength}/${SUSPENSION_REASON_MAX_LENGTH}`}
+            slotProps={{ htmlInput: { maxLength: SUSPENSION_REASON_MAX_LENGTH } }}
             sx={{ mt: 2 }}
           />
         </>
@@ -67,7 +82,7 @@ export function SuspensionConfirm({ user, loading, onConfirm, onCancel }: Suspen
       confirmLabel={suspending ? t('suspension.confirmSuspend') : t('suspension.confirmUnsuspend')}
       confirmColor={suspending ? 'error' : 'success'}
       loading={loading}
-      onConfirm={() => onConfirm(reason.trim())}
+      onConfirm={() => void handleSubmit((values) => onConfirm(values.reason))()}
       onCancel={onCancel}
     />
   )

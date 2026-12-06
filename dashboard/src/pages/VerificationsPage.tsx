@@ -37,9 +37,11 @@ import {
   toSearchParams,
 } from '../features/verifications/verificationFilters'
 import type { StatusFilter, VerificationFilters } from '../features/verifications/verificationFilters'
+import { useDocumentTitle } from '../utils/useDocumentTitle'
 
 export default function VerificationsPage() {
   const { t } = useTranslation()
+  useDocumentTitle(t('verifications.title'))
   const queryClient = useQueryClient()
   const [searchParams, setSearchParams] = useSearchParams()
   const filters = useMemo(() => parseFilters(searchParams), [searchParams])
