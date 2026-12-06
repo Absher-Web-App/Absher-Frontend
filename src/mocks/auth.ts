@@ -1,28 +1,35 @@
-import { isRole, type AuthGrant, type AuthUser } from '../features/auth/auth.types'
+import { isRole, type AuthGrant, type AuthUser, type RegistrationOtp } from '../features/auth/auth.types'
 
 const storageKey = 'absher-mock-role'
 const accountRoleKey = 'absher-mock-account-role'
+
+function otp(email: string): RegistrationOtp {
+  return { email, expiresInSeconds: 600, resendCooldownSeconds: 60 }
+}
 
 function createGrant(user: AuthUser): AuthGrant {
   return { user, accessToken: null, expiresAt: Infinity }
 }
 
 export const mockAuth = {
-  register(role: 'client' | 'provider') {
+  /** Sign-up step one. The fixture acts as if a code was emailed. */
+  register(role: 'client' | 'provider', email = 'mock@example.test'): RegistrationOtp {
     // Simulate one account per tab. Save only its role, never form input.
     sessionStorage.setItem(accountRoleKey, role)
+    return otp(email)
+  },
+  /** Sign-up step two. Any six-digit code creates the account and signs it in. */
+  verifyRegistration() {
+    return mockAuth.login()
+  },
+  resendRegistrationCode(email: string): RegistrationOtp {
+    return otp(email)
   },
   requestPasswordReset() {
     // The fixture acts as if a code was emailed. Any six-digit code is accepted.
   },
   verifyPasswordResetCode() {
     return 'mock-reset-token'
-  },
-  verifyEmail() {
-    // The fixture accepts any six-digit sign-up code.
-  },
-  resendEmailVerification() {
-    // The fixture acts as if a new code was emailed.
   },
   resetPassword() {
     // The fixture acts as a successful reset. It never saves the new password.

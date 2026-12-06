@@ -74,12 +74,42 @@ test('shared provider authentication and cache integration', async t => {
         } else {
           assert.deepEqual(await request.json(), { fullName: 'Provider', email: 'person@example.com', phone: '+963939140550', city: 'City', password: 'password123' })
         }
-        return empty()
+        return json({ email: 'person@example.com', expiresInSeconds: 600, resendCooldownSeconds: 60 }, 202)
       }
-      await auth[role === 'provider' ? 'registerProvider' : 'registerClient']({ ...input, ...(role === 'client' ? { phone: '+963939140550' } : {}), role: 'admin', confirmPassword: 'password123' })
+      const otp = await auth[role === 'provider' ? 'registerProvider' : 'registerClient']({ ...input, ...(role === 'client' ? { phone: '+963939140550' } : {}), role: 'admin', confirmPassword: 'password123' })
+      assert.deepEqual(otp, { email: 'person@example.com', expiresInSeconds: 600, resendCooldownSeconds: 60 })
       assert.equal(requests, 1)
       assert.notEqual(session.getSession().status, 'authenticated')
     }
+  })
+
+  await t.test('registration rejects a response without the verification details', async () => {
+    globalThis.fetch = async () => empty()
+    await assert.rejects(auth.registerProvider(input), error => error.details.kind === 'invalid-response')
+  })
+
+  await t.test('the emailed sign-up code starts the session; resend returns a fresh cooldown', async () => {
+    globalThis.fetch = async request => {
+      assert.equal(request.url, 'https://absher.test/v1/auth/register/resend')
+      assert.deepEqual(await request.json(), { email: 'person@example.com' })
+      return json({ email: 'person@example.com', expiresInSeconds: 600, resendCooldownSeconds: 60 }, 202)
+    }
+    assert.equal((await auth.resendRegistrationCode(' PERSON@Example.COM ')).resendCooldownSeconds, 60)
+
+    globalThis.fetch = async () => json({ error: { code: 'UNAUTHORIZED' } }, 401)
+    await assert.rejects(session.completeRegistration({ email: 'person@example.com', code: '000000' }), error => error.details.status === 401)
+    assert.notEqual(session.getSession().status, 'authenticated')
+
+    globalThis.fetch = async request => {
+      assert.equal(request.url, 'https://absher.test/v1/auth/register/verify')
+      assert.equal(request.credentials, 'include')
+      assert.deepEqual(await request.json(), { email: 'person@example.com', code: '482910' })
+      return json(grant('client', 'client-9'), 201)
+    }
+    await session.completeRegistration({ email: ' PERSON@Example.COM ', code: '482910' })
+    assert.deepEqual(session.getSession(), { status: 'authenticated', user: { id: 'client-9', role: 'client' } })
+    globalThis.fetch = async () => empty()
+    await session.signOut()
   })
 
   await t.test('registration errors preserve status and never retry a write', async () => {

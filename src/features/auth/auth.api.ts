@@ -7,6 +7,8 @@ import {
   type ClientRegistration,
   type ProviderRegistration,
   type LoginInput,
+  type RegistrationCodeInput,
+  type RegistrationOtp,
   type PasswordResetCodeInput,
   type PasswordResetInput,
 } from './auth.types'
@@ -42,29 +44,71 @@ export function isAuthRejection(error: unknown): boolean {
     (error.details.status === 401 || error.details.status === 403)
 }
 
+function readRegistrationOtp(response: unknown): RegistrationOtp {
+  const { email, expiresInSeconds, resendCooldownSeconds } = (response ?? {}) as Partial<Record<keyof RegistrationOtp, unknown>>
+  if (
+    typeof email !== 'string' || !email ||
+    typeof expiresInSeconds !== 'number' || !Number.isFinite(expiresInSeconds) ||
+    typeof resendCooldownSeconds !== 'number' || !Number.isFinite(resendCooldownSeconds)
+  ) {
+    throw new ApiError('The gateway returned an invalid verification response.', { kind: 'invalid-response' })
+  }
+  return { email, expiresInSeconds, resendCooldownSeconds }
+}
+
 function registrationPayload({ name, ...fields }: ProviderRegistration) {
   return { ...fields, fullName: name }
 }
 
-/** The role comes from the endpoint, never from the request body. */
-export async function registerClient(input: ClientRegistration): Promise<void> {
+/**
+ * Sign-up step one. The backend stages the account and emails a 6-digit code; the
+ * account and its session exist only after `verifyRegistration`.
+ * The role comes from the endpoint, never from the request body.
+ */
+export async function registerClient(input: ClientRegistration): Promise<RegistrationOtp> {
   const payload = clientRegistrationSchema.parse(input)
   if (import.meta.env.DEV && appConfig.useMockApi) {
     const { mockAuth } = await import('../../mocks/auth')
-    await mockAuth.register('client')
-    return
+    return mockAuth.register('client', normalizeEmail(payload.email))
   }
 
-  await gatewayRequest('/auth/register/client', { ...authOptions, response: 'empty', json: registrationPayload(payload) })
+  return readRegistrationOtp(await gatewayRequest<unknown>('/auth/register/client', { ...authOptions, json: registrationPayload(payload) }))
 }
 
-export async function registerProvider(input: ProviderRegistration): Promise<void> {
+export async function registerProvider(input: ProviderRegistration): Promise<RegistrationOtp> {
   const payload = registrationSchema.parse(input)
   if (import.meta.env.DEV && appConfig.useMockApi) {
     const { mockAuth } = await import('../../mocks/auth')
-    return mockAuth.register('provider')
+    return mockAuth.register('provider', normalizeEmail(payload.email))
   }
-  await gatewayRequest('/auth/register/provider', { ...authOptions, response: 'empty', json: registrationPayload(payload) })
+
+  return readRegistrationOtp(await gatewayRequest<unknown>('/auth/register/provider', { ...authOptions, json: registrationPayload(payload) }))
+}
+
+/** Sign-up step two: the emailed code creates the account and returns its session, like login. */
+export async function verifyRegistration(input: RegistrationCodeInput): Promise<AuthGrant> {
+  if (import.meta.env.DEV && appConfig.useMockApi) {
+    const { mockAuth } = await import('../../mocks/auth')
+    return mockAuth.verifyRegistration()
+  }
+
+  return readGrant(await gatewayRequest<unknown>('/auth/register/verify', {
+    ...authOptions,
+    json: { email: normalizeEmail(input.email), code: input.code },
+  }))
+}
+
+/** Emails a new sign-up code. Rejected with 401 once the pending sign-up expired or was locked. */
+export async function resendRegistrationCode(email: string): Promise<RegistrationOtp> {
+  if (import.meta.env.DEV && appConfig.useMockApi) {
+    const { mockAuth } = await import('../../mocks/auth')
+    return mockAuth.resendRegistrationCode(normalizeEmail(email))
+  }
+
+  return readRegistrationOtp(await gatewayRequest<unknown>('/auth/register/resend', {
+    method: 'POST',
+    json: { email: normalizeEmail(email) },
+  }))
 }
 
 export async function requestPasswordReset(email: string): Promise<void> {
@@ -74,42 +118,6 @@ export async function requestPasswordReset(email: string): Promise<void> {
   }
 
   await gatewayRequest('/auth/password/forgot', {
-    method: 'POST',
-    response: 'empty',
-    json: { email: normalizeEmail(email) },
-  })
-}
-
-/**
- * Email verification after client sign-up. Only the mock API has it until the gateway
- * endpoints are wired; without it, registration goes straight to login as before.
- */
-export const supportsEmailVerification = import.meta.env.DEV && appConfig.useMockApi
-
-/** Confirms the code emailed after sign-up. */
-export async function verifyEmail(input: { email: string; code: string }): Promise<void> {
-  if (import.meta.env.DEV && appConfig.useMockApi) {
-    const { mockAuth } = await import('../../mocks/auth')
-    return mockAuth.verifyEmail()
-  }
-
-  // TODO(api): confirm the path and body with the backend.
-  await gatewayRequest('/auth/email/verify', {
-    method: 'POST',
-    response: 'empty',
-    json: { email: normalizeEmail(input.email), code: input.code },
-  })
-}
-
-/** Emails a new sign-up verification code. */
-export async function resendEmailVerification(email: string): Promise<void> {
-  if (import.meta.env.DEV && appConfig.useMockApi) {
-    const { mockAuth } = await import('../../mocks/auth')
-    return mockAuth.resendEmailVerification()
-  }
-
-  // TODO(api): confirm the path and body with the backend.
-  await gatewayRequest('/auth/email/resend', {
     method: 'POST',
     response: 'empty',
     json: { email: normalizeEmail(email) },

@@ -32,6 +32,19 @@ export type ClientRegistration = LoginInput & {
 
 export type ProviderRegistration = LoginInput & { name: string; phone: string; city: string }
 
+/** Sign-up step one stages the account and emails a code; no session exists yet. */
+export type RegistrationOtp = {
+  /** Trimmed and lowercased by the backend. */
+  email: string
+  expiresInSeconds: number
+  resendCooldownSeconds: number
+}
+
+export type RegistrationCodeInput = {
+  email: string
+  code: string
+}
+
 export type PasswordResetCodeInput = {
   email: string
   code: string

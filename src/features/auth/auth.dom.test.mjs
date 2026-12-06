@@ -92,7 +92,10 @@ test('guest deep link redirects, validates registration, logs in, and survives r
   Object.defineProperty(idInput, 'files', { configurable: true, value: [new h.dom.window.File(['id'], 'id.png', { type: 'image/png' })] })
   await h.act(async () => { idInput.dispatchEvent(new h.dom.window.Event('change', { bubbles: true })) })
   await h.submit()
-  // A new provider is signed in after the ID upload and returns to the page they asked for.
+  await h.waitFor(() => h.find('[aria-label="الرقم 1 من 6"]'))
+  for (const [index, digit] of [...'123456'].entries()) await h.fill(`[aria-label="الرقم ${index + 1} من 6"]`, digit)
+  await h.submit('form:not([hidden])')
+  // A new provider is signed in after the code and the ID upload, and returns to the page they asked for.
   await h.waitFor(() => h.dom.window.location.pathname === '/provider/jobs/job-1')
   assert.equal(h.dom.window.location.search, '?view=details')
   assert.equal(h.dom.window.location.hash, '#contact')
@@ -154,14 +157,55 @@ test('client registration requires city and no longer collects identity document
   assert.equal(h.find('[name=city]').getAttribute('aria-invalid'), 'true')
   await h.fill('[name=city]', 'Riyadh')
   await h.submit()
-  // The mock API asks new clients to confirm their email before logging in.
-  await h.waitFor(() => h.dom.window.location.pathname === '/verify-email')
+  // Step two asks for the emailed code on the same page, then signs the new client in.
   await h.waitFor(() => h.find('[aria-label="الرقم 1 من 6"]'))
+  assert.equal(h.dom.window.location.pathname, '/register/client')
+  assert.equal(h.find('form[hidden]')?.querySelector('[name=city]').value, 'Riyadh')
+  assert.equal(h.session.getSession().status, 'guest')
   for (const [index, digit] of [...'123456'].entries()) await h.fill(`[aria-label="الرقم ${index + 1} من 6"]`, digit)
+  await h.submit('form:not([hidden])')
+  await h.waitFor(() => h.session.getSession().status === 'authenticated')
+  assert.equal(h.session.getSession().user.role, 'client')
+  await h.waitFor(() => h.dom.window.location.pathname.startsWith('/client'))
+})
+
+test('the emailed code step reports wrong codes, honors the resend cooldown, and returns to the details', async t => {
+  const h = await domHarness(t, { mock: false, path: '/register/client' })
+  const calls = []
+  let verifyStatus = 401
+  globalThis.fetch = async request => {
+    const pathname = new URL(request.url).pathname.replace(/^.*\/v1/, '')
+    calls.push(pathname)
+    if (pathname === '/auth/refresh') return Response.json({}, { status: 401 })
+    if (pathname === '/auth/register/client') return Response.json({ email: 'client@example.test', expiresInSeconds: 600, resendCooldownSeconds: 1 }, { status: 202 })
+    if (pathname === '/auth/register/resend') return Response.json({ error: { code: 'TOO_MANY_REQUESTS', retryAfterSeconds: 30 } }, { status: 429, headers: { 'Retry-After': '30' } })
+    if (pathname === '/auth/register/verify') return Response.json({}, { status: verifyStatus })
+    return new Response(null, { status: 204 })
+  }
+  await h.session.restoreSession()
+  const { AppRouter } = await h.load('app/router/AppRouter.tsx')
+  await h.render(AppRouter)
+  await h.waitFor(() => h.find('[name=city]'))
+  for (const [field, value] of Object.entries({ firstName: 'Client', lastName: 'Demo', email: 'Client@Example.test', phone: '939140550', city: 'Riyadh', password: 'password1' })) await h.fill('[name=' + field + ']', value)
   await h.submit()
-  await h.waitFor(() => h.dom.window.location.pathname === '/login')
-  await h.waitFor(() => h.container.textContent.includes('تم تأكيد بريدك الإلكتروني'))
-  assert.equal(h.dom.window.location.search, '?role=client')
+  await h.waitFor(() => h.find('[aria-label="الرقم 1 من 6"]'))
+  assert.match(h.container.textContent, /client@example\.test/)
+  assert.equal(h.find('.auth-link-button').disabled, true)
+  for (const [index, digit] of [...'000000'].entries()) await h.fill(`[aria-label="الرقم ${index + 1} من 6"]`, digit)
+  await h.submit('form:not([hidden])')
+  await h.waitFor(() => /بعد 5 محاولات خاطئة/.test(h.container.textContent))
+  assert.equal(h.session.getSession().status, 'guest')
+  // The server cooldown (1s) gates the first resend; a 429 restarts the countdown from Retry-After.
+  await h.waitFor(() => !h.find('.auth-link-button').disabled)
+  await h.click('.auth-link-button')
+  await h.waitFor(() => /\(30/.test(h.find('.auth-countdown')?.textContent ?? ''))
+  assert.equal(calls.filter(path => path === '/auth/register/resend').length, 1)
+  // "Edit details" brings back the filled form.
+  const edit = [...h.container.querySelectorAll('button')].find(button => button.textContent === 'تعديل البيانات')
+  await h.act(async () => edit.click())
+  await h.waitFor(() => !h.find('form[hidden]'))
+  assert.equal(h.find('[name=email]').value, 'Client@Example.test')
+  assert.equal(h.find('[aria-label="الرقم 1 من 6"]'), null)
 })
 
 test('registration prevents double submission and honors Retry-After even after an error reset', async t => {
@@ -188,7 +232,7 @@ test('registration prevents double submission and honors Retry-After even after 
   await h.submit()
   assert.equal(requests, 1)
   await h.waitFor(() => !h.find('fieldset').disabled)
-  // Registration, then login, then the ID upload with the new access token. Only then does the session start.
+  // Registration, then the emailed code, then the ID upload with the new access token. Only then does the session start.
   const claims = { sub: 'provider-1', role: 'provider', exp: Math.floor(Date.now() / 1000) + 3600 }
   const accessToken = `header.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.signature`
   const calls = []
@@ -196,7 +240,12 @@ test('registration prevents double submission and honors Retry-After even after 
     requests++
     const { pathname } = new URL(request.url)
     calls.push(pathname)
-    if (pathname.endsWith('/auth/login')) return Response.json({ accessToken })
+    if (pathname.endsWith('/auth/register/provider')) return Response.json({ email: 'provider@example.test', expiresInSeconds: 600, resendCooldownSeconds: 60 }, { status: 202 })
+    if (pathname.endsWith('/auth/register/verify')) {
+      assert.equal(request.credentials, 'include')
+      assert.deepEqual(await request.json(), { email: 'provider@example.test', code: '482910' })
+      return Response.json({ accessToken, expiresIn: 900, user: { id: 'provider-1', role: 'provider' } }, { status: 201 })
+    }
     if (pathname.endsWith('/providers/me/verification')) {
       assert.equal(request.headers.get('Authorization'), 'Bearer ' + accessToken)
       assert.equal(h.session.getSession().status, 'guest')
@@ -205,9 +254,13 @@ test('registration prevents double submission and honors Retry-After even after 
     return new Response(null, { status: 204 })
   }
   await h.submit()
+  await h.waitFor(() => h.find('[aria-label="الرقم 1 من 6"]'))
+  assert.equal(h.session.getSession().status, 'guest')
+  for (const [index, digit] of [...'482910'].entries()) await h.fill(`[aria-label="الرقم ${index + 1} من 6"]`, digit)
+  await h.submit('form:not([hidden])')
   await h.waitFor(() => h.session.getSession().status === 'authenticated')
   await h.waitFor(() => h.dom.window.location.pathname.startsWith('/provider'))
-  assert.deepEqual(calls.map(path => path.replace(/^.*\/v1/, '')).slice(0, 3), ['/auth/register/provider', '/auth/login', '/providers/me/verification'])
+  assert.deepEqual(calls.map(path => path.replace(/^.*\/v1/, '')).slice(0, 3), ['/auth/register/provider', '/auth/register/verify', '/providers/me/verification'])
 })
 
 test('a failed ID upload keeps the new provider signed out and retries without registering again', async t => {
@@ -228,12 +281,17 @@ test('a failed ID upload keeps the new provider signed out and retries without r
   globalThis.fetch = async request => {
     const pathname = new URL(request.url).pathname.replace(/^.*\/v1/, '')
     calls.push(pathname)
-    if (pathname === '/auth/login') return Response.json({ accessToken })
+    if (pathname === '/auth/register/provider') return Response.json({ email: 'provider@example.test', expiresInSeconds: 600, resendCooldownSeconds: 60 }, { status: 202 })
+    if (pathname === '/auth/login' || pathname === '/auth/register/verify') return Response.json({ accessToken })
     if (pathname === '/providers/me/verification') return Response.json({}, { status: uploadStatus })
     return new Response(null, { status: 204 })
   }
   await h.submit()
+  await h.waitFor(() => h.find('[aria-label="الرقم 1 من 6"]'))
+  for (const [index, digit] of [...'123456'].entries()) await h.fill(`[aria-label="الرقم ${index + 1} من 6"]`, digit)
+  await h.submit('form:not([hidden])')
   await h.waitFor(() => /تعذّر رفع صورة الهوية/.test(h.container.textContent))
+  assert.equal(h.find('[aria-label="الرقم 1 من 6"]'), null)
   assert.equal(h.session.getSession().status, 'guest')
   assert.ok(calls.includes('/auth/logout'))
   assert.equal(h.find('[name=email]').closest('fieldset').disabled, true)

@@ -14,7 +14,6 @@ function backLink(pathname: string, state: unknown): { to: string; label: string
   const { email, returnTo } = (state ?? {}) as { email?: unknown; returnTo?: unknown }
   const keep = { returnTo, ...(typeof email === 'string' ? { email } : {}) }
   const label = pick('عودة', 'Back')
-  if (pathname === '/verify-email') return { to: '/register/client', label, state: { returnTo } }
   if (pathname === '/forgot-password') return { to: '/login', label, state: keep }
   if (pathname === '/forgot-password/verify' || pathname === '/reset-password') {
     return { to: '/forgot-password', label, state: keep }

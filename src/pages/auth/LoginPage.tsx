@@ -12,11 +12,7 @@ export function LoginPage() {
   const returnTo = getAuthReturnTo(state?.returnTo)
   const intent = getAuthIntent(pathname, search)
   const provider = intent === 'provider' || (intent === undefined && !!getProviderReturnTo(returnTo))
-  const notice = state?.emailVerified === true
-    ? tr('تم تأكيد بريدك الإلكتروني. سجّل الدخول للمتابعة.', 'Your email is confirmed. Sign in to continue.')
-    : state?.registered === true
-    ? tr('تم إنشاء حسابك. سجّل الدخول للمتابعة.', 'Your account was created. Sign in to continue.')
-    : state?.passwordReset === true
+  const notice = state?.passwordReset === true
       ? tr('تم تعيين كلمة السر الجديدة. سجّل الدخول للمتابعة.', 'Your new password is set. Sign in to continue.')
       : null
 

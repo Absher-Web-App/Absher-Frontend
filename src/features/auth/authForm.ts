@@ -4,7 +4,7 @@ import { pick } from '../../shared/i18n/i18n'
 
 export type FieldErrors = Record<string, string | undefined>
 
-export type AuthAction = 'login' | 'register' | 'request-reset' | 'verify-code' | 'reset-password'
+export type AuthAction = 'login' | 'register' | 'request-reset' | 'verify-code' | 'reset-password' | 'verify-registration' | 'resend-registration'
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 export const minPasswordLength = 8
@@ -51,6 +51,21 @@ export function authErrorMessage(error: unknown, action: AuthAction): string {
     if (status === 429) return pick('محاولات كثيرة. حاول مرة أخرى لاحقاً.', 'Too many attempts. Please try again later.')
     if (action === 'login' && (status === 401 || status === 403)) return pick('البريد الإلكتروني أو كلمة السر غير صحيحة.', 'Incorrect email or password.')
     if (action === 'register' && status === 409) return pick('يوجد حساب مسجّل بهذه البيانات.', 'An account with these details already exists.')
+    if (action === 'verify-registration' && (status === 400 || status === 401)) {
+      return pick(
+        'رمز التحقق غير صحيح أو منتهي الصلاحية. بعد 5 محاولات خاطئة، اطلب رمزاً جديداً أو سجّل من جديد.',
+        'Invalid or expired code. After 5 wrong tries, request a new code or register again.',
+      )
+    }
+    if ((action === 'verify-registration' || action === 'resend-registration') && status === 409) {
+      return pick('يوجد حساب مسجّل بهذه البيانات.', 'An account with these details already exists.')
+    }
+    if (action === 'resend-registration' && status === 401) {
+      return pick(
+        'انتهت صلاحية التحقق من بريدك الإلكتروني. عدّل بياناتك وأرسلها من جديد.',
+        'Your email verification has expired. Edit your details and submit them again.',
+      )
+    }
     if (action === 'verify-code' && (status === 400 || status === 401 || status === 410)) {
       return pick('رمز التحقق غير صحيح أو منتهي الصلاحية.', 'The verification code is incorrect or has expired.')
     }

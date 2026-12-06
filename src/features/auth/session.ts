@@ -1,7 +1,7 @@
 import { ApiError } from '../../shared/api/apiError'
 import { gatewayRequest } from '../../shared/api/httpClient'
-import { login, logout, refresh } from './auth.api'
-import type { AuthGrant, LoginInput, Session } from './auth.types'
+import { login, logout, refresh, verifyRegistration } from './auth.api'
+import type { AuthGrant, LoginInput, RegistrationCodeInput, Session } from './auth.types'
 import { appConfig } from '../../app/config'
 
 let session: Session = { status: 'loading' }
@@ -108,8 +108,17 @@ export class AdminPortalSignInError extends Error {
  * app stays signed out and the error reaches the caller.
  */
 export function signIn(input: LoginInput, beforeSession?: (grant: AuthGrant) => Promise<void>) {
+  return startSession(() => login(input), beforeSession)
+}
+
+/** Sign-up step two: the emailed code creates the account, and its session starts like a sign-in. */
+export function completeRegistration(input: RegistrationCodeInput, beforeSession?: (grant: AuthGrant) => Promise<void>) {
+  return startSession(() => verifyRegistration(input), beforeSession)
+}
+
+function startSession(obtain: () => Promise<AuthGrant>, beforeSession?: (grant: AuthGrant) => Promise<void>) {
   return changeSession(async () => {
-    const next = await login(input)
+    const next = await obtain()
     try {
       if (next.user.role === 'admin') throw new AdminPortalSignInError()
       await beforeSession?.(next)

@@ -1,28 +1,47 @@
 import { useEffect, useId, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react'
-import { authErrorMessage, usePendingSubmit } from '../authForm'
+import { authErrorMessage, usePendingSubmit, type AuthAction } from '../authForm'
+import { ApiError } from '../../../shared/api/apiError'
 import { useLang } from '../../../shared/i18n/i18n'
 
 const codeLength = 6
-const resendCooldownSeconds = 60
+const defaultCooldownSeconds = 60
+
+/** Seconds left until a 429 lets the request through again, if the server said. */
+function retryAfterSeconds(error: unknown): number | undefined {
+  const retryAt = error instanceof ApiError ? error.retryAt : undefined
+  return retryAt ? Math.max(0, Math.ceil((retryAt - Date.now()) / 1000)) : undefined
+}
 
 type VerifyCodeFormProps = {
   /** Text above the code boxes. */
   label: string
   /** Checks the code and moves on; a thrown error is shown as a wrong or expired code. */
   onVerify: (code: string) => Promise<void>
-  /** Emails a new code. */
-  onResend: () => Promise<void>
+  /** Emails a new code. May return the server's cooldown in seconds before the next resend. */
+  onResend: () => Promise<number | void>
+  /** Seconds before the first resend; defaults to 60. */
+  initialCooldown?: number
+  /** Picks the error texts for this flow. */
+  verifyAction?: AuthAction
+  resendAction?: AuthAction
 }
 
 /** Six-digit emailed code, used by password reset and sign-up email verification. */
-export function VerifyCodeForm({ label, onVerify, onResend }: VerifyCodeFormProps) {
+export function VerifyCodeForm({
+  label,
+  onVerify,
+  onResend,
+  initialCooldown = defaultCooldownSeconds,
+  verifyAction = 'verify-code',
+  resendAction = 'request-reset',
+}: VerifyCodeFormProps) {
   const { tr } = useLang()
   const id = useId()
   const { pending, run } = usePendingSubmit()
   const [digits, setDigits] = useState<string[]>(() => Array(codeLength).fill(''))
   const [message, setMessage] = useState('')
   const [notice, setNotice] = useState('')
-  const [cooldown, setCooldown] = useState(resendCooldownSeconds)
+  const [cooldown, setCooldown] = useState(initialCooldown)
   const [resending, setResending] = useState(false)
   const inputs = useRef<(HTMLInputElement | null)[]>([])
 
@@ -83,7 +102,7 @@ export function VerifyCodeForm({ label, onVerify, onResend }: VerifyCodeFormProp
       try {
         await onVerify(code)
       } catch (error) {
-        setMessage(authErrorMessage(error, 'verify-code'))
+        setMessage(authErrorMessage(error, verifyAction))
       }
     })
   }
@@ -94,13 +113,15 @@ export function VerifyCodeForm({ label, onVerify, onResend }: VerifyCodeFormProp
     setMessage('')
     setNotice('')
     try {
-      await onResend()
+      const nextCooldown = await onResend()
       setDigits(Array(codeLength).fill(''))
-      setCooldown(resendCooldownSeconds)
+      setCooldown(typeof nextCooldown === 'number' ? nextCooldown : defaultCooldownSeconds)
       setNotice(tr('أرسلنا رمز تحقق جديداً إلى بريدك الإلكتروني.', 'We sent a new verification code to your email.'))
       inputs.current[0]?.focus()
     } catch (error) {
-      setMessage(authErrorMessage(error, 'request-reset'))
+      setMessage(authErrorMessage(error, resendAction))
+      const wait = retryAfterSeconds(error)
+      if (wait) setCooldown(wait)
     } finally {
       setResending(false)
     }

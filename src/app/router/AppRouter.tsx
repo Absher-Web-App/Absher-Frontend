@@ -7,7 +7,7 @@ import { PageTransition } from './PageTransition'
 import { RequireClient } from './RequireClient'
 import { RequireRole } from './RequireRole'
 import { appConfig } from '../config'
-import { supportsEmailVerification, supportsPasswordReset } from '../../features/auth/auth.api'
+import { supportsPasswordReset } from '../../features/auth/auth.api'
 
 const DemoToolbar = import.meta.env.DEV ? lazy(() => import('../../mocks/DemoToolbar')) : null
 
@@ -37,7 +37,6 @@ const NotFoundPage = lazy(() => import('../../pages/public/NotFoundPage').then(m
 const AuthLayout = lazy(() => import('../../layouts/AuthLayout').then(m => ({ default: m.AuthLayout })))
 const ForgotPasswordPage = lazy(() => import('../../pages/auth/ForgotPasswordPage').then(m => ({ default: m.ForgotPasswordPage })))
 const VerifyResetCodePage = lazy(() => import('../../pages/auth/VerifyResetCodePage').then(m => ({ default: m.VerifyResetCodePage })))
-const VerifyEmailPage = lazy(() => import('../../pages/auth/VerifyEmailPage').then(m => ({ default: m.VerifyEmailPage })))
 const ResetPasswordPage = lazy(() => import('../../pages/auth/ResetPasswordPage').then(m => ({ default: m.ResetPasswordPage })))
 const ActiveJobsPage = lazy(() => import('../../pages/provider/ActiveJobsPage').then(m => ({ default: m.ActiveJobsPage })))
 const ActiveJobDetailsPage = lazy(() => import('../../pages/provider/ActiveJobDetailsPage').then(m => ({ default: m.ActiveJobDetailsPage })))
@@ -68,7 +67,8 @@ export function AppRoutes() {
           <Route path="login" element={<LoginPage />} />
           <Route path="register/client" element={<ClientRegisterPage />} />
           <Route path="register/provider" element={<ProviderRegisterPage />} />
-          <Route path="verify-email" element={supportsEmailVerification ? <VerifyEmailPage /> : <Navigate to="/login" replace />} />
+          {/* Sign-up verification now happens on the registration page. */}
+          <Route path="verify-email" element={<Navigate to="/register/client" replace />} />
           <Route path="forgot-password" element={supportsPasswordReset ? <ForgotPasswordPage /> : <Navigate to="/login" replace />} />
           <Route path="forgot-password/verify" element={supportsPasswordReset ? <VerifyResetCodePage /> : <Navigate to="/login" replace />} />
           <Route path="reset-password" element={supportsPasswordReset ? <ResetPasswordPage /> : <Navigate to="/login" replace />} />
