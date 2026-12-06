@@ -7,6 +7,7 @@ import { LanguageSwitcher } from '../components/LanguageSwitcher'
 import { LoginForm } from '../features/auth/LoginForm'
 import { LoginPromoPanel } from '../features/auth/LoginPromoPanel'
 import { UI_COLORS } from '../theme/brand'
+import { useDocumentTitle } from '../utils/useDocumentTitle'
 
 interface LocationState {
   from?: string
@@ -14,6 +15,7 @@ interface LocationState {
 
 export default function AdminLoginPage() {
   const { t } = useTranslation()
+  useDocumentTitle(t('login.submit'))
   const { status, user, sessionError } = useAuth()
   const location = useLocation()
   const from = (location.state as LocationState | null)?.from

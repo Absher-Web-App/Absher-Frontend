@@ -36,11 +36,13 @@ import {
 import type { RequestFilters, StatusFilter } from '../features/requests/requestFilters'
 import { RequestsTable } from '../features/requests/RequestsTable'
 import { STATUS_LABELS } from '../features/requests/requestLabels'
+import { useDocumentTitle } from '../utils/useDocumentTitle'
 
 const CITY_DEBOUNCE_MS = 400
 
 export default function RequestsPage() {
   const { t } = useTranslation()
+  useDocumentTitle(t('requests.title'))
   const { language } = useLanguage()
   const [searchParams, setSearchParams] = useSearchParams()
   const filters = useMemo(() => parseFilters(searchParams), [searchParams])

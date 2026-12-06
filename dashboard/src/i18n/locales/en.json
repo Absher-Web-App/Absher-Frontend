@@ -194,6 +194,7 @@
     "descProvider": "{{name}} will be suspended. A suspended provider can't submit new offers, and their login session will be ended.",
     "descUser": "{{name}} will be suspended and their login session will be ended.",
     "reason": "Reason (optional)",
+    "reasonTooLong": "The reason must be 300 characters or fewer.",
     "confirmSuspend": "Suspend",
     "confirmUnsuspend": "Unsuspend"
   },

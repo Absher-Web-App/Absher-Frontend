@@ -36,6 +36,7 @@ import {
   toSearchParams,
 } from '../features/users/userFilters'
 import type { RoleFilter, StatusFilter, UserFilters } from '../features/users/userFilters'
+import { useDocumentTitle } from '../utils/useDocumentTitle'
 
 const SEARCH_DEBOUNCE_MS = 400
 
@@ -46,6 +47,7 @@ interface SuspensionVariables {
 
 export default function UsersPage() {
   const { t } = useTranslation()
+  useDocumentTitle(t('users.title'))
   const queryClient = useQueryClient()
   const [searchParams, setSearchParams] = useSearchParams()
   const filters = useMemo(() => parseFilters(searchParams), [searchParams])

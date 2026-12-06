@@ -8,5 +8,6 @@ export default defineConfig(({ command, mode }) => {
     define: {
       __DASHBOARD_DEMO__: VITE_DASHBOARD_DEMO === 'true' && (command === 'serve' || mode === 'demo'),
     },
+    
   }
 })

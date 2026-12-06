@@ -66,6 +66,10 @@ export function createAppTheme(language: ThemeLanguage) {
           root: { '&.Mui-focusVisible': { outline: FOCUS_RING, outlineOffset: 2 } },
         },
       },
+      // Inset ring: Tabs and menu lists clip overflow, which would cut off the outside ring.
+      MuiMenuItem: {
+        styleOverrides: { root: { '&.Mui-focusVisible': { outlineOffset: -2 } } },
+      },
       MuiCard: {
         defaultProps: { elevation: 0 },
         styleOverrides: {
@@ -150,7 +154,13 @@ export function createAppTheme(language: ThemeLanguage) {
         },
       },
       MuiTablePagination: {
-        styleOverrides: { root: { color: UI_COLORS.textLabel } },
+        styleOverrides: {
+          root: {
+            color: UI_COLORS.textLabel,
+            // The rows-per-page select has no border, so give keyboard focus the shared ring.
+            '& .MuiTablePagination-select:focus-visible': { outline: FOCUS_RING, outlineOffset: 2 },
+          },
+        },
       },
       MuiDialog: {
         styleOverrides: { paper: { borderRadius: 20 } },
@@ -171,6 +181,8 @@ export function createAppTheme(language: ThemeLanguage) {
             minHeight: 44,
             color: UI_COLORS.textMuted,
             '&.Mui-selected': { color: UI_COLORS.primary },
+            // Inset ring: the scrollable Tabs container clips anything drawn outside the tab.
+            '&.Mui-focusVisible': { outlineOffset: -2 },
           },
         },
       },

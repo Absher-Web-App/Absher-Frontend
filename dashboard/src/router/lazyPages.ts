@@ -13,6 +13,8 @@ export const pageLoaders = {
   verifications: () => import('../pages/VerificationsPage'),
   moderation: () => import('../pages/ModerationPage'),
   categories: () => import('../pages/CategoriesPage'),
+  login: () => import('../pages/AdminLoginPage'),
+  notFound: () => import('../pages/AdminNotFoundPage'),
 } satisfies Record<string, PageLoader>
 
 const loaderByPath: Record<string, PageLoader> = {

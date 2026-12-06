@@ -7,6 +7,7 @@ import { ADMIN_OVERVIEW_QUERY_KEY, getAdminOverview } from '../api/overviewApi'
 import { PageHeader } from '../components/PageHeader'
 import { StatCard } from '../features/dashboard/StatCard'
 import { formatAge, formatDateTime, formatNumber } from '../utils/format'
+import { useDocumentTitle } from '../utils/useDocumentTitle'
 
 // The chart library is heavy, so it loads on demand (separate chunk).
 const OverviewCharts = lazy(() => import('../features/dashboard/OverviewCharts'))
@@ -37,6 +38,7 @@ function OverviewSkeleton() {
 
 export default function DashboardPage() {
   const { t } = useTranslation()
+  useDocumentTitle(t('overview.title'))
   const overviewQuery = useQuery({ queryKey: ADMIN_OVERVIEW_QUERY_KEY, queryFn: getAdminOverview })
   const overview = overviewQuery.data
   const oldestAge = formatAge(overview?.oldestPendingVerificationSubmittedAt ?? null, overviewQuery.dataUpdatedAt)
