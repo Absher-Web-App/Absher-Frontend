@@ -56,11 +56,11 @@ export function parseOwnedPostPage(value: unknown, clientId: string, limit: numb
   return { items: parseOwnedPostList(result.data.data, clientId), nextCursor: result.data.nextCursor }
 }
 
-export function parseOwnedPost(value: unknown, clientId: string, postId: string): OwnedPost {
+export function parseOwnedPost(value: unknown, clientId: string, postId?: string): OwnedPost {
   const result = detailSchema.safeParse(value)
   if (!result.success) {
     throw new ApiError('The gateway returned an invalid post.', { kind: 'invalid-response' })
   }
-  if (result.data.clientId !== clientId || result.data.id !== postId) throw unavailablePost()
+  if (result.data.clientId !== clientId || (postId !== undefined && result.data.id !== postId)) throw unavailablePost()
   return result.data
 }

@@ -2,8 +2,8 @@ import type { ClientJobAction, JobLifecyclePost, JobStatus } from './jobs.types.
 import { isOpenPostExpired, postStatusLabel } from '../posts/postStatus.ts'
 
 const clientActions: Record<Exclude<JobStatus, 'open'>, readonly ClientJobAction[]> = {
-  assigned: ['cancelAndReopen', 'completeAndRate'],
-  on_the_way: ['cancelAndReopen', 'completeAndRate'],
+  assigned: ['cancelAndReopen'],
+  on_the_way: ['cancelAndReopen'],
   in_progress: ['completeAndRate'],
   completed: [],
   cancelled: [],

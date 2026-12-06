@@ -151,10 +151,10 @@ function isUnauthorized(error: unknown) {
   return error instanceof ApiError && error.details.kind === 'http' && error.details.status === 401
 }
 
-/** Use for private gateway calls. Writes are never automatically replayed. */
+/** Use for private gateway calls. Only reads and explicitly replayable writes retry after a 401. */
 export async function authenticatedRequest<T = void>(
   path: Parameters<typeof gatewayRequest>[0],
-  options: Parameters<typeof gatewayRequest>[1] = {},
+  { retryOnUnauthorized = false, ...options }: NonNullable<Parameters<typeof gatewayRequest>[1]> & { retryOnUnauthorized?: boolean } = {},
 ): Promise<T> {
   const startedAt = revision
   const checkSession = () => {
@@ -193,7 +193,7 @@ export async function authenticatedRequest<T = void>(
     const updated = grant === initial ? await refreshSession() : grant
     checkSession()
     const method = options.method?.toUpperCase() ?? 'GET'
-    if (!updated || (method !== 'GET' && method !== 'HEAD')) throw error
+    if (!updated || (!retryOnUnauthorized && method !== 'GET' && method !== 'HEAD')) throw error
 
     try {
       return await send(updated)

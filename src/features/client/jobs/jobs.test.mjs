@@ -20,8 +20,8 @@ test('labels an open post using its expiry and total offer count', () => {
 
 test('allows only the documented client actions at each active and final status', () => {
   const cases = [
-    ['assigned', 'تم تعيين المزوّد', ['cancelAndReopen', 'completeAndRate']],
-    ['on_the_way', 'المزوّد في الطريق', ['cancelAndReopen', 'completeAndRate']],
+    ['assigned', 'تم تعيين المزوّد', ['cancelAndReopen']],
+    ['on_the_way', 'المزوّد في الطريق', ['cancelAndReopen']],
     ['in_progress', 'العمل جارٍ', ['completeAndRate']],
     ['completed', 'مكتمل', []],
     ['cancelled', 'ملغى', []],

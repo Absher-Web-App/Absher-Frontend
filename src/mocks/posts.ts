@@ -9,7 +9,9 @@ function database(clientId: string) {
   return getMockDatabase()
 }
 
-export function createMockPost(clientId: string, draft: CreatePost) { return database(clientId).createPost(draft) }
+export function createMockPost(clientId: string, draft: CreatePost, publicationKey?: string) {
+  return database(clientId).createPost(draft, publicationKey)
+}
 export function getMockPost(clientId: string, postId: string) { return database(clientId).getPost(postId) }
 export function listMockPosts(clientId: string) { return database(clientId).listPosts() }
 export function cancelMockPost(clientId: string, postId: string) { database(clientId).cancelPost(postId) }

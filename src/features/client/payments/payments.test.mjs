@@ -67,6 +67,8 @@ test('payment history reflects a mock hold, pending settlement, and confirmed re
   assert.equal(findPayment().status, 'held')
   assert.ok(findPayment().heldAt)
 
+  scenario.advanceJob(postId, 'on_the_way')
+  scenario.advanceJob(postId, 'in_progress')
   await scenario.completeAndRate(postId, { rating: 5 })
   await refresh()
   assert.equal(findPayment().status, 'held')

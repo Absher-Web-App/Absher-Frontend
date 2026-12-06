@@ -7,6 +7,21 @@ import type { JobLifecyclePost } from '../jobs/jobs.types.ts'
 import { providerProfileKey } from '../providers/providers.queries.ts'
 import { validateReview } from './reviews.schema.ts'
 import type { CompleteAndRateInput, CompleteAndRateSource } from './reviews.types.ts'
+import { z } from 'zod'
+import { ApiError } from '../../../shared/api/apiError.ts'
+import { isConflict } from '../../../shared/api/isConflict.ts'
+import { pick } from '../../../shared/i18n/i18n.ts'
+
+const conflictBody = z.object({ error: z.object({ message: z.string().trim().min(1) }) })
+
+function completionConflictMessage(error: unknown) {
+  if (!isConflict(error)) return undefined
+  if (error instanceof ApiError && error.details.kind === 'http') {
+    const body = conflictBody.safeParse(error.details.body)
+    if (body.success) return body.data.error.message
+  }
+  return pick('تغيّرت حالة المهمة. راجع التفاصيل المحدّثة قبل إنهائها.', 'The job changed. Review the updated details before completing it.')
+}
 
 export function createCompletionRequest(postId: string, input: CompleteAndRateInput, source: CompleteAndRateSource) {
   let pendingInput: CompleteAndRateInput | undefined = validateReview(input)
@@ -27,9 +42,6 @@ export function createCompletionRequest(postId: string, input: CompleteAndRateIn
 }
 
 type JobQuery = ReturnType<typeof jobDetailsOptions>
-
-import { isConflict } from '../../../shared/api/isConflict.ts'
-import { pick } from '../../../shared/i18n/i18n.ts'
 
 export function completeAndRateOptions(
   client: QueryClient,
@@ -57,7 +69,7 @@ export function completeAndRateOptions(
         // Keep raw gateway errors out of mutation state. They may contain the request body.
         const result = await request.send().then(
           (post) => ({ ok: true as const, post }),
-          (error: unknown) => ({ ok: false as const, conflict: isConflict(error) }),
+          (error: unknown) => ({ ok: false as const, message: completionConflictMessage(error) }),
         )
 
         if (!result.ok || result.post.id !== latest.id || result.post.status !== 'completed') {
@@ -65,9 +77,8 @@ export function completeAndRateOptions(
             client.invalidateQueries({ queryKey: details.queryKey, exact: true, refetchType: 'all' }),
             refreshRelated(),
           ])
-          throw new Error(!result.ok && result.conflict
-            ? pick('تغيّرت حالة المهمة. راجع التفاصيل المحدّثة قبل إنهائها.', 'The job changed. Review the updated details before completing it.')
-            : pick('تعذّر تأكيد إنهاء المهمة. تحقّق من حالتها الحالية قبل المحاولة مجددًا.', 'Could not confirm job completion. Check its current status before trying again.'))
+          throw new Error((!result.ok && result.message) ||
+            pick('تعذّر تأكيد إنهاء المهمة. تحقّق من حالتها الحالية قبل المحاولة مجددًا.', 'Could not confirm job completion. Check its current status before trying again.'))
         }
 
         await replaceJobDetails(client, details.queryKey, result.post)

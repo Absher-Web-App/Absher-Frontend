@@ -7,6 +7,7 @@ import { providerProfileKey } from '../providers/providers.queries.ts'
 import { createCompleteAndRateSource } from './reviews.api.ts'
 import { completeAndRateOptions, createCompletionRequest } from './reviews.mutations.ts'
 import { validateReview } from './reviews.schema.ts'
+import { ApiError } from '../../../shared/api/apiError.ts'
 
 test('requires a whole-number rating and omits an empty private note', () => {
   for (const rating of [NaN, 0, 1.5, 6, '5']) {
@@ -32,24 +33,25 @@ test('forwards the private note only in a one-shot request to the completion end
   await assert.rejects(request.send(), /already been used/)
 })
 
-test('the mock completes all three active statuses and waits for payment confirmation', async () => {
+test('the mock rejects completion until work starts and waits for payment confirmation', async () => {
   const scenario = createMockOfferScenario()
   const signal = new AbortController().signal
   const assignedId = mockOfferPostIds.withOffers
   await scenario.submit(assignedId, { offerId: 'offer-1', action: 'accept' })
-  const activeIds = [assignedId, mockOfferPostIds.onTheWay, mockOfferPostIds.inProgress]
-  const completed = await Promise.all(activeIds.map((id) =>
-    scenario.completeAndRate(id, { rating: 5, privateNote: 'Admin only' }),
-  ))
-  for (const post of completed) {
-    assert.equal(post.status, 'completed')
-    assert.ok(post.completedAt)
-    assert.equal(post.providerContact, undefined)
-    assert.equal('privateNote' in post, false)
-  }
+  const input = { rating: 5, privateNote: 'Admin only' }
+  await assert.rejects(scenario.completeAndRate(assignedId, input), { status: 409 })
+  scenario.advanceJob(assignedId, 'on_the_way')
+  await assert.rejects(scenario.completeAndRate(assignedId, input), { status: 409 })
+  scenario.advanceJob(assignedId, 'in_progress')
+  const post = await scenario.completeAndRate(assignedId, input)
+  assert.equal(post.status, 'completed')
+  assert.ok(post.completedAt)
+  assert.equal(post.providerContact, undefined)
+  assert.equal('privateNote' in post, false)
   await assert.rejects(scenario.completeAndRate(assignedId, { rating: 4, privateNote: 'Repeat' }), { status: 409 })
-  assert.equal((await scenario.fetchPayments(signal)).every((payment) =>
-    payment.status === 'held' && payment.settlementPending), true)
+  const held = (await scenario.fetchPayments(signal)).find(({ postId }) => postId === assignedId)
+  assert.equal(held.status, 'held')
+  assert.equal(held.settlementPending, true)
   scenario.confirmSettlement(assignedId)
   const payments = await scenario.fetchPayments(signal)
   assert.equal(payments.find(({ postId }) => postId === assignedId).status, 'released')
@@ -60,7 +62,7 @@ test('a confirmed review refreshes the post, provider profile, and payments with
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   t.after(() => client.clear())
   const scenario = createMockOfferScenario()
-  const postId = mockOfferPostIds.onTheWay
+  const postId = mockOfferPostIds.inProgress
   const details = jobDetailsOptions(['client', 'post', postId], postId, scenario.fetchPost)
   const paymentKey = ['client', 'payments']
   const payments = { queryKey: paymentKey, queryFn: ({ signal }) => scenario.fetchPayments(signal) }
@@ -99,11 +101,14 @@ test('refetches after a completion conflict without retaining the raw gateway er
   const privateNote = 'Do not cache this'
   const source = async (id, payload) => {
     await scenario.completeAndRate(id, { rating: 4 })
-    throw Object.assign(new Error(payload.privateNote), { status: 409, payload })
+    throw new ApiError('HTTP 409', {
+      kind: 'http', status: 409, retryAfter: null,
+      body: { error: { message: 'Post can only be completed once work is in progress' }, payload },
+    })
   }
   const observer = new MutationObserver(client, completeAndRateOptions(client, details, []))
   const request = createCompletionRequest(postId, { rating: 5, privateNote }, source)
-  await assert.rejects(observer.mutate(request), /تغيّرت حالة المهمة/)
+  await assert.rejects(observer.mutate(request), /Post can only be completed once work is in progress/)
   assert.equal(client.getQueryData(details.queryKey).status, 'completed')
   assert.equal(client.getQueryData(details.queryKey).providerContact, undefined)
   assert.equal(JSON.stringify(observer.getCurrentResult()).includes(privateNote), false)

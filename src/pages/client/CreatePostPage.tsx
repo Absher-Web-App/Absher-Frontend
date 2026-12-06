@@ -1,12 +1,13 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { useSession } from '../../app/providers/session'
 import { getSession } from '../../features/auth/session'
 import { useCategories } from '../../features/categories/categories.queries'
-import { createPostSchema } from '../../features/client/posts/createPost.schema'
+import { createPostSchema, type CreatePost } from '../../features/client/posts/createPost.schema'
 import { createPost } from '../../features/client/posts/posts.api'
 import { LocationFields } from '../../shared/map/LocationFields'
+import { ApiError } from '../../shared/api/apiError'
 import { queryKeys } from '../../shared/lib/queryKeys'
 import { useLang } from '../../shared/i18n/i18n'
 import { Skeleton } from '../../shared/ui/Skeleton'
@@ -55,40 +56,82 @@ export function CreatePostPage() {
   const navigate = useNavigate()
   const cache = useQueryClient()
   const busy = useRef(false)
+  const publication = useRef<{ key: string; input: CreatePost; formValues: string; accountId: string } | null>(null)
+  const [unconfirmed, setUnconfirmed] = useState(false)
   const [pending, setPending] = useState(false)
   const [locating, setLocating] = useState(false)
   const [errors, setErrors] = useState<string[]>([])
+  const [checkPosts, setCheckPosts] = useState(false)
   const [timing, setTiming] = useState('asap')
+
+  function editPublication() {
+    if (!publication.current || busy.current) return
+    publication.current = null
+    setUnconfirmed(false)
+    setErrors([])
+    setCheckPosts(true)
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy.current || locating || session.status !== 'authenticated') return
     const form = event.currentTarget
+    const accountId = session.user.id
+    if (publication.current?.accountId !== accountId) publication.current = null
     const values = Object.fromEntries(new FormData(form))
-    const parsed = createPostSchema.safeParse(values)
-    if (!parsed.success) {
-      setErrors(parsed.error.issues.map(issue => issue.message))
-      const field = form.elements.namedItem(String(parsed.error.issues[0].path[0]))
-      const target = field instanceof RadioNodeList ? field[0] : field
-      if (target instanceof HTMLElement) target.focus()
-      return
+    // A category refresh can remove the selected radio during a retry.
+    const formValues = JSON.stringify({ categoryId: publication.current?.input.categoryId, ...values })
+    if (publication.current && publication.current.formValues !== formValues) editPublication()
+    if (!publication.current) {
+      const parsed = createPostSchema.safeParse(values)
+      if (!parsed.success) {
+        setErrors(parsed.error.issues.map(issue => issue.message))
+        const field = form.elements.namedItem(String(parsed.error.issues[0].path[0]))
+        const target = field instanceof RadioNodeList ? field[0] : field
+        if (target instanceof HTMLElement) target.focus()
+        return
+      }
+      if (!categories.data?.some(item => item.id === parsed.data.categoryId)) {
+        setErrors([tr('اختر فئة متاحة.', 'Choose an available category.')])
+        return
+      }
+      publication.current = { key: crypto.randomUUID(), input: parsed.data, formValues, accountId }
     }
-    const category = categories.data?.find(item => item.id === parsed.data.categoryId)
-    if (!category) {
-      setErrors([tr('اختر فئة متاحة.', 'Choose an available category.')])
-      return
-    }
+    const attempt = publication.current
     busy.current = true
     setPending(true)
     setErrors([])
+    setCheckPosts(false)
     try {
-      const { id } = await createPost(parsed.data)
+      const { id } = await createPost(attempt.input, attempt.key)
+      publication.current = null
+      setUnconfirmed(false)
       const current = getSession()
       if (current.status !== 'authenticated' || current.user.id !== session.user.id) return
       void cache.invalidateQueries({ queryKey: queryKeys.clientPosts(current.user.id) })
       if (form.isConnected) navigate('/client/posts/' + encodeURIComponent(id), { state: { published: true } })
-    } catch {
-      setErrors([tr('تعذّر تأكيد نشر الطلب. بياناتك ما زالت محفوظة هنا.', "Couldn't confirm your request was posted. Your details are still here.")])
+    } catch (error) {
+      const current = getSession()
+      if (current.status !== 'authenticated' || current.user.id !== accountId) return
+      const status = error instanceof ApiError && error.details.kind === 'http' ? error.details.status : undefined
+      if (status === 409) {
+        publication.current = null
+        setUnconfirmed(false)
+        setCheckPosts(true)
+        void cache.invalidateQueries({ queryKey: queryKeys.clientPosts(accountId) })
+        return
+      }
+      // The gateway checks for the original post before validating a replay.
+      const refused = status !== undefined && ([400, 404, 422].includes(status) ||
+        (!unconfirmed && [401, 403, 429].includes(status)))
+      if (refused) {
+        publication.current = null
+        setUnconfirmed(false)
+        setErrors([tr('تعذّر نشر الطلب. راجع البيانات أو حاول مرة أخرى لاحقًا.', 'Could not post your request. Check the details or try again later.')])
+      } else {
+        setUnconfirmed(true)
+        setErrors([tr('تعذّر تأكيد نشر الطلب. أعد محاولة النشر للتحقق من الطلب نفسه.', 'Could not confirm your request was posted. Try again to check the same request.')])
+      }
     } finally {
       busy.current = false
       setPending(false)
@@ -104,7 +147,7 @@ export function CreatePostPage() {
       />
 
       <PageBody className="app-split">
-        <form className="app-form" onSubmit={submit} aria-label={tr('تفاصيل الطلب', 'Request details')}>
+        <form className="app-form" onSubmit={submit} onChange={editPublication} noValidate={unconfirmed} aria-label={tr('تفاصيل الطلب', 'Request details')}>
           <fieldset className="app-form-section" disabled={pending}>
             <legend><span className="app-step-number">1</span>{tr('ما الخدمة التي تحتاجها؟', 'What service do you need?')}</legend>
             <CategoryPicker />
@@ -158,11 +201,17 @@ export function CreatePostPage() {
           />
 
           {errors.length > 0 && <ul className="alert alert--error" role="alert">{errors.map(message => <li key={message}>{message}</li>)}</ul>}
+          {checkPosts && (
+            <div className="alert alert--warning" role="alert">
+              <p>{tr('ربما حُفظ طلبك السابق بالتفاصيل الأصلية. تحقّق من طلباتك قبل نشر طلب آخر.', 'Your earlier request may already be saved with its original details. Check My Posts before publishing another request.')}</p>
+              <Link to="/client/posts">{tr('عرض طلباتي', 'View My Posts')}</Link>
+            </div>
+          )}
 
           <div className="app-form-submit">
             <p>{tr('بعد النشر ستصلك العروض في صفحة الطلب، ولن تدفع شيئًا حتى تختار عرضًا.', "Once posted, offers arrive on the request page. You pay nothing until you choose one.")}</p>
-            <button type="submit" className="app-btn app-btn-lime" disabled={pending || locating || !categories.data?.length}>
-              {pending ? tr('جارٍ النشر…', 'Posting…') : tr('نشر الطلب', 'Post request')}
+            <button type="submit" className="app-btn app-btn-lime" disabled={pending || locating || (!unconfirmed && !categories.data?.length)}>
+              {pending ? tr('جارٍ النشر…', 'Posting…') : unconfirmed ? tr('إعادة محاولة النشر', 'Retry posting') : tr('نشر الطلب', 'Post request')}
             </button>
           </div>
         </form>

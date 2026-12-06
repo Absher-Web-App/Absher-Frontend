@@ -1,6 +1,5 @@
 import { appConfig } from '../../../app/config'
 import { authenticatedRequest, getSession } from '../../auth/session'
-import { ApiError } from '../../../shared/api/apiError'
 import type { CreatePost } from './createPost.schema'
 import { parseOwnedPost, parseOwnedPostList, parseOwnedPostPage, unavailablePost } from './posts.types'
 
@@ -10,16 +9,20 @@ function currentClientId() {
   return session.user.id
 }
 
-export async function createPost(post: CreatePost): Promise<{ id: string }> {
+export async function createPost(post: CreatePost, publicationKey?: string): Promise<{ id: string }> {
   const clientId = currentClientId()
   if (import.meta.env.DEV && appConfig.useMockApi) {
     const { createMockPost } = await import('../../../mocks/posts')
-    return createMockPost(clientId, post)
+    return createMockPost(clientId, post, publicationKey)
   }
 
   const { categoryId, description, city, area, latitude, longitude, max_price, timing_type, expires_at, scheduled_at, exact_address } = post
-  const result = await authenticatedRequest<{ id?: unknown } | null>('/posts', {
+  const result = await authenticatedRequest<unknown>('/posts', {
     method: 'POST',
+    ...(publicationKey && {
+      headers: { 'Idempotency-Key': publicationKey },
+      retryOnUnauthorized: true,
+    }),
     json: {
       categoryId, description, city, area,
       maxPrice: max_price,
@@ -30,10 +33,8 @@ export async function createPost(post: CreatePost): Promise<{ id: string }> {
       ...(latitude !== null && longitude !== null && { latitude, longitude }),
     },
   })
-  if (typeof result?.id !== 'string' || !result.id.trim()) {
-    throw new ApiError('The gateway did not return a post ID.', { kind: 'invalid-response' })
-  }
-  return { id: result.id }
+  const { id } = parseOwnedPost(result, clientId)
+  return { id }
 }
 
 const postListLimit = 20

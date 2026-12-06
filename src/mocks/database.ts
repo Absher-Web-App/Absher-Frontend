@@ -28,6 +28,7 @@ function failure(status: number, message: string): never {
 /** One isolated database per session or test, shared by every feature adapter. */
 export function createMockDatabase(clientId: string, initialPayments: readonly PaymentHistoryEntry[] = []) {
   const posts = new Map<string, StoredPost>()
+  const publications = new Map<string, { id: string; input: string }>()
   const offersByPost = new Map<string, PostOffer[]>()
   const providers = new Map<string, PublicProviderProfile>(Object.values(mockProviderProfiles).map(profile => [profile.id, { ...profile }]))
   const payments = new Map<string, PaymentHistoryEntry>()
@@ -167,15 +168,22 @@ export function createMockDatabase(clientId: string, initialPayments: readonly P
             heldAt: payment.heldAt!, settledAt: payment.settledAt ?? null, settlementPending: settlements.has(id), postStatus: rawPost(payment.postId).status }
         }).reverse()
     },
-    dispose() { disposed = true; posts.clear(); offersByPost.clear(); payments.clear(); settlements.clear() },
-    createPost(draft: CreatePost) {
+    dispose() { disposed = true; posts.clear(); publications.clear(); offersByPost.clear(); payments.clear(); settlements.clear() },
+    createPost(draft: CreatePost, publicationKey?: string) {
       check()
+      const input = JSON.stringify(draft)
+      const existing = publicationKey ? publications.get(publicationKey) : undefined
+      if (existing) {
+        if (existing.input !== input) failure(409, 'Idempotency-Key already used with different post parameters')
+        return { id: existing.id }
+      }
       const category = mockCategories.find(item => item.id === draft.categoryId && item.isActive)
       if (!category) failure(400, 'Choose an available category.')
       const id = crypto.randomUUID()
       posts.set(id, newPost(id, { category: { id: category.id, nameEn: category.nameEn }, description: draft.description,
         city: draft.city, area: draft.area, exactAddress: draft.exact_address, latitude: draft.latitude, longitude: draft.longitude,
         maxPrice: draft.max_price, timingType: draft.timing_type, expiresAt: draft.expires_at, scheduledAt: draft.scheduled_at }))
+      if (publicationKey) publications.set(publicationKey, { id, input })
       return { id }
     },
     getPost: readPost,

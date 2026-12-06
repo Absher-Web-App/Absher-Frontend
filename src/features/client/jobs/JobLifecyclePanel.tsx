@@ -23,9 +23,9 @@ function statusMessage(post: JobLifecyclePost): Text {
           ? { ar: 'قارن العروض واختر مزوّدًا حين تكون جاهزًا.', en: 'Compare offers and choose a provider when you are ready.' }
           : { ar: 'بانتظار أن يرسل المزودون عروضهم.', en: 'Waiting for providers to send offers.' }
     case 'assigned':
-      return { ar: 'بانتظار انطلاق المزوّد. تبقى بيانات التواصل متاحة ما دامت المهمة جارية.', en: 'Waiting for the provider to depart. Contact details are available while the job is active.' }
+      return { ar: 'بانتظار انطلاق المزوّد وبدء التنفيذ.', en: 'Waiting for the provider to depart and start work.' }
     case 'on_the_way':
-      return { ar: 'المزوّد في الطريق إليك. يخضع الإلغاء الآن لسياسة التقسيم 50/50.', en: 'Your provider is on the way. Cancellation now follows the 50/50 policy.' }
+      return { ar: 'المزوّد في الطريق. يمكنك إنهاء الطلب بعد بدء التنفيذ.', en: 'Your provider is on the way. You can complete the order once work starts.' }
     case 'in_progress':
       return { ar: 'بدأ العمل. أنهِ المهمة وقيّمها عند تسلّم الخدمة.', en: 'Work has started. Complete and rate the job when the service is delivered.' }
     case 'completed':
