@@ -123,6 +123,26 @@
 .notifications-filters span { border-radius: 1rem; padding: 0 0.45rem; background: var(--notice-tint); }
 
 .notifications-scroll { overflow: auto; overscroll-behavior: contain; min-height: 0; }
+
+@media (forced-colors: none) {
+  .notifications-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--notice-accent) var(--notice-tint);
+  }
+
+  @supports selector(::-webkit-scrollbar) {
+    .notifications-scroll {
+      scrollbar-width: auto;
+      scrollbar-color: auto;
+    }
+    .notifications-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .notifications-scroll::-webkit-scrollbar-track { background: var(--notice-tint); border-radius: 999px; }
+    .notifications-scroll::-webkit-scrollbar-thumb { background: var(--notice-accent); border-radius: 999px; }
+    .notifications-scroll::-webkit-scrollbar-thumb:hover { background: var(--brand-teal, #1f424e); }
+    .notifications-scroll::-webkit-scrollbar-button { display: none; }
+  }
+}
+
 .notifications-scroll > p, .notifications-feedback { margin: 1rem 1.25rem; }
 .notifications-list { list-style: none; margin: 0; padding: 0; }
 .notifications-list li + li { border-top: 1px solid var(--notice-line); }
