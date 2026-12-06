@@ -16,7 +16,7 @@ export const browserLocation: MapAdapter = {
       navigator.geolocation.getCurrentPosition(
         ({ coords }) => resolve({ latitude: coords.latitude, longitude: coords.longitude }),
         reject,
-        { timeout: 10000 },
+        { timeout: 10000, enableHighAccuracy: true },
       )
     })
   },

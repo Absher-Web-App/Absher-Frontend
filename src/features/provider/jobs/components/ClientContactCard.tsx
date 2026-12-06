@@ -14,6 +14,9 @@ export function ClientContactCard({ job }: { job: ActiveJob }) {
   }
 
   const call = contact.phone ? telHref(contact.phone) : null
+  const mapUrl = contact.latitude != null && contact.longitude != null
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${contact.latitude},${contact.longitude}`)}`
+    : null
   return (
     <div className="app-contact">
       <div className="app-contact-row">
@@ -24,6 +27,7 @@ export function ClientContactCard({ job }: { job: ActiveJob }) {
       <div className="app-contact-row">
         <HomeIcon />
         <span><small>{tr('العنوان', 'Address')}</small><strong>{contact.exactAddress ?? tr('غير متوفر', 'Not available')}</strong></span>
+        {mapUrl && <a className="app-btn app-btn-ghost" href={mapUrl} target="_blank" rel="noreferrer">{tr('فتح في خرائط Google', 'Open in Google Maps')}</a>}
       </div>
       <p className="app-table-note">{tr('تظهر هذه البيانات فقط ما دام العمل نشطًا، وتُحذف عند إلغائه أو اكتماله وعند تسجيل خروجك.', 'These details are shown only while the job is active. They are removed when it is cancelled or completed, and when you sign out.')}</p>
     </div>
