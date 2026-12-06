@@ -12,6 +12,9 @@ import {
 import { alpha } from '@mui/material/styles'
 import { useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '../../i18n'
+import { useLanguage } from '../../i18n/useLanguage'
 import { isApiError } from '../../api/errors'
 import type { CategoryResponse, CreateCategoryRequest, UpdateCategoryRequest } from '../../api/types'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
@@ -44,13 +47,13 @@ interface CategoryFormDialogProps {
 
 function validate(values: FormValues, isEdit: boolean): FieldErrors {
   const errors: FieldErrors = {}
-  if (!values.nameAr.trim()) errors.nameAr = 'الاسم بالعربية مطلوب.'
-  if (!values.nameEn.trim()) errors.nameEn = 'الاسم بالإنجليزية مطلوب.'
-  if (!values.iconName.trim()) errors.iconName = 'يرجى اختيار أيقونة للفئة.'
+  if (!values.nameAr.trim()) errors.nameAr = i18n.t('categories.form.nameArRequired')
+  if (!values.nameEn.trim()) errors.nameEn = i18n.t('categories.form.nameEnRequired')
+  if (!values.iconName.trim()) errors.iconName = i18n.t('categories.form.iconRequired')
   if (!isEdit) {
     const slug = values.slug.trim()
-    if (!slug) errors.slug = 'المعرّف النصي (slug) مطلوب.'
-    else if (!SLUG_PATTERN.test(slug)) errors.slug = 'استخدم أحرفًا إنجليزية صغيرة وأرقامًا وشرطات فقط (مثال: car-wash).'
+    if (!slug) errors.slug = i18n.t('categories.form.slugRequired')
+    else if (!SLUG_PATTERN.test(slug)) errors.slug = i18n.t('categories.form.slugInvalid')
   }
   return errors
 }
@@ -65,6 +68,8 @@ function buildUpdateBody(values: FormValues, original: CategoryResponse): Update
 }
 
 export function CategoryFormDialog({ category, onClose, onSubmit }: CategoryFormDialogProps) {
+  const { t } = useTranslation()
+  const { language } = useLanguage()
   const isEdit = category !== null
   const [values, setValues] = useState<FormValues>({
     nameAr: category?.nameAr ?? '',
@@ -84,11 +89,11 @@ export function CategoryFormDialog({ category, onClose, onSubmit }: CategoryForm
     setFormError(null)
   }
 
-  const handleIconChange = (iconId: string) => {
-    setValues((prev) => ({ ...prev, iconName: iconId }))
-    setErrors((prev) => ({ ...prev, iconName: undefined }))
-    setFormError(null)
-  }
+const handleIconChange: (iconId: string) => void = (iconId) => {
+  setValues((prev) => ({ ...prev, iconName: iconId }))
+  setErrors((prev) => ({ ...prev, iconName: undefined }))
+  setFormError(null)
+}
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
@@ -96,7 +101,7 @@ export function CategoryFormDialog({ category, onClose, onSubmit }: CategoryForm
     setErrors(found)
     if (Object.keys(found).length > 0) return
     if (category && Object.keys(buildUpdateBody(values, category)).length === 0) {
-      setFormError('لا توجد تغييرات للحفظ.')
+      setFormError(t('categories.form.noChanges'))
       return
     }
     setFormError(null)
@@ -131,15 +136,15 @@ export function CategoryFormDialog({ category, onClose, onSubmit }: CategoryForm
         setErrors(mapped)
         if (Object.keys(mapped).length === 0) setFormError(error.message)
       } else {
-        setFormError('حدث خطأ غير متوقع، يرجى المحاولة مرة أخرى.')
+        setFormError(t('errors.unexpected'))
       }
     } finally {
       setSubmitting(false)
     }
   }
 
-  const title = isEdit ? 'تعديل الفئة' : 'إضافة فئة'
-  const subtitle = isEdit ? 'عدّل بيانات الفئة أو أيقونتها.' : 'أدخل بيانات الفئة واختر أيقونة تمثّلها.'
+  const title = isEdit ? t('categories.form.editTitle') : t('categories.form.addTitle')
+  const subtitle = isEdit ? t('categories.form.editSubtitle') : t('categories.form.addSubtitle')
 
   return (
     <>
@@ -192,7 +197,7 @@ export function CategoryFormDialog({ category, onClose, onSubmit }: CategoryForm
 
               <Box component="section" sx={{ display: 'grid', gap: 2 }}>
                 <Typography variant="subtitle2" sx={{ fontWeight: 800 }} color="primary">
-                  بيانات الفئة
+                  {t('categories.form.details')}
                 </Typography>
                 <Box
                   sx={{
@@ -203,7 +208,7 @@ export function CategoryFormDialog({ category, onClose, onSubmit }: CategoryForm
                   }}
                 >
                   <TextField
-                    label="الاسم (بالعربية)"
+                    label={t('categories.form.nameAr')}
                     value={values.nameAr}
                     onChange={handleChange('nameAr')}
                     error={Boolean(errors.nameAr)}
@@ -214,8 +219,7 @@ export function CategoryFormDialog({ category, onClose, onSubmit }: CategoryForm
                     slotProps={{ htmlInput: { dir: 'rtl' } }}
                   />
                   <TextField
-                    label="الاسم (بالإنجليزية)"
-                 
+                    label={t('categories.form.nameEn')}
                     value={values.nameEn}
                     onChange={handleChange('nameEn')}
                     error={Boolean(errors.nameEn)}
@@ -226,26 +230,24 @@ export function CategoryFormDialog({ category, onClose, onSubmit }: CategoryForm
                   />
                 </Box>
                 <TextField
-                  label="المعرّف النصي (Slug)"
+                  label={t('categories.form.slug')}
                   value={values.slug}
                   onChange={handleChange('slug')}
                   error={Boolean(errors.slug)}
                   helperText={
                     errors.slug ??
-                    (isEdit
-                      ? 'لا يمكن تغيير المعرّف النصي لأن واجهة البرمجة لا تقبله عند تحديث الفئة.'
-                      : 'أحرف عربية صغيرة تفصلها شرطات، مثل غسيل- سيارة. لا يمكن تغييره بعد الإنشاء.')
+                    (isEdit ? t('categories.form.slugEditHelp') : t('categories.form.slugHelp'))
                   }
                   required={!isEdit}
                   disabled={isEdit}
                   fullWidth
-                  slotProps={{ htmlInput: { dir: 'ltr', style: { textAlign: 'right' } } }}
+                  slotProps={{ htmlInput: { dir: 'ltr', style: { textAlign: 'left' } } }}
                 />
               </Box>
 
               <Box component="section" sx={{ display: 'grid', gap: 1.5 }}>
                 <Typography variant="subtitle2" sx={{ fontWeight: 800 }} color="primary">
-                  الأيقونة
+                  {t('categories.form.icon')}
                 </Typography>
                 <IconPicker value={values.iconName} onChange={handleIconChange} error={errors.iconName} />
               </Box>
@@ -254,10 +256,10 @@ export function CategoryFormDialog({ category, onClose, onSubmit }: CategoryForm
 
           <DialogActions sx={{ px: 3, py: 2, gap: 1, flexWrap: 'wrap' }}>
             <Button onClick={onClose} disabled={submitting} color="inherit">
-              إلغاء
+              {t('common.cancel')}
             </Button>
             <Button type="submit" variant="contained" disabled={submitting}>
-              {isEdit ? 'حفظ التغييرات' : 'إنشاء الفئة'}
+              {isEdit ? t('categories.form.saveChanges') : t('categories.form.create')}
             </Button>
           </DialogActions>
         </Box>
@@ -265,13 +267,18 @@ export function CategoryFormDialog({ category, onClose, onSubmit }: CategoryForm
 
       <ConfirmDialog
         open={confirmOpen}
-        title={isEdit ? 'حفظ التغييرات؟' : 'إنشاء الفئة؟'}
+        title={isEdit ? t('categories.form.confirmEditTitle') : t('categories.form.confirmCreateTitle')}
         message={
           isEdit
-            ? `سيتم تطبيق التغييرات على الفئة «${category.nameAr}» فورًا.`
-            : `سيتم إنشاء فئة جديدة «${values.nameAr.trim()}» (${values.slug.trim()}).`
+            ? t('categories.form.confirmEditBody', {
+              name: language === 'en' ? category.nameEn || category.nameAr : category.nameAr,
+            })
+            : t('categories.form.confirmCreateBody', {
+              name: (language === 'en' ? values.nameEn.trim() : values.nameAr.trim()) || values.nameAr.trim() || values.nameEn.trim(),
+              slug: values.slug.trim(),
+            })
         }
-        confirmLabel={isEdit ? 'حفظ' : 'إنشاء'}
+        confirmLabel={isEdit ? t('categories.form.confirmSave') : t('categories.form.confirmCreate')}
         loading={submitting}
         onConfirm={() => void handleConfirm()}
         onCancel={() => setConfirmOpen(false)}

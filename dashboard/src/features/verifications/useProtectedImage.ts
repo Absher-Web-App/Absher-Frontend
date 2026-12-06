@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import i18n from '../../i18n'
 import { getErrorMessage, isApiError } from '../../api/errors'
 import { getVerificationDocument } from '../../api/verificationsApi'
 
@@ -21,7 +22,7 @@ export function useProtectedImage(userId: string, submissionId: string | null, o
     void getVerificationDocument(userId, submissionId, controller.signal).then((blob) => {
       if (controller.signal.aborted) return
       if (!blob.type.startsWith('image/')) {
-        setResult({ attempt, state: { status: 'error', message: 'المستند المرفوع ليس صورة قابلة للعرض.' } })
+        setResult({ attempt, state: { status: 'error', message: i18n.t('verifications.image.notImage') } })
         return
       }
       objectUrl = URL.createObjectURL(blob)
@@ -32,7 +33,7 @@ export function useProtectedImage(userId: string, submissionId: string | null, o
         onStale(error.status)
         return
       }
-      setResult({ attempt, state: { status: 'error', message: getErrorMessage(error, 'تعذّر تحميل صورة الهوية.') } })
+      setResult({ attempt, state: { status: 'error', message: getErrorMessage(error, i18n.t('verifications.image.loadFailed')) } })
     })
 
     return () => {

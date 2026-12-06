@@ -1,5 +1,6 @@
 import { Box, Drawer } from '@mui/material'
 import { useCallback, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Outlet } from 'react-router-dom'
 
 import { SIDEBAR_WIDTH } from '../theme/theme'
@@ -8,6 +9,7 @@ import { Sidebar, SidebarNav } from './Sidebar'
 
 /** Shared shell. Header and sidebar stay mounted while page content lazy-loads. */
 export function DashboardLayout() {
+  const { t } = useTranslation()
   const [drawerOpen, setDrawerOpen] = useState(false)
   const closeDrawer = useCallback(() => setDrawerOpen(false), [])
   const toggleDrawer = useCallback(() => setDrawerOpen((open) => !open), [])
@@ -39,7 +41,7 @@ export function DashboardLayout() {
           '&:focus': { top: 8 },
         }}
       >
-        تخطَّ إلى المحتوى
+        {t('common.skipToContent')}
       </Box>
 
       <Header menuOpen={drawerOpen} onMenuClick={toggleDrawer} />

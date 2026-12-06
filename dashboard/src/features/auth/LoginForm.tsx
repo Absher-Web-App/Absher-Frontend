@@ -12,8 +12,10 @@ import {
 import { Eye, EyeOff, Lock, Mail } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { isApiError } from '../../api/errors'
 import { useAuth } from '../../auth/useAuth'
+import { useLanguage } from '../../i18n/useLanguage'
 import { BRAND_PALETTE, UI_COLORS } from '../../theme/brand'
 import { fieldSx, labelSx } from './loginFieldStyles'
 import { loginSchema } from './loginSchema'
@@ -22,6 +24,8 @@ import type { LoginFormValues } from './loginSchema'
 const RATE_LIMIT_COOLDOWN_MS = 10_000
 
 export function LoginForm() {
+  const { t } = useTranslation()
+  const { isRtl } = useLanguage()
   const { signIn } = useAuth()
   const [showPassword, setShowPassword] = useState(false)
   const [coolingDown, setCoolingDown] = useState(false)
@@ -48,6 +52,9 @@ export function LoginForm() {
     return () => window.clearTimeout(timer)
   }, [coolingDown])
 
+  // Schema errors are translation keys; server-provided messages are plain text, so they pass through as they are.
+  const fieldError = (message?: string) => (message ? t(message, { defaultValue: message }) : undefined)
+
   async function onSubmit(values: LoginFormValues) {
     setFormError(null)
     try {
@@ -57,7 +64,7 @@ export function LoginForm() {
       if (isApiError(error)) {
         if (error.status === 429) {
           setCoolingDown(true)
-          setFormError('محاولات كثيرة جدًا، يرجى الانتظار قليلًا ثم المحاولة مجددًا.')
+          setFormError(t('login.tooMany'))
         } else if (error.status === 400 && error.details.length > 0) {
           let mapped = 0
           for (const detail of error.details) {
@@ -71,7 +78,7 @@ export function LoginForm() {
           setFormError(error.message)
         }
       } else {
-        setFormError('حدث خطأ غير متوقع، يرجى المحاولة مرة أخرى.')
+        setFormError(t('errors.unexpected'))
       }
     }
   }
@@ -87,11 +94,11 @@ export function LoginForm() {
       <Box component="form" onSubmit={handleSubmit(onSubmit)} noValidate sx={{ display: 'grid', gap: 2.25 }}>
         <Box>
           <Typography component="label" htmlFor="login-email" sx={labelSx}>
-            البريد الإلكتروني
+            {t('login.email')}
           </Typography>
           <TextField
             id="login-email"
-            placeholder="البريد الإلكتروني"
+            placeholder={t('login.email')}
             type="email"
             autoComplete="username"
             autoFocus
@@ -99,11 +106,11 @@ export function LoginForm() {
             {...emailField}
             inputRef={emailRef}
             error={Boolean(errors.email)}
-            helperText={errors.email?.message}
+            helperText={fieldError(errors.email?.message)}
             sx={fieldSx}
             slotProps={{
-              // Addresses are typed left-to-right, but the text hugs the icon on the right.
-              htmlInput: { dir: 'ltr', style: { textAlign: 'right' }, 'aria-label': 'البريد الإلكتروني' },
+              // Addresses are typed left-to-right; in Arabic the text still hugs the icon on the right.
+              htmlInput: { dir: 'ltr', style: { textAlign: isRtl ? 'right' : 'left' }, 'aria-label': t('login.email') },
               input: {
                 startAdornment: (
                   <InputAdornment position="start">
@@ -117,21 +124,21 @@ export function LoginForm() {
 
         <Box>
           <Typography component="label" htmlFor="login-password" sx={labelSx}>
-            كلمة السر
+            {t('login.password')}
           </Typography>
           <TextField
             id="login-password"
-            placeholder="كلمة السر"
+            placeholder={t('login.password')}
             type={showPassword ? 'text' : 'password'}
             autoComplete="current-password"
             fullWidth
             {...passwordField}
             inputRef={passwordRef}
             error={Boolean(errors.password)}
-            helperText={errors.password?.message}
+            helperText={fieldError(errors.password?.message)}
             sx={fieldSx}
             slotProps={{
-              htmlInput: { 'aria-label': 'كلمة السر' },
+              htmlInput: { 'aria-label': t('login.password') },
               input: {
                 startAdornment: (
                   <InputAdornment position="start">
@@ -144,7 +151,7 @@ export function LoginForm() {
                       edge="end"
                       size="small"
                       onClick={() => setShowPassword((visible) => !visible)}
-                      aria-label={showPassword ? 'إخفاء كلمة السر' : 'إظهار كلمة السر'}
+                      aria-label={showPassword ? t('login.hidePassword') : t('login.showPassword')}
                       aria-pressed={showPassword}
                     >
                       {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
@@ -175,7 +182,7 @@ export function LoginForm() {
             },
           }}
         >
-          {isSubmitting ? 'جارٍ تسجيل الدخول…' : 'تسجيل الدخول'}
+          {isSubmitting ? t('login.submitting') : t('login.submit')}
         </Button>
       </Box>
     </>

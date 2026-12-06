@@ -6,6 +6,7 @@ import { ApiError, getErrorMessage, isApiError } from '../api/errors'
 import { queryClient } from '../api/queryClient'
 import { setAccessToken } from '../api/tokenStore'
 import type { UserResponse } from '../api/types'
+import i18n from '../i18n'
 import { AuthContext } from './AuthContext'
 import type { AuthContextValue, AuthStatus } from './AuthContext'
 
@@ -71,7 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       invalidateAdminSession()
       // Client-side code (not a server code): the API itself accepts non-admin logins.
-      throw new ApiError(403, 'ADMIN_REQUIRED', 'هذا الحساب لا يملك صلاحيات المسؤول.')
+      throw new ApiError(403, 'ADMIN_REQUIRED', i18n.t('errors.adminRequired'))
     }
     setUser(loggedIn)
     setStatus('authenticated')

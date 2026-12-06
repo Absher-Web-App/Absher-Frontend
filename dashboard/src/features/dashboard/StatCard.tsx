@@ -7,6 +7,7 @@ import {
   Typography,
   Box,
 } from '@mui/material'
+import { useTranslation } from 'react-i18next'
 import { Link as RouterLink } from 'react-router-dom'
 import { formatNumber } from '../../utils/format'
 
@@ -25,6 +26,7 @@ export function StatCard({
   to,
   highlight = false,
 }: StatCardProps) {
+  const { t } = useTranslation()
   const content = (
     <CardContent
       sx={{
@@ -64,7 +66,7 @@ export function StatCard({
             variant="outlined"
             size="small"
           >
-            عرض
+            {t('common.view')}
           </Button>
         </Box>
       ) : null}
@@ -84,7 +86,7 @@ export function StatCard({
         <CardActionArea
           component={RouterLink}
           to={to}
-          aria-label={`${label}: ${formatNumber(value)}. عرض`}
+          aria-label={t('overview.statAria', { label, value: formatNumber(value) })}
           sx={{ height: '100%' }}
         >
           {content}

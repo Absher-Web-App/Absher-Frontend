@@ -1,4 +1,5 @@
 import { apiClient } from './client'
+import i18n from '../i18n'
 import { ApiError, isApiError } from './errors'
 import type {
   ListProviderVerificationsData,
@@ -68,7 +69,7 @@ export async function reviewProviderVerification(
     '/admin/verifications/' + encodeURIComponent(userId), body, { timeout: 8000 },
   )
   if (data?.submissionId !== body.submissionId || data.verificationStatus !== body.status) {
-    throw new ApiError(0, 'UNCONFIRMED_WRITE', 'تعذّر تأكيد نتيجة قرار التوثيق.')
+    throw new ApiError(0, 'UNCONFIRMED_WRITE', i18n.t('errors.unconfirmedVerification'))
   }
   return data
 }

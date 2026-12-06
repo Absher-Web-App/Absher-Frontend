@@ -12,6 +12,8 @@ import {
 import { alpha } from '@mui/material/styles'
 import { Check, Search, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
+import { useLanguage } from '../../i18n/useLanguage'
 import { findCategoryIcon, searchCategoryIcons } from './categoryIcons'
 
 interface IconPickerProps {
@@ -22,6 +24,8 @@ interface IconPickerProps {
 }
 
 export function IconPicker({ value, onChange, error }: IconPickerProps) {
+  const { t } = useTranslation()
+  const { language } = useLanguage()
   const [query, setQuery] = useState('')
   const results = useMemo(() => searchCategoryIcons(query), [query])
   const selected = findCategoryIcon(value)
@@ -31,7 +35,7 @@ export function IconPicker({ value, onChange, error }: IconPickerProps) {
     <Box sx={{ display: 'grid', gap: 1.5 }}>
       {hasUnknownValue ? (
         <Alert severity="info" sx={{ alignItems: 'center' }}>
-          الأيقونة الحالية «<span dir="ltr">{value}</span>» غير موجودة في المكتبة. اختر أيقونة من القائمة لاستبدالها.
+          <Trans i18nKey="categories.iconPicker.unknown" values={{ value }} components={{ ltr: <span dir="ltr" /> }} />
         </Alert>
       ) : null}
 
@@ -39,11 +43,11 @@ export function IconPicker({ value, onChange, error }: IconPickerProps) {
       <TextField
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        placeholder="ابحث عن أيقونة (مثال: سباكة، كهرباء، سيارة)"
+        placeholder={t('categories.iconPicker.searchPlaceholder')}
         size="small"
         fullWidth
         slotProps={{
-          htmlInput: { 'aria-label': 'بحث في الأيقونات' },
+          htmlInput: { 'aria-label': t('categories.iconPicker.searchAria') },
           input: {
             startAdornment: (
               <InputAdornment position="start">
@@ -52,7 +56,7 @@ export function IconPicker({ value, onChange, error }: IconPickerProps) {
             ),
             endAdornment: query ? (
               <InputAdornment position="end">
-                <IconButton size="small" aria-label="مسح البحث" onClick={() => setQuery('')} edge="end">
+                <IconButton size="small" aria-label={t('categories.iconPicker.clearSearch')} onClick={() => setQuery('')} edge="end">
                   <X size={16} aria-hidden />
                 </IconButton>
               </InputAdornment>
@@ -64,12 +68,12 @@ export function IconPicker({ value, onChange, error }: IconPickerProps) {
       {/* Icon grid */}
       {results.length === 0 ? (
         <Typography color="text.secondary" sx={{ textAlign: 'center', py: 3 }}>
-          لا توجد أيقونات مطابقة لبحثك.
+          {t('categories.iconPicker.noResults')}
         </Typography>
       ) : (
         <Box
           role="radiogroup"
-          aria-label="اختيار الأيقونة"
+          aria-label={t('categories.iconPicker.groupAria')}
           sx={{
             display: 'grid',
             gridTemplateColumns: { xs: 'repeat(auto-fill, minmax(72px, 1fr))', sm: 'repeat(auto-fill, minmax(84px, 1fr))' },
@@ -82,12 +86,13 @@ export function IconPicker({ value, onChange, error }: IconPickerProps) {
           {results.map((item) => {
             const isSelected = selected?.id === item.id
             const { Icon } = item
+            const label = language === 'en' ? item.labelEn : item.labelAr
             return (
-              <Tooltip key={item.id} title={item.labelAr} arrow enterDelay={400}>
+              <Tooltip key={item.id} title={label} arrow enterDelay={400}>
                 <ButtonBase
                   role="radio"
                   aria-checked={isSelected}
-                  aria-label={item.labelAr}
+                  aria-label={label}
                   onClick={() => onChange(item.id)}
                   sx={(theme) => ({
                     position: 'relative',
@@ -131,7 +136,7 @@ export function IconPicker({ value, onChange, error }: IconPickerProps) {
                       WebkitBoxOrient: 'vertical',
                     }}
                   >
-                    {item.labelAr}
+                    {label}
                   </Typography>
                   {isSelected ? (
                     <Box

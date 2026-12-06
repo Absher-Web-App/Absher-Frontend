@@ -4,6 +4,7 @@ import {
 } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
 import { useId, useRef, useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { getWriteErrorMessage } from '../../api/errors'
 import type { ProviderVerificationItemResponse, ReviewProviderVerificationRequest } from '../../api/types'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
@@ -13,7 +14,12 @@ import { VERIFICATION_COLORS, VERIFICATION_LABELS } from './verificationLabels'
 
 const REASON_MIN_LENGTH = 3
 const REASON_MAX_LENGTH = 300
-const REASONS = ['الصورة غير واضحة', 'جزء من الهوية غير ظاهر', 'الوثيقة المرفوعة ليست هوية']
+/** Translation keys of the one-click rejection reasons. */
+const REASON_KEYS = [
+  'verifications.dialog.reasonUnclear',
+  'verifications.dialog.reasonPartial',
+  'verifications.dialog.reasonNotId',
+]
 const MAX_ZOOM = 3
 
 interface IdReviewDialogProps {
@@ -24,6 +30,7 @@ interface IdReviewDialogProps {
 }
 
 export function IdReviewDialog({ item, onClose, onStale, onDecision }: IdReviewDialogProps) {
+  const { t } = useTranslation()
   const fullScreen = useMediaQuery(useTheme().breakpoints.down('sm'))
   const titleId = useId()
   const submissionId = item.hasIdDocument ? item.submissionId : null
@@ -51,7 +58,7 @@ export function IdReviewDialog({ item, onClose, onStale, onDecision }: IdReviewD
   function proposeRejection() {
     if (!canDecide || !submissionId) return
     if (trimmedReason.length < REASON_MIN_LENGTH || trimmedReason.length > REASON_MAX_LENGTH) {
-      setReasonError('أدخل سببًا من 3 إلى 300 حرف.')
+      setReasonError(t('verifications.dialog.reasonInvalid'))
       reasonInput.current?.focus()
       return
     }
@@ -79,7 +86,7 @@ export function IdReviewDialog({ item, onClose, onStale, onDecision }: IdReviewD
     setTurns(0)
   }
 
-  const imageError = broken ? 'تعذّر عرض الصورة.' : image.status === 'error' ? image.message : null
+  const imageError = broken ? t('verifications.dialog.imageFailed') : image.status === 'error' ? image.message : null
 
   return (
     <>
@@ -93,8 +100,8 @@ export function IdReviewDialog({ item, onClose, onStale, onDecision }: IdReviewD
         disableRestoreFocus
       >
         <DialogTitle id={titleId} sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
-          مراجعة مستند الهوية
-          {__DASHBOARD_DEMO__ && <Chip size="small" label="وضع العرض التجريبي" color="warning" />}
+          {t('verifications.dialog.title')}
+          {__DASHBOARD_DEMO__ && <Chip size="small" label={t('common.demoMode')} color="warning" />}
         </DialogTitle>
         <DialogContent dividers>
           {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
@@ -102,11 +109,11 @@ export function IdReviewDialog({ item, onClose, onStale, onDecision }: IdReviewD
             <Box sx={{ minWidth: 0 }}>
               {image.status === 'unavailable' ? (
                 <Alert severity="info">
-                  {item.hasIdDocument ? 'لا يتوفر معرّف لهذا المستند. يتعذّر مراجعته حاليًا.' : 'لا يتوفر مستند هوية لهذا المزوّد.'}
+                  {item.hasIdDocument ? t('verifications.dialog.noIdentifier') : t('verifications.dialog.noDocument')}
                 </Alert>
               ) : imageError ? (
                 <Alert severity="error" action={
-                  <Button color="inherit" size="small" onClick={() => { resetViewer(); retry() }}>إعادة المحاولة</Button>
+                  <Button color="inherit" size="small" onClick={() => { resetViewer(); retry() }}>{t('common.retry')}</Button>
                 }>
                   {imageError}
                 </Alert>
@@ -114,14 +121,14 @@ export function IdReviewDialog({ item, onClose, onStale, onDecision }: IdReviewD
                 <>
                   {!currentImage && (
                     <Skeleton variant="rounded" width="100%" height={240} role="status" aria-busy="true"
-                      aria-label="جارٍ تحميل صورة الهوية" />
+                      aria-label={t('verifications.dialog.loadingImage')} />
                   )}
                   {image.status === 'available' && (
                     <Box
                       key={image.url}
                       dir="ltr"
                       role="region"
-                      aria-label="عارض صورة الهوية"
+                      aria-label={t('verifications.dialog.viewerAria')}
                       tabIndex={currentImage ? 0 : -1}
                       sx={{
                         height: 'clamp(220px, 48dvh, 560px)', containerType: 'size', overflow: 'auto',
@@ -138,7 +145,7 @@ export function IdReviewDialog({ item, onClose, onStale, onDecision }: IdReviewD
                           <Box
                             component="img"
                             src={image.url}
-                            alt={'مستند هوية ' + item.fullName}
+                            alt={t('verifications.dialog.imageAlt', { name: item.fullName })}
                             onLoad={({ currentTarget }) => {
                               const { naturalWidth, naturalHeight } = currentTarget
                               if (naturalWidth && naturalHeight) setRendered({ url: image.url, ratio: naturalWidth / naturalHeight })
@@ -163,11 +170,11 @@ export function IdReviewDialog({ item, onClose, onStale, onDecision }: IdReviewD
                 </>
               )}
               {currentImage && !broken && (
-                <Box role="group" aria-label="أدوات عرض الهوية" sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', mt: 1 }}>
-                  <Button size="small" onClick={() => setZoom(Math.min(MAX_ZOOM, zoom + 0.5))} disabled={zoom === MAX_ZOOM}>تكبير</Button>
-                  <Button size="small" onClick={() => setZoom(Math.max(1, zoom - 0.5))} disabled={zoom === 1}>تصغير</Button>
-                  <Button size="small" onClick={() => setTurns((value) => (value + 1) % 4)}>تدوير</Button>
-                  <Button size="small" onClick={resetViewer}>إعادة الضبط</Button>
+                <Box role="group" aria-label={t('verifications.dialog.toolsAria')} sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', mt: 1 }}>
+                  <Button size="small" onClick={() => setZoom(Math.min(MAX_ZOOM, zoom + 0.5))} disabled={zoom === MAX_ZOOM}>{t('verifications.dialog.zoomIn')}</Button>
+                  <Button size="small" onClick={() => setZoom(Math.max(1, zoom - 0.5))} disabled={zoom === 1}>{t('verifications.dialog.zoomOut')}</Button>
+                  <Button size="small" onClick={() => setTurns((value) => (value + 1) % 4)}>{t('verifications.dialog.rotate')}</Button>
+                  <Button size="small" onClick={resetViewer}>{t('verifications.dialog.reset')}</Button>
                   <Typography role="status" variant="body2" sx={{ alignSelf: 'center', px: 1 }} dir="ltr">{zoom * 100}%</Typography>
                 </Box>
               )}
@@ -181,18 +188,20 @@ export function IdReviewDialog({ item, onClose, onStale, onDecision }: IdReviewD
                 <bdi>{item.city}</bdi> · <bdi dir="ltr">{item.email}</bdi> · <bdi dir="ltr">{item.phone}</bdi>
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                تاريخ الرفع: {item.submittedAt ? formatDateTime(item.submittedAt) : 'تاريخ الرفع غير معروف'}
+                {item.submittedAt
+                  ? t('verifications.dialog.uploadedAt', { date: formatDateTime(item.submittedAt) })
+                  : t('verifications.unknownDate')}
               </Typography>
               {item.bio && <Typography dir="auto">{item.bio}</Typography>}
               {item.verificationRejectionReason && (
                 <Alert severity="info" icon={false} sx={{ '& .MuiAlert-message': { minWidth: 0 } }}>
-                  سبب الرفض السابق: <bdi>{item.verificationRejectionReason}</bdi>
+                  {t('verifications.dialog.previousReason')} <bdi>{item.verificationRejectionReason}</bdi>
                 </Alert>
               )}
               {showReason && (
                 <>
                   <TextField
-                    label="سبب الرفض"
+                    label={t('verifications.dialog.reasonLabel')}
                     value={reason}
                     onChange={(event) => { setReason(event.target.value); setReasonError(null) }}
                     inputRef={reasonInput}
@@ -202,14 +211,14 @@ export function IdReviewDialog({ item, onClose, onStale, onDecision }: IdReviewD
                     fullWidth
                     disabled={saving}
                     error={!!reasonError}
-                    helperText={reasonError ?? 'سيظهر السبب النهائي للمزوّد. أدخل من 3 إلى 300 حرف.'}
+                    helperText={reasonError ?? t('verifications.dialog.reasonHelper')}
                     slotProps={{ htmlInput: { dir: 'auto' } }}
                   />
-                  <Box role="group" aria-label="أسباب الرفض المقترحة" sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
-                    {REASONS.map((suggestion) => (
-                      <Chip key={suggestion} size="small" label={suggestion} variant="outlined"
+                  <Box role="group" aria-label={t('verifications.dialog.suggestionsAria')} sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
+                    {REASON_KEYS.map((key) => (
+                      <Chip key={key} size="small" label={t(key)} variant="outlined"
                         disabled={saving} onClick={() => {
-                          setReason(suggestion)
+                          setReason(t(key))
                           setReasonError(null)
                           reasonInput.current?.focus()
                         }} />
@@ -221,12 +230,12 @@ export function IdReviewDialog({ item, onClose, onStale, onDecision }: IdReviewD
           </Box>
         </DialogContent>
         <DialogActions sx={{ flexShrink: 0, px: 2, pb: 2, gap: 0.5, flexWrap: 'wrap' }}>
-          <Button onClick={() => onClose()} disabled={saving} color="inherit">إغلاق</Button>
+          <Button onClick={() => onClose()} disabled={saving} color="inherit">{t('verifications.dialog.close')}</Button>
           <Button
             onClick={() => { if (showReason) proposeRejection(); else setShowReason(true) }}
             disabled={!canDecide} variant="outlined" color="error"
           >
-            {showReason ? 'متابعة الرفض' : 'رفض'}
+            {showReason ? t('verifications.dialog.continueReject') : t('verifications.dialog.reject')}
           </Button>
           <Button
             onClick={() => {
@@ -237,19 +246,25 @@ export function IdReviewDialog({ item, onClose, onStale, onDecision }: IdReviewD
             }}
             disabled={!canDecide} variant="contained" color="success"
           >
-            اعتماد
+            {t('verifications.dialog.approve')}
           </Button>
         </DialogActions>
       </Dialog>
       <ConfirmDialog
         open={decision !== null && (canDecide || saving)}
-        title={decision?.status === 'rejected' ? 'رفض هذه الهوية؟' : 'اعتماد هذه الهوية؟'}
+        title={decision?.status === 'rejected' ? t('verifications.dialog.confirmRejectTitle') : t('verifications.dialog.confirmApproveTitle')}
         message={
           decision?.status === 'rejected'
-            ? <Box sx={{ overflowWrap: 'anywhere' }}>سيظهر للمزوّد <bdi>{item.fullName}</bdi> هذا السبب:<br /><bdi style={{ whiteSpace: 'pre-wrap' }}>{decision.reason}</bdi></Box>
-            : <>سيتم توثيق هوية <bdi>{item.fullName}</bdi>.</>
+            ? (
+              <Box sx={{ overflowWrap: 'anywhere' }}>
+                <Trans i18nKey="verifications.dialog.confirmRejectBody" values={{ name: item.fullName }} components={{ b: <bdi /> }} />
+                <br />
+                <bdi style={{ whiteSpace: 'pre-wrap' }}>{decision.reason}</bdi>
+              </Box>
+            )
+            : <Trans i18nKey="verifications.dialog.confirmApproveBody" values={{ name: item.fullName }} components={{ b: <bdi /> }} />
         }
-        confirmLabel={decision?.status === 'rejected' ? 'رفض' : 'اعتماد'}
+        confirmLabel={decision?.status === 'rejected' ? t('verifications.dialog.reject') : t('verifications.dialog.approve')}
         confirmColor={decision?.status === 'rejected' ? 'error' : 'success'}
         loading={saving}
         onConfirm={() => void confirmDecision()}

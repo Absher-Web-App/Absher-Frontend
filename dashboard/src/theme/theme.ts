@@ -1,5 +1,5 @@
 import { createTheme } from '@mui/material/styles'
-import { arSA } from '@mui/material/locale'
+import { arSA, enUS } from '@mui/material/locale'
 import { FONT_FAMILY, UI_COLORS, withAlpha } from './brand'
 
 export const SIDEBAR_WIDTH = { md: 220, lg: 248 } as const
@@ -10,14 +10,17 @@ const CONTROL_RADIUS = 12
 const CARD_SHADOW = `0 6px 24px ${withAlpha(UI_COLORS.sidebar, 0.07)}`
 const FOCUS_RING = `2px solid ${UI_COLORS.primary}`
 
+export type ThemeLanguage = 'ar' | 'en'
+
 /**
- * The single MUI theme. Colors come from src/theme/brand.ts (official Absher palette),
- * typography is Cairo (registered in src/index.css), and direction is RTL (Arabic).
- * The matching Emotion RTL cache lives in src/theme/RtlProvider.tsx.
+ * The MUI theme. Colors come from src/theme/brand.ts (official Absher palette),
+ * typography is Cairo (registered in src/index.css), and direction follows the language:
+ * RTL for Arabic, LTR for English. The matching Emotion cache lives in src/theme/RtlProvider.tsx.
  */
-export const theme = createTheme(
+export function createAppTheme(language: ThemeLanguage) {
+  return createTheme(
   {
-    direction: 'rtl',
+    direction: language === 'ar' ? 'rtl' : 'ltr',
     cssVariables: true,
     palette: {
       primary: {
@@ -192,6 +195,7 @@ export const theme = createTheme(
       },
     },
   },
-  // Arabic strings for built-in components (pagination, aria labels, etc.).
-  arSA,
-)
+  // Localised strings for built-in components (pagination, aria labels, etc.).
+  language === 'ar' ? arSA : enUS,
+  )
+}

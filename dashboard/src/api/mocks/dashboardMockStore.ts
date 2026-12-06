@@ -1,3 +1,4 @@
+import i18n from '../../i18n'
 import { ApiError } from '../errors'
 import type {
   AdminOverviewResponse,
@@ -231,17 +232,17 @@ export function mockListVerifications(
 
 function findVerification(userId: string, submissionId: string): ProviderVerificationItemResponse {
   const item = state.verifications.find((candidate) => candidate.userId === userId)
-  if (!item || !item.hasIdDocument) throw new ApiError(404, 'NOT_FOUND', 'مستند الهوية غير متاح.')
-  if (item.submissionId !== submissionId) throw new ApiError(409, 'CONFLICT', 'تغيّر مستند الهوية.')
+  if (!item || !item.hasIdDocument) throw new ApiError(404, 'NOT_FOUND', i18n.t('errors.mockDocumentUnavailable'))
+  if (item.submissionId !== submissionId) throw new ApiError(409, 'CONFLICT', i18n.t('errors.mockDocumentChanged'))
   return item
 }
 
 export function mockReviewVerification(userId: string, body: ReviewProviderVerificationRequest): ProviderVerificationItemResponse {
   const item = findVerification(userId, body.submissionId)
-  if (item.verificationStatus !== 'pending') throw new ApiError(409, 'CONFLICT', 'تمت مراجعة هذا الطلب.')
+  if (item.verificationStatus !== 'pending') throw new ApiError(409, 'CONFLICT', i18n.t('errors.mockAlreadyReviewed'))
   const reason = body.status === 'rejected' ? (body.reason?.trim() ?? '') : null
   if (reason !== null && (reason.length < 3 || reason.length > 300)) {
-    throw new ApiError(400, 'VALIDATION_FAILED', 'أدخل سبب رفض من 3 إلى 300 حرف.')
+    throw new ApiError(400, 'VALIDATION_FAILED', i18n.t('errors.mockReasonLength'))
   }
   item.verificationStatus = body.status
   item.verificationRejectionReason = reason

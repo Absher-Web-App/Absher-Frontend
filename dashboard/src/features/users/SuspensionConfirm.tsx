@@ -1,5 +1,6 @@
 import { TextField, Typography } from '@mui/material'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { UserRole } from '../../api/types'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 
@@ -26,30 +27,31 @@ interface SuspensionConfirmProps {
  * Give it `key={user?.id}` so the optional reason resets for each user.
  */
 export function SuspensionConfirm({ user, loading, onConfirm, onCancel }: SuspensionConfirmProps) {
+  const { t } = useTranslation()
   const [reason, setReason] = useState('')
   const suspending = user ? !user.isSuspended : true
   const name = user?.fullName ?? ''
 
   let description: string
   if (!suspending) {
-    description = `سيتم رفع الإيقاف عن ${name}.`
+    description = t('suspension.descUnsuspend', { name })
   } else if (user?.role === 'provider') {
-    description = `سيتم إيقاف ${name}. لا يمكن للمزوّد الموقوف تقديم عروض جديدة، وسيتم إنهاء جلسة تسجيل دخوله.`
+    description = t('suspension.descProvider', { name })
   } else {
-    description = `سيتم إيقاف ${name} وإنهاء جلسة تسجيل دخوله.`
+    description = t('suspension.descUser', { name })
   }
 
   return (
     <ConfirmDialog
       open={user !== null}
-      title={suspending ? 'إيقاف هذا المستخدم؟' : 'رفع الإيقاف عن هذا المستخدم؟'}
+      title={suspending ? t('suspension.titleSuspend') : t('suspension.titleUnsuspend')}
       message={
         <>
           <Typography component="p" color="text.secondary">
             {description}
           </Typography>
           <TextField
-            label="السبب (اختياري)"
+            label={t('suspension.reason')}
             value={reason}
             onChange={(event) => setReason(event.target.value)}
             multiline
@@ -62,7 +64,7 @@ export function SuspensionConfirm({ user, loading, onConfirm, onCancel }: Suspen
           />
         </>
       }
-      confirmLabel={suspending ? 'إيقاف' : 'رفع الإيقاف'}
+      confirmLabel={suspending ? t('suspension.confirmSuspend') : t('suspension.confirmUnsuspend')}
       confirmColor={suspending ? 'error' : 'success'}
       loading={loading}
       onConfirm={() => onConfirm(reason.trim())}

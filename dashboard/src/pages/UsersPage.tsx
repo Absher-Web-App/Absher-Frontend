@@ -16,6 +16,7 @@ import {
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Search } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import { getErrorMessage, getWriteErrorMessage, isApiError, isUncertainWrite } from '../api/errors'
 import type { AdminUserItemResponse } from '../api/types'
@@ -44,6 +45,7 @@ interface SuspensionVariables {
 }
 
 export default function UsersPage() {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [searchParams, setSearchParams] = useSearchParams()
   const filters = useMemo(() => parseFilters(searchParams), [searchParams])
@@ -101,7 +103,11 @@ export default function UsersPage() {
     onSuccess: async (_saved, { user }) => {
       await refreshSuspensionData()
       setTarget(null)
-      setNotice(user.isSuspended ? `تم رفع الإيقاف عن ${user.fullName}.` : `تم إيقاف ${user.fullName}.`)
+      setNotice(
+        user.isSuspended
+          ? t('users.noticeUnsuspended', { name: user.fullName })
+          : t('users.noticeSuspended', { name: user.fullName }),
+      )
     },
     onError: (error) => {
       // 403 (e.g. targeting your own account) and every other error end up here.
@@ -131,7 +137,7 @@ export default function UsersPage() {
 
   return (
     <>
-      <PageHeader title="المستخدمون" description="العملاء ومزوّدو الخدمة مع حالة كل حساب." />
+      <PageHeader title={t('users.title')} description={t('users.description')} />
 
       {actionError ? (
         <Alert severity="error" onClose={() => setActionError(null)} sx={{ mb: 2 }}>
@@ -143,18 +149,18 @@ export default function UsersPage() {
         <Tabs
           value={filters.role}
           onChange={(_event, value: RoleFilter) => updateFilters({ role: value })}
-          aria-label="تصفية المستخدمين حسب الدور"
+          aria-label={t('users.tabsAria')}
           sx={{ px: 2, borderBottom: 1, borderColor: 'divider' }}
         >
-          <Tab label="الكل" value="all" />
-          <Tab label="العملاء" value="client" />
-          <Tab label="مزوّدو الخدمة" value="provider" />
+          <Tab label={t('common.all')} value="all" />
+          <Tab label={t('users.tabClients')} value="client" />
+          <Tab label={t('users.tabProviders')} value="provider" />
         </Tabs>
 
         <Box sx={{ display: 'grid', flexWrap: 'wrap', gap: 2, p: 2 }}>
           <TextField
-            label="بحث"
-            placeholder="الاسم أو البريد الإلكتروني أو رقم الجوال"
+            label={t('common.search')}
+            placeholder={t('users.searchPlaceholder')}
             type="search"
             value={searchDraft ?? filters.search}
             onChange={(event) => setSearchDraft(event.target.value)}
@@ -173,20 +179,20 @@ export default function UsersPage() {
           />
           <TextField
             select
-            label="الحالة"
+            label={t('common.status')}
             value={filters.status}
             onChange={(event) => updateFilters({ status: event.target.value as StatusFilter })}
             size="small"
             sx={{ flex: '0 1 180px', minWidth: 140 }}
           >
-            <MenuItem value="all">الكل</MenuItem>
-            <MenuItem value="active">نشط</MenuItem>
-            <MenuItem value="suspended">موقوف</MenuItem>
+            <MenuItem value="all">{t('common.all')}</MenuItem>
+            <MenuItem value="active">{t('common.active')}</MenuItem>
+            <MenuItem value="suspended">{t('common.suspended')}</MenuItem>
           </TextField>
         </Box>
 
         {usersQuery.isPending ? (
-          <Box sx={{ p: 2 }} role="status" aria-busy="true" aria-label="جارٍ تحميل المستخدمين">
+          <Box sx={{ p: 2 }} role="status" aria-busy="true" aria-label={t('users.loading')}>
             {Array.from({ length: 8 }, (_, i) => (
               <Skeleton key={i} variant="rounded" height={46} sx={{ mb: 1.25 }} />
             ))}
@@ -197,24 +203,24 @@ export default function UsersPage() {
               severity="error"
               action={
                 <Button color="inherit" size="small" onClick={() => void usersQuery.refetch()}>
-                  إعادة المحاولة
+                  {t('common.retry')}
                 </Button>
               }
             >
-              {getErrorMessage(usersQuery.error, 'تعذّر تحميل المستخدمين.')}
+              {getErrorMessage(usersQuery.error, t('users.loadFailed'))}
             </Alert>
           </Box>
         ) : users.length === 0 ? (
           <Box sx={{ p: 5, textAlign: 'center' }}>
             <Typography variant="h3" component="h2" gutterBottom>
-              {showingFilters ? 'لا يوجد مستخدمون يطابقون عوامل التصفية' : 'لا يوجد مستخدمون بعد'}
+              {showingFilters ? t('users.emptyFiltered') : t('users.empty')}
             </Typography>
             <Typography color="text.secondary" sx={{ mb: showingFilters ? 2 : 0 }}>
-              {showingFilters ? 'جرّب تعديل عوامل التصفية أو مسحها.' : 'سيظهر المستخدمون المسجّلون هنا.'}
+              {showingFilters ? t('common.adjustFilters') : t('users.emptyHint')}
             </Typography>
             {showingFilters ? (
               <Button variant="outlined" onClick={clearFilters}>
-                مسح عوامل التصفية
+                {t('common.clearFilters')}
               </Button>
             ) : null}
           </Box>

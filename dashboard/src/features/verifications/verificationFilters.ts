@@ -10,12 +10,12 @@ export interface VerificationFilters {
 }
 
 /** Tabs in display order (Pending first: it is the default queue). */
-export const STATUS_TABS: readonly { value: StatusFilter; label: string }[] = [
-  { value: 'pending', label: 'قيد المراجعة' },
-  { value: 'verified', label: 'موثّق' },
-  { value: 'rejected', label: 'مرفوض' },
-  { value: 'unverified', label: 'غير موثّق' },
-  { value: 'all', label: 'الكل' },
+export const STATUS_TABS: readonly { value: StatusFilter; labelKey: string }[] = [
+  { value: 'pending', labelKey: 'verification.pending' },
+  { value: 'verified', labelKey: 'verification.verified' },
+  { value: 'rejected', labelKey: 'verification.rejected' },
+  { value: 'unverified', labelKey: 'verification.unverified' },
+  { value: 'all', labelKey: 'common.all' },
 ]
 
 /** Page sizes allowed by the API (limit 1..50). */
