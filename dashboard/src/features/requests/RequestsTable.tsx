@@ -90,7 +90,7 @@ export function RequestsTable({ requests, onOpen }: RequestsTableProps) {
             <TableCell>الفئة</TableCell>
             <TableCell>العميل</TableCell>
             <TableCell>المدينة / الحي</TableCell>
-            <TableCell align="right">الحد الأقصى للسعر</TableCell>
+            <TableCell align="center">الحد الأقصى للسعر</TableCell>
             <TableCell>الحالة</TableCell>
             <TableCell align="center">التفاصيل</TableCell>
           </TableRow>
@@ -139,7 +139,7 @@ export function RequestsTable({ requests, onOpen }: RequestsTableProps) {
                 </Box>
               </TableCell>
 
-              <TableCell align="right">
+              <TableCell align="center">
                 {formatNumber(request.maxPrice)}
               </TableCell>
 
