@@ -5,7 +5,6 @@ import { useCategories } from '../../features/categories/categories.queries'
 import { RequestInfoCard } from '../../features/client/details/RequestInfoCard'
 import { ClientHeader } from '../../features/client/home/ClientHeader'
 import { PostLifecycleSlot } from '../../features/client/posts/PostLifecycleSlot'
-import { PostChat } from '../../features/chat/components/ChatLinks'
 import { usePostDetails } from '../../features/client/posts/posts.queries'
 import { usePostExpiry } from '../../features/client/posts/usePostExpiry'
 import { HeroStats } from '../../features/landing/components/HeroStats'
@@ -49,7 +48,6 @@ export function PostDetailsPage() {
     content = <>
       {state?.published === true && <p className="alert alert--success" role="status">{tr('تم نشر طلبك. ستصلك عروض المزودين هنا.', 'Your request is posted. Provider offers will appear here.')}</p>}
       <PostLifecycleSlot postId={post.id} info={<RequestInfoCard post={post} title={title} slug={category?.slug} now={now} />} />
-      {post.status !== 'open' && <PostChat postId={post.id} />}
     </>
   }
 
@@ -60,7 +58,9 @@ export function PostDetailsPage() {
       <main>
         <section className="client-hero" style={{ '--client-hero-image': `url(${heroImage})` } as CSSProperties} aria-labelledby="post-hero-title">
           <div className="landing-container client-hero-inner">
-            <h1 id="post-hero-title">{tr('اختر العرض الأنسب لمهمتك', 'Choose the best offer for your task')}</h1>
+            <h1 id="post-hero-title">{post && post.status !== 'open'
+              ? tr('تابع طلبك لحظة بلحظة', 'Follow your request every step of the way')
+              : tr('اختر العرض الأنسب لمهمتك', 'Choose the best offer for your task')}</h1>
             <p>{tr('قارن بين مزودي الخدمة قبل اعتماد العرض.', 'Compare providers before you accept an offer.')}</p>
             <Link className="landing-button landing-button-green landing-button-lg client-hero-cta" to="/client">
               {tr('عودة لصفحة الطلبات', 'Back to my requests')}

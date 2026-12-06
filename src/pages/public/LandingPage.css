@@ -206,6 +206,26 @@
   gap: 8px;
 }
 
+/* Wide screens: logo at the start, links in the true center, actions at the end. */
+@media (min-width: 1101px) {
+  .landing-header {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+  }
+
+  .landing-nav-panel {
+    display: contents;
+  }
+
+  .landing-nav {
+    margin-inline-start: 0;
+  }
+
+  .landing-header-actions {
+    justify-self: end;
+  }
+}
+
 .landing-menu-button {
   display: none;
   margin-inline-start: auto;
@@ -696,7 +716,8 @@
   inset-inline-end: -1195px;
   width: 1790px;
   height: 410px;
-  background: var(--brand-lime);
+  /* --brand-lime is only defined inside .client-home, so give the guest landing page the same colour. */
+  background: var(--brand-lime, #a6e66b);
 }
 
 .landing-footer-inner {

@@ -109,8 +109,8 @@ test('shared provider authentication and cache integration', async t => {
     }
     assert.equal(returns.getClientReturnTo('/provider/jobs'), undefined)
     assert.equal(returns.getRoleReturnTo('/provider', 'admin'), undefined)
-    assert.equal(returns.getRoleHome('provider'), '/provider/posts')
-    assert.equal(returns.getRoleHome('client'), '/client')
+    assert.equal(returns.getRoleHome('provider'), '/provider')
+    assert.equal(returns.getRoleHome('client'), '/client/home')
     assert.equal(returns.getRoleHome('admin'), null)
   })
 

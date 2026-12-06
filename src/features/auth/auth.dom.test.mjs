@@ -139,7 +139,7 @@ test('login intent never changes the authenticated account role', async t => {
   await h.waitFor(() => h.find('#account-choice-title'))
   assert.equal(h.session.getSession().user.role, 'client')
   await h.click('section[aria-labelledby="account-choice-title"] a')
-  await h.waitFor(() => h.dom.window.location.pathname === '/client')
+  await h.waitFor(() => h.dom.window.location.pathname === '/client/home')
 })
 
 test('client registration requires city and no longer collects identity documents', async t => {

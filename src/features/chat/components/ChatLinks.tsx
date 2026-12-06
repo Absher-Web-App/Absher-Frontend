@@ -32,18 +32,12 @@ function PostChatSection({ account, postId }: { account: ChatAccount; postId: st
   </p>
   const conversation = query.data
   if (!conversation) return null
-  const closed = conversation.status === 'closed'
-  const other = account.role === 'client' ? tr('مزوّد الخدمة', 'the service provider') : tr('العميل', 'the client')
+  const other = account.role === 'client' ? tr('المزوّد', 'the provider') : tr('العميل', 'the client')
   return (
     <section id={postChatAnchor} className="post-chat" aria-labelledby={`${postChatAnchor}-title`}>
-      <header className="post-chat-head">
-        <span className="post-chat-icon"><ChatIcon /></span>
-        <div>
-          <h2 id={`${postChatAnchor}-title`}>{tr('المحادثة', 'Chat')}</h2>
-          <p>{closed ? tr('انتهت المهمة، ويمكنك قراءة سجل المحادثة.', 'The job is over. You can still read the chat history.')
-            : tr(`تم قبول العرض. راسل ${other} لتنسيق الموعد والتفاصيل.`, `The offer was accepted. Message ${other} to arrange the time and details.`)}</p>
-        </div>
-      </header>
+      <h2 id={`${postChatAnchor}-title`} className="post-chat-title">
+        {tr(`تواصل مع ${other} في محادثة فورية :`, `Chat with ${other} in real time:`)}
+      </h2>
       <ChatThread account={account} conversation={conversation} />
     </section>
   )

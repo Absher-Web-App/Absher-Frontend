@@ -22,14 +22,14 @@
 }
 
 .favorite-button:hover {
-  border-color: #f3b8bf;
-  color: #d6334a;
+  border-color: #840000;
+  color: #840000;
 }
 
 .favorite-button[aria-pressed='true'] {
-  border-color: #f6c9cf;
+  border-color: #840000;
   background: #fff1f3;
-  color: #d6334a;
+  color: #840000;
 }
 
 .favorite-button:active {

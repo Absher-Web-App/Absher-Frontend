@@ -79,12 +79,6 @@
   border-radius: var(--landing-radius);
   background: var(--landing-surface);
   box-shadow: 0 4px 14px rgba(5, 22, 40, 0.07);
-  transition: transform 0.15s, box-shadow 0.15s;
-}
-
-.client-landing-steps li:hover {
-  box-shadow: 0 10px 28px rgba(5, 22, 40, 0.12);
-  transform: translateY(-3px);
 }
 
 /* A line linking each step to the next, on wide screens. */
@@ -106,7 +100,7 @@
   height: 48px;
   border-radius: 50%;
   background: var(--brand-navy);
-  color: var(--brand-lime);
+  color: #ffffff;
   font-family: var(--landing-heading-font);
   font-size: 1.3rem;
   font-weight: 700;
@@ -196,12 +190,3 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .client-landing-steps li {
-    transition: none;
-  }
-
-  .client-landing-steps li:hover {
-    transform: none;
-  }
-}

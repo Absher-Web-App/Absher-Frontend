@@ -1,6 +1,7 @@
 import { services } from '../../landing/landingContent'
 import { CalendarIcon, PinIcon } from '../home/RequestCard'
 import { maxPriceLabel, requestBadge, requestLocation, requestTiming, timingBadge } from '../home/requestFilters'
+import { postStatusLabel } from '../posts/postStatus'
 import type { OwnedPost } from '../posts/posts.types'
 import { pick } from '../../../shared/i18n/i18n'
 import { SkeletonImage } from '../../../shared/ui/Skeleton'
@@ -15,7 +16,8 @@ function servicePhoto(slug: string | undefined) {
 /** "معلومات الطلب": the request summary beside the offers. */
 export function RequestInfoCard({ post, title, slug, now }: { post: OwnedPost; title: string; slug?: string; now: number }) {
   const photo = servicePhoto(slug)
-  const badge = requestBadge(post, now)
+  // Once a provider is chosen, show the same step as the provider card (e.g. "تم تعيين المزوّد", "المزوّد في الطريق").
+  const badge = post.status === 'open' ? requestBadge(post, now) : { ...requestBadge(post, now), label: postStatusLabel(post, now) }
   const timing = timingBadge(post)
   const location = [requestLocation(post), post.exactAddress?.trim()].filter(Boolean).join(pick('، ', ', '))
   return (
@@ -25,7 +27,7 @@ export function RequestInfoCard({ post, title, slug, now }: { post: OwnedPost; t
         <h3>{title}</h3>
         <div className="client-request-badges">
           <span className="client-badge client-badge-timing" data-tone={timing.tone}>{timing.label}</span>
-          <span className="client-badge" data-tone={badge.tone}>{badge.label}</span>
+          <span className="client-badge" data-tone={badge.tone} data-job-step={post.status === 'open' ? undefined : post.status}>{badge.label}</span>
         </div>
       </div>
       <p className="post-info-description">{post.description}</p>

@@ -1,5 +1,4 @@
 import { lazy, Suspense, useState } from 'react'
-import { Link } from 'react-router'
 import { useLang } from '../../../shared/i18n/i18n'
 import { requestLocation } from '../../client/home/requestFilters'
 import { ArrowIcon } from '../../landing/components/LandingIcons'
@@ -8,6 +7,8 @@ import { feedTiming, offersLabel } from './feedDisplay'
 // The popup only opens on click, so its code loads then (prefetched on hover or focus).
 const loadOfferDialog = () => import('../offers/OfferDialog')
 const OfferDialog = lazy(() => loadOfferDialog().then(m => ({ default: m.OfferDialog })))
+const loadDetailsDialog = () => import('./PostDetailsDialog')
+const PostDetailsDialog = lazy(() => loadDetailsDialog().then(m => ({ default: m.PostDetailsDialog })))
 
 const CalendarIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
@@ -29,6 +30,7 @@ export function FeedCard({ post, title, now }: { post: PublicPost; title: string
   const location = requestLocation(post)
   const amount = price.format(Number(post.maxPrice))
   const [offering, setOffering] = useState(false)
+  const [viewing, setViewing] = useState(false)
   const { tr } = useLang()
   return (
     <li className="client-request">
@@ -52,15 +54,22 @@ export function FeedCard({ post, title, now }: { post: PublicPost; title: string
       </div>
 
       <div className="feed-card-actions">
-        <Link className="landing-button landing-button-navy client-request-button" to={`/provider/posts/${encodeURIComponent(post.id)}`}>
+        <button type="button" className="landing-button landing-button-navy client-request-button" aria-haspopup="dialog"
+          onPointerEnter={() => void loadDetailsDialog()} onFocus={() => void loadDetailsDialog()} onClick={() => setViewing(true)}>
           {tr('عرض التفاصيل', 'View details')}
           <ArrowIcon />
-        </Link>
+        </button>
         <button type="button" className="landing-button feed-button-ghost client-request-button" aria-haspopup="dialog"
           onPointerEnter={() => void loadOfferDialog()} onFocus={() => void loadOfferDialog()} onClick={() => setOffering(true)}>
           {tr('تقديم عرض', 'Make an offer')}
         </button>
       </div>
+      {viewing && (
+        <Suspense fallback={null}>
+          <PostDetailsDialog post={post} title={title} now={now} onClose={() => setViewing(false)}
+            onOffer={() => { void loadOfferDialog(); setViewing(false); setOffering(true) }} />
+        </Suspense>
+      )}
       {offering && <Suspense fallback={null}><OfferDialog post={post} title={title} now={now} onClose={() => setOffering(false)} /></Suspense>}
     </li>
   )

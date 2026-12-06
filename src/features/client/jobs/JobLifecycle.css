@@ -1,11 +1,16 @@
 /* The job lifecycle panel: status, provider phone, timeline and the cancel / complete cards. */
 
-.job-panel {
+/* The colours, also used by the phone and action cards shown outside the panel. */
+.job-panel,
+.job-scope {
   --job-navy: #051628;
   --job-muted: #5b6b7b;
   --job-line: #e3eefc;
   --job-green: #378e5b;
-  --job-red: #c2413a;
+  --job-red: #840000;
+}
+
+.job-panel {
   display: grid;
   gap: 20px;
   padding: clamp(18px, 3vw, 28px);
@@ -225,14 +230,7 @@
 .job-form > fieldset {
   display: grid;
   gap: 14px;
-  padding: 18px 20px 20px;
-  border: 1px solid var(--job-line);
-  border-radius: 16px;
-  background: #fbfdff;
 }
-
-.job-form--cancel > fieldset { border-top: 4px solid #f0b4ae; }
-.job-form--complete > fieldset { border-top: 4px solid #9fd1b2; }
 
 .job-form > fieldset > legend {
   float: inline-start;
@@ -298,15 +296,15 @@
   box-sizing: border-box;
   width: 100%;
   padding: 10px 12px;
-  border: 1px solid #c8d6df;
-  border-radius: 10px;
-  background: #ffffff;
+  border: 1px solid #e1ecef;
+  border-radius: 8px;
+  background: #fafeff;
   color: var(--job-navy);
   font: inherit;
   font-weight: 400;
 }
 
-.job-form textarea { min-height: 88px; resize: vertical; }
+.job-form textarea { min-height: 44px; resize: vertical; }
 
 .job-form textarea:focus,
 .job-form input:focus-visible {
@@ -372,34 +370,137 @@
   font-weight: 600;
 }
 
+/* Popup buttons, centred under the form as in the design. */
+.job-form-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.job-form-submit,
+.job-form-back {
+  min-width: 132px;
+  min-height: 38px;
+  padding: 0 18px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
 .job-form-submit {
-  justify-self: start;
-  min-width: min(100%, 260px);
-  min-height: 48px;
-  padding: 0 22px;
   border: 0;
-  border-radius: 10px;
   background: var(--job-navy);
   color: #ffffff;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
 }
 
 .job-form-submit:hover { background: #173459; }
 
 .job-form-submit--danger {
-  border: 1.5px solid var(--job-red);
-  background: #ffffff;
-  color: var(--job-red);
+  background: var(--job-red);
 }
 
-.job-form-submit--danger:hover { background: #fdf0ef; }
+.job-form-submit--danger:hover { background: #5c0000; }
 
-.job-form fieldset:disabled .job-form-submit {
+.job-form-back {
+  border: 1px solid var(--job-navy);
+  background: #ffffff;
+  color: var(--job-navy);
+}
+
+.job-form-back:hover { background: #eef3f7; }
+
+.job-form fieldset:disabled :is(.job-form-submit, .job-form-back) {
   opacity: 0.55;
   cursor: default;
 }
+
+/* What completing does: a soft green note above "تأكيد". */
+.job-form-info {
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #eef9e3;
+  color: #3c5e3a;
+  font-size: 0.85rem;
+  line-height: 1.7;
+}
+
+/* Cancel / complete popup */
+
+.action-dialog {
+  width: min(460px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 20px 24px 24px;
+  border: 0;
+  border-radius: 12px;
+  background: #f7feff;
+  color: var(--job-navy);
+  box-shadow: 0 18px 48px rgba(5, 22, 40, 0.22);
+  line-height: 1.6;
+}
+
+.action-dialog::backdrop {
+  background: rgba(5, 22, 40, 0.45);
+}
+
+.action-dialog[open] {
+  animation: action-dialog-in 0.18s ease-out;
+}
+
+@keyframes action-dialog-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .action-dialog[open] { animation: none; }
+}
+
+.action-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.action-dialog-head h2 {
+  margin: 0;
+  font-family: var(--landing-heading-font, inherit);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.action-dialog-x {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1.5px solid var(--job-navy);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--job-navy);
+  cursor: pointer;
+}
+
+.action-dialog-x:hover { background: #eef3f7; }
+
+/* Buttons keep a visible focus ring; the text box just gets a darker border, with no green glow. */
+.action-dialog button:focus-visible {
+  outline: 2px solid var(--job-navy);
+  outline-offset: 2px;
+}
+
+.action-dialog :is(textarea, input):focus,
+.action-dialog :is(textarea, input):focus-visible {
+  border-color: var(--job-navy);
+  outline: none;
+}
+
+.action-dialog > .alert { margin-bottom: 12px; }
 
 .job-form > .alert { margin-top: 10px; }
 

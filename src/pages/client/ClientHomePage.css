@@ -232,9 +232,9 @@
 }
 
 .client-badge[data-tone='cancelled'] {
-  border-color: #d26a6a;
+  border-color: #840000;
   background: #fdeaea;
-  color: #b02a2a;
+  color: #840000;
 }
 
 .client-badge[data-tone='expired'] {

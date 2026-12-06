@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { useLang } from '../../../shared/i18n/i18n'
 import type { PostStatus } from '../posts/posts.types'
 
@@ -52,13 +53,15 @@ export function RequestStatusSteps({ status }: { status: PostStatus }) {
     <section className="post-steps" aria-labelledby="post-steps-title">
       <h2 id="post-steps-title">{tr('حالة الطلب :', 'Request status:')}</h2>
       {status === 'cancelled' && <p className="post-steps-note">{tr('تم إلغاء هذا الطلب.', 'This request was cancelled.')}</p>}
-      <ol>
+      {/* Keyed by status, so the steps fill again, one after another, whenever the request moves on. */}
+      <ol key={status} data-status={status}>
         {steps.map((step, index) => (
           <li
             key={step.id}
             data-done={index <= current}
             data-link-done={index < current}
             aria-current={index === current ? 'step' : undefined}
+            style={{ '--step-index': index } as CSSProperties}
           >
             <span className="post-steps-dot">{step.icon}</span>
             <span className="post-steps-label">{t(step.label)}</span>

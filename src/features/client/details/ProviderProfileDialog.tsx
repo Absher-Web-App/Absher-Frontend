@@ -6,14 +6,14 @@ import { useProviderProfile } from '../providers/providers.queries'
 import { StarIcon } from '../../landing/components/LandingIcons'
 import { useLang } from '../../../shared/i18n/i18n'
 import { Skeleton } from '../../../shared/ui/Skeleton'
-import { BriefcaseIcon, SearchIcon, Stars, TagIcon, UserIcon } from '../../../layouts/PageParts'
+import { BriefcaseIcon, SearchIcon } from '../../../layouts/PageParts'
 import type { PostOffer } from '../offers/offers.types'
 import './ProviderProfileDialog.css'
 
 const price = new Intl.NumberFormat('en', { maximumFractionDigits: 2 })
 
 const CloseIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
     <path d="M6 6l12 12M18 6 6 18" />
   </svg>
 )
@@ -47,7 +47,6 @@ export function ProviderProfileDialog({ offer, canAccept, disabled, onAccept, on
 
   const profile = query.data
   const notFound = query.isSuccess && !profile
-  const offerPrice = `${price.format(offer.offeredPrice)}$`
 
   let body
   let footer
@@ -55,7 +54,7 @@ export function ProviderProfileDialog({ offer, canAccept, disabled, onAccept, on
     body = (
       <div className="provider-dialog-loading" role="status" aria-label={tr('جارٍ تحميل ملف المزوّد…', "Loading the provider's profile…")}>
         <div className="provider-dialog-identity">
-          <Skeleton style={{ width: 72, height: 72, borderRadius: 16 }} />
+          <Skeleton style={{ width: 52, height: 52, borderRadius: '50%' }} />
           <div style={{ flex: 1 }}>
             <Skeleton style={{ width: '45%', height: 22 }} />
             <Skeleton style={{ width: '30%', height: 14, marginTop: 10 }} />
@@ -98,47 +97,44 @@ export function ProviderProfileDialog({ offer, canAccept, disabled, onAccept, on
         <section className="provider-dialog-identity" aria-label={tr(`ملف ${displayName}`, `${displayName}'s profile`)}>
           <span className="provider-dialog-avatar">
             {showPhoto ? (
-              <img src={photoUrl} alt={tr(`صورة ${displayName}`, `Photo of ${displayName}`)} width={72} height={72} loading="lazy" decoding="async"
+              <img src={photoUrl} alt={tr(`صورة ${displayName}`, `Photo of ${displayName}`)} width={52} height={52} loading="lazy" decoding="async"
                 referrerPolicy="no-referrer" onError={() => setFailedPhotoUrl(photoUrl)} />
             ) : displayName.trim().charAt(0)}
           </span>
           <div>
             <p className="provider-dialog-name">{displayName}</p>
-            <p className="provider-dialog-meta">
-              <span><PinIcon />{city}</span>
-              {avgRating !== null && <span><Stars rating={avgRating} /></span>}
-            </p>
+            {city && <p className="provider-dialog-meta"><PinIcon />{city}</p>}
           </div>
           <FavoriteButton provider={profile} className="provider-dialog-favorite" />
         </section>
 
+        <section className="provider-dialog-bio" aria-labelledby={`${titleId}-bio`}>
+          <h3 id={`${titleId}-bio`}>{tr('نبذة عن مزوّد الخدمة :', 'About the provider:')}</h3>
+          <p>{bio ?? tr('لم يُضف المزوّد نبذة بعد.', "The provider hasn't added a bio yet.")}</p>
+        </section>
+
         <div className="provider-dialog-stats">
           <div className="provider-dialog-stat" data-tone="amber">
-            <span className="provider-dialog-stat-label"><StarIcon filled size={16} />{tr('متوسط التقييم', 'Average rating')}</span>
-            <strong>{avgRating === null ? tr('مزوّد جديد', 'New provider') : `${avgRating.toFixed(1)} / 5`}</strong>
+            <span>{tr('متوسط التقييم', 'Average rating')}</span>
+            <strong>{avgRating === null ? tr('جديد', 'New') : avgRating.toFixed(1)}<StarIcon filled size={18} /></strong>
             <small>{avgRating === null ? tr('لا توجد تقييمات بعد', 'No ratings yet') : tr('من تقييمات العملاء', 'From client ratings')}</small>
           </div>
-          <div className="provider-dialog-stat" data-tone="lime">
-            <span className="provider-dialog-stat-label"><BriefcaseIcon />{tr('المهام المنجزة', 'Completed tasks')}</span>
-            <strong>{completedJobsCount}</strong>
+          <div className="provider-dialog-stat" data-tone="navy">
+            <span>{tr('المهام المنجزة', 'Completed tasks')}</span>
+            <strong>{completedJobsCount}<BriefcaseIcon /></strong>
             <small>{tr('مهمة منجزة بنجاح', 'Tasks completed successfully')}</small>
           </div>
-          <div className="provider-dialog-stat" data-tone="sky">
-            <span className="provider-dialog-stat-label"><TagIcon />{tr('سعر العرض الحالي', 'Current offer price')}</span>
-            <strong>{offerPrice}</strong>
+          <div className="provider-dialog-stat" data-tone="lime">
+            <span>{tr('سعر العرض الحالي', 'Current offer price')}</span>
+            <strong dir="ltr">{price.format(offer.offeredPrice)} <b>$</b></strong>
             <small>{tr('شامل تكلفة الخدمة', 'Includes the service cost')}</small>
           </div>
         </div>
-
-        <section className="provider-dialog-bio" aria-labelledby={`${titleId}-bio`}>
-          <h3 id={`${titleId}-bio`}><UserIcon />{tr('نبذة عن مزوّد الخدمة', 'About the provider')}</h3>
-          <p>{bio ?? tr('لم يُضف المزوّد نبذة بعد.', "The provider hasn't added a bio yet.")}</p>
-        </section>
       </>
     )
     footer = canAccept && (
       <button type="button" className="provider-dialog-button provider-dialog-button--accept" disabled={disabled} onClick={onAccept}>
-        {tr(`اعتماد وقبول العرض (${offerPrice})`, `Accept offer (${offerPrice})`)}
+        {tr('قبول العرض', 'Accept offer')}
       </button>
     )
   }

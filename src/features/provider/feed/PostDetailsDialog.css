@@ -1,0 +1,125 @@
+/* "عرض التفاصيل" popup on the provider feed. Base box, backdrop and buttons come from OfferDialog.css. */
+
+.post-dialog {
+  width: min(678px, calc(100vw - 32px));
+  background: #f7feff;
+}
+
+.post-dialog-body {
+  padding: 32px 24px 32px;
+}
+
+.post-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.post-dialog-head h2 {
+  margin: 0;
+  font-family: var(--landing-heading-font);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.post-dialog-close {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-top: 4px;
+  padding: 0;
+  border: 1.5px solid var(--brand-navy, #051628);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--brand-navy, #051628);
+  cursor: pointer;
+}
+
+.post-dialog-close:hover {
+  background: #eef3f7;
+}
+
+.post-dialog-close:focus-visible {
+  outline: 3px solid var(--brand-lime, #a6e66b);
+  outline-offset: 2px;
+}
+
+.post-dialog-text {
+  margin: 14px 0 0;
+  color: #6b7378;
+  font-size: 1.05rem;
+  line-height: 1.75;
+}
+
+.post-dialog-place {
+  margin-top: 0;
+}
+
+.post-dialog-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 156px));
+  justify-content: center;
+  gap: 35px;
+  margin: 40px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.post-dialog-stats li {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 10px;
+  min-height: 134px;
+  padding: 16px 10px;
+  border: 1px solid #7fa35c;
+  border-radius: 8px;
+  text-align: center;
+}
+
+.post-dialog-stat-label,
+.post-dialog-stat-hint {
+  font-size: 0.95rem;
+}
+
+.post-dialog-stats strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.post-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 48px;
+}
+
+.post-dialog-actions .offer-dialog-button {
+  min-width: 132px;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+@media (max-width: 560px) {
+  .post-dialog-body { padding: 24px 18px 28px; }
+  .post-dialog-head h2 { font-size: 1.5rem; }
+  .post-dialog-stats { grid-template-columns: 1fr; gap: 12px; margin-top: 28px; }
+  .post-dialog-stats li { min-height: 0; }
+  .post-dialog-actions { margin-top: 32px; }
+}
+
+/* The shared ASAP icon is green; here it takes the dark text colour, as in the design. */
+.post-dialog-icon-dark {
+  filter: brightness(0);
+}

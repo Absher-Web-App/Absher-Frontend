@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
+import { WhenPicker } from '../../features/client/posts/WhenPicker'
 import { Link, useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { useSession } from '../../app/providers/session'
@@ -185,11 +186,9 @@ export function CreatePostPage() {
                   </label>
                 </div>
               </div>
-              <label className="app-field app-field-wide">
-                {timing === 'asap' ? tr('آخر موعد لاستقبال العروض', 'Deadline for offers') : tr('موعد التنفيذ', 'Service time')}
-                <span className="app-field-hint">{tr('بالتوقيت المحلي لجهازك.', "In your device's local time.")}</span>
-                <input key={timing} type="datetime-local" name="localTime" required />
-              </label>
+              <div className="app-field app-field-wide">
+                <WhenPicker key={timing} timing={timing === 'scheduled' ? 'scheduled' : 'asap'} />
+              </div>
             </div>
           </fieldset>
 

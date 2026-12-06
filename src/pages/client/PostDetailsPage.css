@@ -46,7 +46,7 @@
 
 .post-steps-note {
   margin-top: 4px;
-  color: #b02a2a;
+  color: #840000;
 }
 
 .post-steps ol {
@@ -104,12 +104,66 @@
   font-weight: 700;
 }
 
+/*
+ * Animation: reached steps turn green one after another, each line filling toward the next step,
+ * then the current step pulses softly. "قيد التنفيذ" spins slowly while the work is under way.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .post-steps li {
+    --step-delay: calc(var(--step-index) * 0.45s);
+  }
+
+  .post-steps li[data-done='true'] .post-steps-dot {
+    animation: post-step-fill 0.45s ease-out var(--step-delay) both;
+  }
+
+  /* The green part of the line grows from this step toward the next one. */
+  .post-steps li[data-link-done='true']::after {
+    background: linear-gradient(#5e8f3c, #5e8f3c) no-repeat left / 100% 100%, #0f3557;
+    animation: post-step-line 0.4s ease-in-out calc(var(--step-delay) + 0.3s) both;
+  }
+
+  :root[dir='rtl'] .post-steps li[data-link-done='true']::after {
+    background-position: right;
+  }
+
+  /* "You are here": a soft ring around the current step, once the fill has reached it. */
+  .post-steps ol:not([data-status='cancelled'], [data-status='completed']) li[aria-current='step'] .post-steps-dot::after {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    box-shadow: 0 0 0 0 rgba(94, 143, 60, 0.55);
+    content: '';
+    animation: post-step-pulse 1.8s ease-out calc(var(--step-delay) + 0.5s) infinite;
+  }
+
+  .post-steps ol:is([data-status='on_the_way'], [data-status='in_progress']) li[aria-current='step'] .post-steps-dot svg {
+    animation: post-step-spin 3s linear calc(var(--step-delay) + 0.5s) infinite;
+  }
+}
+
+@keyframes post-step-fill {
+  from { background-color: #0f3557; transform: scale(0.85); }
+  60% { transform: scale(1.12); }
+  to { transform: scale(1); }
+}
+
+@keyframes post-step-line {
+  from { background-size: 0% 100%, auto; }
+  to { background-size: 100% 100%, auto; }
+}
+
+@keyframes post-step-pulse {
+  from { box-shadow: 0 0 0 0 rgba(94, 143, 60, 0.55); }
+  to { box-shadow: 0 0 0 14px rgba(94, 143, 60, 0); }
+}
+
+@keyframes post-step-spin {
+  to { transform: rotate(360deg); }
+}
+
 /* Lifecycle actions after a provider is chosen (styled in features/client/jobs/JobLifecycle.css) */
 
-.post-lifecycle {
-  max-width: 1180px;
-  margin: 24px auto 0;
-}
 
 /* Request info and offers */
 
@@ -119,6 +173,14 @@
   gap: clamp(32px, 6vw, 80px);
   align-items: start;
   margin-top: 28px;
+}
+
+/* Wide screens: the request card stays pinned at the side while the providers column scrolls. */
+@media (min-width: 901px) {
+  .post-details-info {
+    position: sticky;
+    top: calc(var(--landing-header-height, 92px) + 16px);
+  }
 }
 
 .post-details-info .landing-title,
@@ -297,9 +359,9 @@
 
 /* Two classes so this beats `.post-offer-actions button`, which sets the navy border. */
 .post-offer-actions .post-offer-decline {
-  border-color: #d32f2f;
+  border-color: #840000;
   background: #ffffff;
-  color: #d32f2f;
+  color: #840000;
 }
 
 .post-offer-actions .post-offer-decline:hover:not(:disabled) {
@@ -355,32 +417,179 @@
   cursor: default;
 }
 
-/* Payments for this request */
+/* Approved provider (after an offer is accepted) */
 
-.post-payments {
-  margin-top: 40px;
-}
-
-.post-payments ul {
-  display: grid;
-  gap: 8px;
-  margin: 12px 0;
-  list-style: none;
-}
-
-.post-payments li {
-  display: flex;
-  justify-content: space-between;
-  max-width: 480px;
-  padding: 10px 16px;
+.approved-card {
+  margin-top: 18px;
+  padding: 18px 20px 14px;
   border: 1px solid #e3eefc;
   border-radius: var(--landing-radius);
   background: var(--landing-surface);
+  box-shadow: 0 4px 14px rgba(5, 22, 40, 0.07);
 }
 
-.post-payments a {
-  color: var(--brand-emerald);
+.approved-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+/* The request card's status matches the provider card's once a provider is chosen. */
+.post-info .client-badge[data-job-step] {
+  border-color: #5b7f99;
+  background: #d8e6ea;
+  color: #28649b;
+}
+
+.approved-card-status {
+  flex: none;
+  min-width: 136px;
+  padding: 4px 14px;
+  border: 1px solid #5b7f99;
+  border-radius: 8px;
+  background: #d8e6ea;
+  color: #28649b;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.approved-card-phone {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 16px;
+  padding: 10px 18px;
+  border-radius: 8px;
+  background: #ecfafd;
+}
+
+.approved-card-phone div {
+  display: grid;
+  gap: 10px;
+}
+
+.approved-card-phone bdi {
+  color: var(--brand-navy);
+  font-size: 1.05rem;
+  font-weight: 500;
+}
+
+.approved-card-phone a {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--brand-navy);
+}
+
+.approved-card-phone a:hover {
+  background: #d7f0f5;
+}
+
+.approved-card-note {
+  margin-top: 10px;
+  color: var(--landing-muted);
+  font-size: 0.85rem;
+}
+
+.post-details-offers .post-chat {
+  margin-top: 40px;
+}
+
+/* Guarantee summary and the complete / cancel buttons */
+
+.guarantee {
+  margin-top: 40px;
+}
+
+.guarantee .landing-title {
+  font-size: clamp(1.4rem, 2.2vw, 1.85rem);
+}
+
+.guarantee-card {
+  display: grid;
+  gap: 18px;
+  margin: 24px 0 0;
+  padding: 20px 24px;
+  border: 1px solid #e3eefc;
+  border-radius: var(--landing-radius);
+  background: var(--landing-surface);
+  box-shadow: 0 4px 14px rgba(5, 22, 40, 0.07);
+  list-style: none;
+}
+
+.guarantee-card li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.guarantee-card svg {
+  flex: none;
+}
+
+.guarantee-card li[data-tone='ok'] svg { color: #a6e66b; }
+.guarantee-card li[data-tone='refund'] svg { color: #648a40; }
+.guarantee-card li[data-tone='locked'] svg { color: #840000; }
+
+.guarantee-card strong {
+  color: var(--landing-muted);
   font-weight: 600;
+}
+
+.guarantee-card p {
+  margin-top: 4px;
+  color: var(--landing-muted);
+}
+
+/* At the far end of the row, as in the design: "إتمام الطلب" last, "إلغاء الطلب" just before it. */
+.guarantee-actions {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+.guarantee-actions button {
+  min-width: 148px;
+  min-height: 40px;
+  padding: 0 20px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.guarantee-complete {
+  border: 0;
+  background: var(--brand-navy);
+  color: #ffffff;
+}
+
+.guarantee-complete:hover:not(:disabled) { background: #12294a; }
+
+.guarantee-cancel {
+  border: 1px solid #840000;
+  background: #ffffff;
+  color: #840000;
+}
+
+.guarantee-cancel:hover:not(:disabled) { background: #fbeeee; }
+
+.guarantee-actions button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.guarantee-actions button:focus-visible {
+  outline: 3px solid var(--brand-lime, #a6e66b);
+  outline-offset: 2px;
 }
 
 /* Responsive */

@@ -143,8 +143,19 @@ a.account-drawer-head:hover {
   border-block-start: 1px solid rgba(255, 255, 255, 0.08);
 }
 
+/* Styled like "إلغاء الطلب": #840000 on white, since dark red alone can't be read on the navy drawer. */
 .account-drawer .account-drawer-logout {
-  color: #ff8a80;
+  width: calc(100% - 52px);
+  margin-inline: 26px;
+  padding: 10px 16px;
+  border: 1px solid #840000;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #840000;
+}
+
+.account-drawer .account-drawer-logout:hover {
+  background: #fbeeee;
 }
 
 .account-drawer .account-drawer-logout svg {

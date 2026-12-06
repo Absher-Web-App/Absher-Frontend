@@ -359,13 +359,13 @@
 }
 
 .app-page .app-btn-danger {
-  border-color: #d26a6a;
+  border-color: #840000;
   background: #ffffff;
-  color: #b02a2a;
+  color: #840000;
 }
 
 .app-page .app-btn-danger:hover:not(:disabled) {
-  border-color: #b02a2a;
+  border-color: #840000;
   background: #fdeaea;
 }
 
@@ -1099,14 +1099,16 @@
   display: block;
 }
 
+/* The price reads "$444": the field is left-to-right, so the sign sits on the left and the digits follow it. */
 .app-page .app-affix input {
-  padding-inline-end: 44px;
+  padding-left: 36px;
+  text-align: left;
 }
 
 .app-affix-sign {
   position: absolute;
   top: 50%;
-  inset-inline-end: 16px;
+  left: 16px;
   color: var(--landing-muted);
   font-weight: 700;
   transform: translateY(-50%);

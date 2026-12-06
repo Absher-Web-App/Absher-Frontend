@@ -20,8 +20,8 @@ test('feed popup stays open under StrictMode, validates, and submits an offer', 
   await h.providerLogin()
   const { AppRouter } = await h.load('app/router/AppRouter.tsx')
   await h.render(() => createElement(StrictMode, null, createElement(AppRouter)))
-  await h.waitFor(() => h.find('.feed-card-actions button'))
-  await h.click('.feed-card-actions button')
+  await h.waitFor(() => h.find('.feed-card-actions .feed-button-ghost'))
+  await h.click('.feed-card-actions .feed-button-ghost')
   await h.waitFor(() => h.find('dialog.offer-dialog input[name="offeredPrice"]'))
   // Give any queued 'close' event a chance to fire: the popup must still be there.
   await h.act(async () => { await new Promise(resolve => setTimeout(resolve, 50)) })

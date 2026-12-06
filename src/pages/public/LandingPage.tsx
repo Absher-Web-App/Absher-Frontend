@@ -34,9 +34,7 @@ function useSectionScroll() {
 
 /** Where a signed-in user's "home" is; the landing page itself is for guests. */
 function signedInHome(role: string) {
-  if (role === 'client') return '/client/home'
-  if (role === 'provider') return getRoleHome('provider')
-  return null
+  return role === 'client' || role === 'provider' ? getRoleHome(role) : null
 }
 
 export function LandingPage() {

@@ -8,6 +8,7 @@ import { canSendInConversation, categoryName, compareMessages, ownReadAt, timeVa
 import { sendMessageSchema, type ChatAccount, type Conversation, type Message } from '../chat.types'
 import { registerChatView } from '../chat.view'
 import { useAutoRead } from '../useAutoRead'
+import sendIcon from '../../../assets/client/icon-send.svg'
 import { useChatTyping } from '../useChatTyping'
 
 function avatarSource(value: string | null) {
@@ -38,11 +39,12 @@ function Svg({ children, size = 20, className }: { children: ReactNode; size?: n
   )
 }
 
-/* The plane points left, the reading direction in Arabic; in English it is mirrored to point right. */
-const SendIcon = () => <Svg className="flip-ltr"><path d="M21 3 3 10.5l7 2.5 2.5 7Z" transform="matrix(-1 0 0 1 24 0)" /><path d="m14 10-4 4" transform="matrix(-1 0 0 1 24 0)" /></Svg>
+/* Send icon from the design, used as is in both languages. */
+const SendIcon = () => <img src={sendIcon} width={18} height={18} alt="" decoding="async" />
 const CheckIcon = ({ double }: { double: boolean }) => (
   <Svg size={16}>{double ? <><path d="m2 13 4 4 9-10" /><path d="m11 16 1 1 9-10" /></> : <path d="m5 13 4 4 10-10" />}</Svg>
 )
+const InfoIcon = () => <Svg size={16}><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></Svg>
 const LockIcon = () => <Svg size={18}><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></Svg>
 
 function dayKey(value: string) {
@@ -140,8 +142,13 @@ export function ChatThread({ account, conversation }: { account: ChatAccount; co
               : <>{counterpartyRole} · {categoryName(conversation, lang)}</>}
           </p>
         </div>
-        <span className="chat-status" data-closed={closed || undefined}>{closed ? tr('مغلقة', 'Closed') : tr('نشطة', 'Active')}</span>
+        {closed && <span className="chat-status" data-closed>{tr('مغلقة', 'Closed')}</span>}
       </header>
+      <p className="chat-info">
+        <InfoIcon />
+        {closed ? tr('انتهت المهمة، ويمكنك قراءة سجل المحادثة.', 'The job is over. You can still read the chat history.')
+          : tr('المحادثة متاحة أثناء التنفيذ وتُغلق تلقائيًا عند الانتهاء.', 'The chat is open while the job runs and closes automatically when it ends.')}
+      </p>
 
       <div className="chat-scroll" ref={scroller}>
         {history.hasNextPage && <button type="button" className="chat-older" disabled={history.isFetching}
@@ -217,7 +224,7 @@ export function ChatThread({ account, conversation }: { account: ChatAccount; co
       }}>
         <label className="chat-composer-field">
           <span className="chat-sr">{tr('الرسالة', 'Message')}</span>
-          <textarea value={draft} rows={1} placeholder={tr('اكتب رسالتك…', 'Write your message…')} aria-invalid={!!validation}
+          <textarea value={draft} rows={1} placeholder={tr('اكتب رسالتك هنا', 'Write your message here')} aria-invalid={!!validation}
             onChange={event => {
               setDraft(event.target.value)
               setValidation('')

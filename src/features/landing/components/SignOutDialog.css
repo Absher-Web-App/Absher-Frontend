@@ -34,7 +34,7 @@
   margin-bottom: 14px;
   border-radius: 50%;
   background: #fef3f2;
-  color: #b42318;
+  color: #840000;
 }
 
 .signout-dialog h2 {
@@ -71,12 +71,12 @@
 
 .signout-dialog-confirm {
   border: 0;
-  background: #b42318;
+  background: #840000;
   color: #fff;
 }
 
 .signout-dialog-confirm:hover:not(:disabled) {
-  background: #912018;
+  background: #5c0000;
 }
 
 .signout-dialog-cancel {

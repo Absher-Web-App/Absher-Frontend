@@ -3,8 +3,8 @@ import type { Role } from './auth.types'
 export function getRoleHome(role: 'client' | 'provider'): string
 export function getRoleHome(role: Role): string | null
 export function getRoleHome(role: Role): string | null {
-  if (role === 'client') return '/client'
-  if (role === 'provider') return '/provider/posts'
+  if (role === 'client') return '/client/home'
+  if (role === 'provider') return '/provider'
   return null
 }
 

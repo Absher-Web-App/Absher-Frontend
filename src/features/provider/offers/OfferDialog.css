@@ -136,7 +136,7 @@
 }
 
 .offer-dialog-field[data-invalid] {
-  border-color: #d26a6a;
+  border-color: #840000;
 }
 
 .offer-dialog-field input {
@@ -162,7 +162,7 @@
 
 .offer-dialog-error {
   margin: 6px 0 0;
-  color: #b02a2a;
+  color: #840000;
   font-size: 0.85rem;
 }
 

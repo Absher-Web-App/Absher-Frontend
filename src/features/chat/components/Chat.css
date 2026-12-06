@@ -1,4 +1,4 @@
-/* Chat: conversation list + thread, styled like a messaging app. */
+/* Chat inside the service page: navy header and composer around a white message list, as in the design. */
 
 .chat-sr {
   position: absolute;
@@ -25,64 +25,35 @@
 .post-chat {
   --chat-navy: #051628;
   --chat-ink: #172f46;
-  --chat-muted: #5b6b7b;
+  --chat-muted: #6b7378;
   --chat-border: #dce5ed;
   --chat-soft: #f3f7fa;
-  --chat-green: #378e5b;
+  --chat-green: #5d7d3f;
   --chat-lime: #b8eb89;
-  display: flex;
-  flex-direction: column;
-  margin-top: 24px;
-  overflow: hidden;
-  border: 1px solid var(--chat-border);
-  border-radius: 18px;
-  background: #fff;
-  box-shadow: 0 10px 30px rgba(5, 22, 40, 0.06);
+  margin-top: 40px;
   color: var(--chat-ink);
   /* The page scrolls to it from the "Chat" button without hiding it under the pinned header. */
   scroll-margin-top: calc(var(--landing-header-height, 92px) + 16px);
 }
 
-.post-chat-head {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 18px 22px;
-  border-bottom: 1px solid var(--chat-border);
-  background: var(--chat-soft);
-}
-
-.post-chat-head h2 {
-  margin: 0;
-  color: var(--chat-navy);
-  font-size: 1.2rem;
+.post-chat-title {
+  margin: 0 0 24px;
+  color: var(--landing-title, #131511);
+  font-family: var(--landing-heading-font);
+  font-size: clamp(1.4rem, 2.2vw, 1.85rem);
   font-weight: 700;
 }
 
-.post-chat-head p {
-  margin: 2px 0 0;
-  color: var(--chat-muted);
-  font-size: 0.92rem;
-}
-
-.post-chat-icon {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  background: #e7f3ea;
-  color: var(--chat-green);
-}
-
-/* A fixed height, so the messages scroll inside the card and the composer stays in view. */
+/* The card itself: navy bar on top, white messages, navy composer at the foot. */
 .post-chat .chat-thread {
-  height: clamp(460px, 70dvh, 640px);
+  height: clamp(420px, 60dvh, 560px);
+  overflow: hidden;
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(5, 22, 40, 0.08);
 }
 
 .post-chat :is(a, button, textarea):focus-visible {
-  outline: 2px solid #124e78;
+  outline: 2px solid var(--chat-lime);
   outline-offset: 2px;
 }
 
@@ -138,9 +109,9 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 14px 20px;
-  border-bottom: 1px solid var(--chat-border);
-  background: #fff;
+  padding: 12px 24px;
+  background: var(--chat-navy, #051628);
+  color: #ffffff;
 }
 
 .chat-thread-title {
@@ -151,8 +122,9 @@
 .chat-thread-title h2 {
   margin: 0;
   overflow: hidden;
-  color: var(--chat-navy);
+  color: #ffffff;
   font-size: 1.05rem;
+  font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -162,14 +134,30 @@
 }
 
 .chat-thread-title p {
-  margin: 2px 0 0;
-  color: var(--chat-muted);
+  margin: 4px 0 0;
+  color: #9aa5b1;
   font-size: 0.85rem;
 }
 
 .chat-thread-typing {
-  color: var(--chat-green);
+  color: var(--chat-lime, #b8eb89);
   font-weight: 600;
+}
+
+/* One line under the bar on how long the chat stays open. */
+.chat-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 10px 24px 8px;
+  background: #ffffff;
+  color: var(--chat-muted);
+  font-size: 0.85rem;
+}
+
+.chat-info svg {
+  flex: none;
 }
 
 .chat-status {
@@ -190,11 +178,9 @@
 .chat-scroll {
   flex: 1;
   min-height: 0;
-  padding: 18px 20px 8px;
+  padding: 18px 12px 8px;
   overflow-y: auto;
-  background:
-    radial-gradient(circle at 1px 1px, rgba(5, 22, 40, 0.05) 1px, transparent 0) 0 0 / 18px 18px,
-    #f6f9fb;
+  background: #ffffff;
 }
 
 .chat-older {
@@ -222,56 +208,60 @@
 
 .chat-timeline {
   display: grid;
-  gap: 6px;
+  gap: 14px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* As in the design: your own messages sit at the start (right in Arabic), the other person's at the end. */
 .chat-message {
   display: grid;
-  justify-items: start;
+  justify-items: end;
 }
 
 .chat-message-own {
-  justify-items: end;
+  justify-items: start;
 }
 
 .chat-day {
   justify-self: stretch;
-  margin: 10px 0 6px;
+  margin: 10px 0 16px;
   text-align: center;
 }
 
 .chat-day span {
   display: inline-block;
-  padding: 3px 12px;
-  border-radius: 999px;
-  background: rgba(5, 22, 40, 0.07);
-  color: var(--chat-muted);
-  font-size: 0.75rem;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #eaf7dc;
+  color: #5d7d3f;
+  font-size: 0.8rem;
+  font-weight: 600;
 }
 
 .chat-bubble {
-  max-width: min(78%, 520px);
+  max-width: min(78%, 560px);
   padding: 8px 12px 6px;
-  border-radius: 16px;
-  border-start-start-radius: 4px;
+  /* Speech-bubble shape: rounded, with one sharp bottom corner on the side the message comes from. */
+  border-radius: 14px;
+  border-end-end-radius: 2px;
   background: #fff;
-  box-shadow: 0 1px 2px rgba(5, 22, 40, 0.08);
+  box-shadow: 0 2px 8px rgba(5, 22, 40, 0.1);
+  color: var(--chat-navy, #051628);
   overflow-wrap: anywhere;
 }
 
 .chat-message-own .chat-bubble {
-  border-start-start-radius: 16px;
-  border-start-end-radius: 4px;
+  border-end-end-radius: 14px;
+  border-end-start-radius: 2px;
   background: var(--chat-navy);
   color: #fff;
 }
 
 .chat-message[data-state="failed"] .chat-bubble {
   background: #fef3f2;
-  color: #7a271a;
+  color: #840000;
 }
 
 .chat-bubble p {
@@ -284,10 +274,10 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
+  font-size: 0.65rem;
   gap: 4px;
   margin-top: 2px;
   color: var(--chat-muted);
-  font-size: 0.72rem;
 }
 
 .chat-message-own .chat-message-meta {
@@ -310,6 +300,8 @@
 }
 
 .chat-typing {
+  display: flex;
+  justify-content: flex-end;
   min-height: 34px;
   padding-top: 6px;
 }
@@ -318,8 +310,8 @@
   display: inline-flex;
   gap: 4px;
   padding: 10px 14px;
-  border-radius: 16px;
-  border-start-start-radius: 4px;
+  border-radius: 14px;
+  border-end-end-radius: 2px;
   background: #fff;
   box-shadow: 0 1px 2px rgba(5, 22, 40, 0.08);
 }
@@ -367,11 +359,10 @@
 .chat-composer {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 10px;
-  padding: 12px 16px;
-  border-top: 1px solid var(--chat-border);
-  background: #fff;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+  background: var(--chat-navy, #051628);
 }
 
 .chat-composer-field {
@@ -386,57 +377,63 @@
   min-height: 46px;
   max-height: 140px;
   padding: 11px 16px;
-  border: 1px solid var(--chat-border);
-  border-radius: 23px;
-  background: var(--chat-soft);
-  color: inherit;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--chat-navy, #051628);
   font: inherit;
   line-height: 1.5;
   resize: none;
   field-sizing: content;
 }
 
+.chat-composer textarea::placeholder {
+  color: #8a9196;
+}
+
 .chat-composer textarea:focus {
-  border-color: var(--chat-green);
-  background: #fff;
+  border-color: var(--chat-lime);
   outline: none;
 }
 
 .chat-composer textarea[aria-invalid="true"] {
-  border-color: #b42318;
+  border-color: #840000;
 }
 
 .chat-send {
   display: grid;
   flex: none;
   place-items: center;
-  width: 46px;
+  width: 52px;
   height: 46px;
   border: 0;
-  border-radius: 50%;
-  background: var(--chat-green);
+  border-radius: 8px;
+  background: #648a40;
   color: #fff;
   cursor: pointer;
   transition: background 0.15s, transform 0.15s;
 }
 
 .chat-send:hover:not(:disabled) {
-  background: #2b7049;
+  background: #567636;
 }
 
 .chat-send:active:not(:disabled) {
   transform: scale(0.94);
 }
 
+/* Same look while the box is empty, so the icon stays the input's white. */
 .chat-send:disabled {
-  background: #c9d4dd;
   cursor: default;
 }
 
 .chat-composer-error {
   flex-basis: 100%;
   margin: 0;
-  color: #b42318;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #840000;
   font-size: 0.85rem;
 }
 
@@ -455,16 +452,17 @@
 
 /* Small screens: the card spans the width and keeps a readable height. */
 @media (max-width: 760px) {
-  .post-chat {
-    border-radius: 14px;
-  }
-
-  .post-chat-head {
-    padding: 14px 16px;
-  }
-
   .post-chat .chat-thread {
     height: clamp(420px, 72dvh, 560px);
+  }
+
+  .chat-thread-header,
+  .chat-composer {
+    padding-inline: 14px;
+  }
+
+  .chat-info {
+    padding-inline: 14px;
   }
 
   .chat-bubble {
