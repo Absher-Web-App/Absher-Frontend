@@ -14,6 +14,7 @@ import {
 } from '@mui/material'
 import { useId, useState } from 'react'
 import type { FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { getErrorMessage } from '../../api/errors'
 import type { ModerationItemResponse, UpdateModerationStatusRequest } from '../../api/types'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
@@ -33,6 +34,7 @@ interface ModerationStatusDialogProps {
 
 /** Choose `reviewed` or `action_taken` (never `unread`), add an optional log, then confirm. */
 export function ModerationStatusDialog({ item, onClose, onConfirm }: ModerationStatusDialogProps) {
+  const { t } = useTranslation()
   const titleId = useId()
   const [status, setStatus] = useState<SettableStatus>(item.adminStatus === 'action_taken' ? 'action_taken' : 'reviewed')
   const [log, setLog] = useState(item.adminActionLog ?? '')
@@ -80,25 +82,25 @@ export function ModerationStatusDialog({ item, onClose, onConfirm }: ModerationS
         maxWidth="sm"
         aria-labelledby={titleId}
       >
-        <DialogTitle id={titleId}>تحديث حالة الإشراف</DialogTitle>
+        <DialogTitle id={titleId}>{t('moderation.dialog.title')}</DialogTitle>
         <form onSubmit={handleSubmit} noValidate>
           <DialogContent sx={{ display: 'grid', gap: 2.5, pt: 1 }}>
             {error ? <Alert severity="error">{error}</Alert> : null}
             <FormControl>
               <FormLabel id={`${titleId}-status`}>
-                {TYPE_LABELS[item.type]} من {item.clientName}
+                {t('moderation.dialog.legend', { type: t(TYPE_LABELS[item.type]), client: item.clientName })}
               </FormLabel>
               <RadioGroup
                 aria-labelledby={`${titleId}-status`}
                 value={status}
                 onChange={(event) => setStatus(event.target.value as SettableStatus)}
               >
-                <FormControlLabel value="reviewed" control={<Radio />} label={ADMIN_STATUS_LABELS.reviewed} />
-                <FormControlLabel value="action_taken" control={<Radio />} label={ADMIN_STATUS_LABELS.action_taken} />
+                <FormControlLabel value="reviewed" control={<Radio />} label={t(ADMIN_STATUS_LABELS.reviewed)} />
+                <FormControlLabel value="action_taken" control={<Radio />} label={t(ADMIN_STATUS_LABELS.action_taken)} />
               </RadioGroup>
             </FormControl>
             <TextField
-              label="سجل الإجراء (اختياري)"
+              label={t('moderation.dialog.log')}
               value={log}
               onChange={(event) => setLog(event.target.value)}
               multiline
@@ -110,10 +112,10 @@ export function ModerationStatusDialog({ item, onClose, onConfirm }: ModerationS
           </DialogContent>
           <DialogActions sx={{ px: 3, pb: 2.5, gap: 1, flexWrap: 'wrap' }}>
             <Button onClick={onClose} disabled={saving} color="inherit">
-              إلغاء
+              {t('common.cancel')}
             </Button>
             <Button type="submit" variant="contained" disabled={saving || !hasChanges}>
-              حفظ
+              {t('common.save')}
             </Button>
           </DialogActions>
         </form>
@@ -121,9 +123,13 @@ export function ModerationStatusDialog({ item, onClose, onConfirm }: ModerationS
 
       <ConfirmDialog
         open={confirmOpen}
-        title="حفظ حالة الإشراف؟"
-        message={`سيتم تعليم ${TYPE_LABELS[item.type]} من ${item.clientName} بحالة «${ADMIN_STATUS_LABELS[status]}»${trimmedLog ? ' مع سجل الإجراء الذي كتبته' : ''}.`}
-        confirmLabel="حفظ"
+        title={t('moderation.dialog.confirmTitle')}
+        message={t(trimmedLog ? 'moderation.dialog.confirmBodyWithLog' : 'moderation.dialog.confirmBody', {
+          type: t(TYPE_LABELS[item.type]),
+          client: item.clientName,
+          status: t(ADMIN_STATUS_LABELS[status]),
+        })}
+        confirmLabel={t('common.save')}
         loading={saving}
         onConfirm={() => void handleConfirm()}
         onCancel={() => setConfirmOpen(false)}

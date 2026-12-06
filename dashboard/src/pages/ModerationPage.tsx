@@ -14,6 +14,7 @@ import {
 } from '@mui/material'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import { getErrorMessage, getWriteErrorMessage, isApiError, isUncertainWrite } from '../api/errors'
 import { ADMIN_MODERATION_QUERY_KEY, listModerationItems, updateModerationStatus } from '../api/moderationApi'
@@ -37,6 +38,7 @@ import { ModerationStatusDialog } from '../features/moderation/ModerationStatusD
 import { SuspensionConfirm } from '../features/users/SuspensionConfirm'
 
 export default function ModerationPage() {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [searchParams, setSearchParams] = useSearchParams()
   const filters = useMemo(() => parseFilters(searchParams), [searchParams])
@@ -105,7 +107,7 @@ export default function ModerationPage() {
       return
     }
     setStatusTarget(null)
-    setNotice('تم تحديث حالة الإشراف.')
+    setNotice(t('moderation.statusUpdated'))
   }
 
   // ---- Suspend / unsuspend the provider ----
@@ -117,7 +119,9 @@ export default function ModerationPage() {
       await refreshSuspensionData()
       setSuspendTarget(null)
       setNotice(
-        item.providerSuspended ? `تم رفع الإيقاف عن ${item.providerName}.` : `تم إيقاف ${item.providerName}.`,
+        item.providerSuspended
+          ? t('users.noticeUnsuspended', { name: item.providerName })
+          : t('users.noticeSuspended', { name: item.providerName }),
       )
     },
     onError: (error) => {
@@ -146,7 +150,7 @@ export default function ModerationPage() {
 
   return (
     <>
-      <PageHeader title="ملاحظات العملاء والإلغاءات" description="الملاحظات الخاصة للعملاء وسجلات الإلغاء." />
+      <PageHeader title={t('moderation.title')} description={t('moderation.description')} />
 
       {actionError ? (
         <Alert severity="error" onClose={() => setActionError(null)} sx={{ mb: 2 }}>
@@ -158,40 +162,40 @@ export default function ModerationPage() {
         <Tabs
           value={filters.type}
           onChange={(_event, value: TypeFilter) => updateFilters({ type: value })}
-          aria-label="تصفية حسب نوع السجل"
+          aria-label={t('moderation.tabsAria')}
           variant="scrollable"
           sx={{ px: 2, borderBottom: 1, borderColor: 'divider' }}
         >
-          <Tab label="الكل" value="all" />
-          <Tab label="ملاحظات خاصة" value="admin_note" />
-          <Tab label="الإلغاءات" value="cancellation" />
+          <Tab label={t('common.all')} value="all" />
+          <Tab label={t('moderation.tabNotes')} value="admin_note" />
+          <Tab label={t('moderation.tabCancellations')} value="cancellation" />
         </Tabs>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 2, p: 2 }}>
           <TextField
             select
-            label="الحالة"
+            label={t('common.status')}
             value={filters.status}
             onChange={(event) => updateFilters({ status: event.target.value as StatusFilter })}
             size="small"
             sx={{ flex: '1 1 180px', minWidth: 160, maxWidth: 240 }}
           >
-            <MenuItem value="all">جميع الحالات</MenuItem>
+            <MenuItem value="all">{t('common.allStatuses')}</MenuItem>
             {ADMIN_STATUSES.map((status) => (
               <MenuItem key={status} value={status}>
-                {ADMIN_STATUS_LABELS[status]}
+                {t(ADMIN_STATUS_LABELS[status])}
               </MenuItem>
             ))}
           </TextField>
           {showingFilters ? (
             <Button color="inherit" onClick={clearFilters}>
-              مسح عوامل التصفية
+              {t('common.clearFilters')}
             </Button>
           ) : null}
         </Box>
       </Card>
 
       {moderationQuery.isPending ? (
-        <Box role="status" aria-busy="true" aria-label="جارٍ تحميل سجلات الإشراف" sx={{ display: 'grid', gap: 2 }}>
+        <Box role="status" aria-busy="true" aria-label={t('moderation.loading')} sx={{ display: 'grid', gap: 2 }}>
           {Array.from({ length: 4 }, (_, i) => (
             <Skeleton key={i} variant="rounded" height={190} />
           ))}
@@ -201,25 +205,23 @@ export default function ModerationPage() {
           severity="error"
           action={
             <Button color="inherit" size="small" onClick={() => void moderationQuery.refetch()}>
-              إعادة المحاولة
+              {t('common.retry')}
             </Button>
           }
         >
-          {getErrorMessage(moderationQuery.error, 'تعذّر تحميل سجلات الإشراف.')}
+          {getErrorMessage(moderationQuery.error, t('moderation.loadFailed'))}
         </Alert>
       ) : items.length === 0 ? (
         <Card sx={{ p: 5, textAlign: 'center' }}>
           <Typography variant="h3" component="h2" gutterBottom>
-            {showingFilters ? 'لا توجد سجلات تطابق عوامل التصفية' : 'صندوق الإشراف فارغ'}
+            {showingFilters ? t('moderation.emptyFiltered') : t('moderation.empty')}
           </Typography>
           <Typography color="text.secondary" sx={{ mb: showingFilters ? 2 : 0 }}>
-            {showingFilters
-              ? 'جرّب تعديل عوامل التصفية أو مسحها.'
-              : 'ستظهر هنا الملاحظات الخاصة وسجلات الإلغاء.'}
+            {showingFilters ? t('common.adjustFilters') : t('moderation.emptyHint')}
           </Typography>
           {showingFilters ? (
             <Button variant="outlined" onClick={clearFilters}>
-              مسح عوامل التصفية
+              {t('common.clearFilters')}
             </Button>
           ) : null}
         </Card>

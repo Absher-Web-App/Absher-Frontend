@@ -1,4 +1,5 @@
 import { Box, Card, Skeleton } from '@mui/material'
+import { useTranslation } from 'react-i18next'
 
 export type PageSkeletonVariant = 'overview' | 'table' | 'generic'
 
@@ -87,8 +88,9 @@ function GenericSkeleton() {
 }
 
 export function PageSkeleton({ variant = 'generic' }: PageSkeletonProps) {
+  const { t } = useTranslation()
   return (
-    <Box role="status" aria-busy="true" aria-label="جارٍ تحميل الصفحة">
+    <Box role="status" aria-busy="true" aria-label={t('skeleton.loadingPage')}>
       <HeaderSkeleton />
       {variant === 'overview' ? <OverviewSkeleton /> : null}
       {variant === 'table' ? <TableSkeleton /> : null}

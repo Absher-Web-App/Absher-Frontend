@@ -7,6 +7,7 @@ import {
   DialogTitle,
 } from '@mui/material'
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 
 interface ConfirmDialogProps {
   open: boolean
@@ -27,13 +28,14 @@ export function ConfirmDialog({
   open,
   title,
   message,
-  confirmLabel = 'تأكيد',
-  cancelLabel = 'إلغاء',
+  confirmLabel,
+  cancelLabel,
   confirmColor = 'primary',
   loading = false,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const { t } = useTranslation()
   const handleClose = () => {
     if (!loading) onCancel()
   }
@@ -58,7 +60,7 @@ export function ConfirmDialog({
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2.5, gap: 1, flexWrap: 'wrap' }}>
         <Button onClick={handleClose} disabled={loading} color="inherit">
-          {cancelLabel}
+          {cancelLabel ?? t('common.cancel')}
         </Button>
         <Button
           onClick={onConfirm}
@@ -67,7 +69,7 @@ export function ConfirmDialog({
           variant="contained"
           autoFocus
         >
-          {loading ? 'يرجى الانتظار…' : confirmLabel}
+          {loading ? t('common.pleaseWait') : (confirmLabel ?? t('common.confirm'))}
         </Button>
       </DialogActions>
     </Dialog>

@@ -1,5 +1,6 @@
 import axios from 'axios'
 import type { InternalAxiosRequestConfig } from 'axios'
+import i18n from '../i18n'
 import { ApiError, apiErrorFromResponse } from './errors'
 import { clearAccessToken, getAccessToken, setAccessToken } from './tokenStore'
 import type { AccessTokenResponse } from './types'
@@ -36,7 +37,7 @@ export function invalidateAdminSession(): void {
 }
 
 function sessionEnded(): ApiError {
-  return new ApiError(401, 'SESSION_ENDED', 'انتهت جلسة المسؤول. سجّل الدخول مجددًا.')
+  return new ApiError(401, 'SESSION_ENDED', i18n.t('errors.sessionEnded'))
 }
 
 export function refreshAccessToken(): Promise<string> {
@@ -74,9 +75,9 @@ apiClient.interceptors.request.use((config: SessionRequest) => {
 async function normalizeError(error: unknown): Promise<ApiError> {
   if (error instanceof ApiError) return error
   if (axios.isAxiosError(error)) {
-    if (axios.isCancel(error)) return new ApiError(0, 'CANCELLED', 'أُلغي الطلب.')
+    if (axios.isCancel(error)) return new ApiError(0, 'CANCELLED', i18n.t('errors.cancelled'))
     if (!error.response) {
-      return new ApiError(0, 'NETWORK_ERROR', 'تعذّر الوصول إلى الخادم. تحقّق من الاتصال ثم حاول مجددًا.')
+      return new ApiError(0, 'NETWORK_ERROR', i18n.t('errors.network'))
     }
     let body: unknown = error.response.data
     if (body instanceof Blob) {
@@ -89,7 +90,7 @@ async function normalizeError(error: unknown): Promise<ApiError> {
     }
     return apiErrorFromResponse(error.response.status, body)
   }
-  return new ApiError(0, 'UNKNOWN_ERROR', 'حدث خطأ غير متوقع.')
+  return new ApiError(0, 'UNKNOWN_ERROR', i18n.t('errors.unknown'))
 }
 
 apiClient.interceptors.response.use(
@@ -118,13 +119,13 @@ apiClient.interceptors.response.use(
         }
       }
       if (request.session !== session) throw sessionEnded()
-      if (request.signal?.aborted) throw new ApiError(0, 'CANCELLED', 'أُلغي الطلب.')
+      if (request.signal?.aborted) throw new ApiError(0, 'CANCELLED', i18n.t('errors.cancelled'))
 
       if (request.method === 'get' || request.method === 'head') {
         request.replayed = true
         return apiClient(request)
       }
-      throw new ApiError(401, 'WRITE_REQUIRES_CONFIRMATION', 'تم تجديد الجلسة. راجع الإجراء وأكّده مجددًا.')
+      throw new ApiError(401, 'WRITE_REQUIRES_CONFIRMATION', i18n.t('errors.writeRequiresConfirmation'))
     }
     const normalized = await normalizeError(error)
     if (request && request.url !== '/auth/logout' && request.session !== session) throw sessionEnded()

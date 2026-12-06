@@ -2,6 +2,7 @@ import { Alert, Box, Button, Divider, Drawer, IconButton, Skeleton, Typography }
 import { useQuery } from '@tanstack/react-query'
 import { X } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { getErrorMessage, isApiError } from '../../api/errors'
 import { POST_DETAIL_QUERY_KEY, getPostById } from '../../api/requestsApi'
 import type { AdminPostItemResponse } from '../../api/types'
@@ -50,6 +51,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 const dash = (value: string | number | null | undefined) => (value === null || value === undefined || value === '' ? '—' : value)
 
 export function RequestDetailsDrawer({ request, onClose }: RequestDetailsDrawerProps) {
+  const { t } = useTranslation()
   const id = request?.id ?? null
   const detailQuery = useQuery({
     queryKey: [...POST_DETAIL_QUERY_KEY, id],
@@ -68,9 +70,9 @@ export function RequestDetailsDrawer({ request, onClose }: RequestDetailsDrawerP
       <Box sx={{ p: { xs: 2, sm: 3 } }}>
         <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1 }}>
           <Typography id="request-details-title" variant="h2" component="h2">
-            تفاصيل الطلب
+            {t('requests.drawer.title')}
           </Typography>
-          <IconButton onClick={onClose} aria-label="إغلاق التفاصيل" edge="end">
+          <IconButton onClick={onClose} aria-label={t('requests.drawer.closeAria')} edge="end">
             <X size={20} />
           </IconButton>
         </Box>
@@ -82,7 +84,7 @@ export function RequestDetailsDrawer({ request, onClose }: RequestDetailsDrawerP
         ) : null}
 
         {detailQuery.isPending && request ? (
-          <Box sx={{ mt: 3 }} role="status" aria-busy="true" aria-label="جارٍ تحميل تفاصيل الطلب">
+          <Box sx={{ mt: 3 }} role="status" aria-busy="true" aria-label={t('requests.drawer.loadingAria')}>
             {Array.from({ length: 8 }, (_, i) => (
               <Skeleton key={i} variant="rounded" height={32} sx={{ mb: 1.25 }} />
             ))}
@@ -94,65 +96,65 @@ export function RequestDetailsDrawer({ request, onClose }: RequestDetailsDrawerP
             action={
               isApiError(detailQuery.error) && detailQuery.error.status === 404 ? undefined : (
                 <Button color="inherit" size="small" onClick={() => void detailQuery.refetch()}>
-                  إعادة المحاولة
+                  {t('common.retry')}
                 </Button>
               )
             }
           >
             {isApiError(detailQuery.error) && detailQuery.error.status === 404
-              ? 'لم يتم العثور على هذا الطلب.'
-              : getErrorMessage(detailQuery.error, 'تعذّر تحميل تفاصيل الطلب.')}
+              ? t('requests.drawer.notFound')
+              : getErrorMessage(detailQuery.error, t('requests.drawer.loadFailed'))}
           </Alert>
         ) : post && request ? (
           <>
-            <Section title="الطلب">
-              <Field label="المعرّف">{post.id}</Field>
-              <Field label="الفئة">
+            <Section title={t('requests.drawer.sectionRequest')}>
+              <Field label={t('requests.drawer.field.id')}>{post.id}</Field>
+              <Field label={t('requests.drawer.field.category')}>
                 {post.category.nameAr} / <span dir="ltr">{post.category.nameEn}</span>
               </Field>
-              <Field label="المعرّف النصي للفئة">{post.category.slug}</Field>
-              <Field label="أيقونة الفئة">{post.category.iconName}</Field>
-              <Field label="الفئة مفعّلة">{post.category.isActive ? 'نعم' : 'لا'}</Field>
-              <Field label="الوصف">{post.description}</Field>
-              <Field label="الحد الأقصى للسعر">{formatNumber(post.maxPrice)}</Field>
-              <Field label="التوقيت">{TIMING_LABELS[post.timingType]}</Field>
-              <Field label="العروض">{post.offersCount}</Field>
-              <Field label="منتهي">{post.isExpired ? 'نعم' : 'لا'}</Field>
+              <Field label={t('requests.drawer.field.categorySlug')}>{post.category.slug}</Field>
+              <Field label={t('requests.drawer.field.categoryIcon')}>{post.category.iconName}</Field>
+              <Field label={t('requests.drawer.field.categoryActive')}>{post.category.isActive ? t('common.yes') : t('common.no')}</Field>
+              <Field label={t('requests.drawer.field.description')}>{post.description}</Field>
+              <Field label={t('requests.drawer.field.maxPrice')}>{formatNumber(post.maxPrice)}</Field>
+              <Field label={t('requests.drawer.field.timing')}>{t(TIMING_LABELS[post.timingType])}</Field>
+              <Field label={t('requests.drawer.field.offers')}>{post.offersCount}</Field>
+              <Field label={t('requests.drawer.field.expired')}>{post.isExpired ? t('common.yes') : t('common.no')}</Field>
             </Section>
 
-            <Section title="الأطراف">
-              <Field label="العميل">{request.clientName}</Field>
-              <Field label="معرّف العميل">{post.clientId}</Field>
-              <Field label="المزوّد المُسنَد">{dash(request.assignedProviderName)}</Field>
-              <Field label="معرّف المزوّد">{dash(post.assignedProviderId)}</Field>
-              <Field label="جوال الطرف الآخر" note="للمالك أو المزوّد المُسنَد فقط أثناء تنفيذ العمل.">
+            <Section title={t('requests.drawer.sectionParties')}>
+              <Field label={t('requests.drawer.field.client')}>{request.clientName}</Field>
+              <Field label={t('requests.drawer.field.clientId')}>{post.clientId}</Field>
+              <Field label={t('requests.drawer.field.assignedProvider')}>{dash(request.assignedProviderName)}</Field>
+              <Field label={t('requests.drawer.field.providerId')}>{dash(post.assignedProviderId)}</Field>
+              <Field label={t('requests.drawer.field.counterpartyPhone')} note={t('requests.drawer.privateNote')}>
                 {dash(post.counterpartyPhone)}
               </Field>
             </Section>
 
-            <Section title="الموقع">
-              <Field label="المدينة">{post.city}</Field>
-              <Field label="الحي">{post.area}</Field>
-              <Field label="العنوان الدقيق" note="للمالك أو المزوّد المُسنَد فقط أثناء تنفيذ العمل.">
+            <Section title={t('requests.drawer.sectionLocation')}>
+              <Field label={t('requests.drawer.field.city')}>{post.city}</Field>
+              <Field label={t('requests.drawer.field.area')}>{post.area}</Field>
+              <Field label={t('requests.drawer.field.exactAddress')} note={t('requests.drawer.privateNote')}>
                 {dash(post.exactAddress)}
               </Field>
-              <Field label="خط العرض" note="للمالك أو المزوّد المُسنَد فقط أثناء تنفيذ العمل.">
+              <Field label={t('requests.drawer.field.latitude')} note={t('requests.drawer.privateNote')}>
                 {dash(post.latitude)}
               </Field>
-              <Field label="خط الطول" note="للمالك أو المزوّد المُسنَد فقط أثناء تنفيذ العمل.">
+              <Field label={t('requests.drawer.field.longitude')} note={t('requests.drawer.privateNote')}>
                 {dash(post.longitude)}
               </Field>
             </Section>
 
-            <Section title="الجدول الزمني">
-              <Field label="تاريخ الإنشاء">{formatDateTime(post.createdAt)}</Field>
-              <Field label="موعد التنفيذ">{formatDateTime(post.scheduledAt)}</Field>
-              <Field label="تاريخ الانتهاء">{formatDateTime(post.expiresAt)}</Field>
-              <Field label="تاريخ الإسناد">{formatDateTime(post.assignedAt)}</Field>
-              <Field label="وقت الانطلاق">{formatDateTime(post.departedAt)}</Field>
-              <Field label="وقت البدء">{formatDateTime(post.startedAt)}</Field>
-              <Field label="وقت الإكمال">{formatDateTime(post.completedAt)}</Field>
-              <Field label="وقت الإلغاء">{formatDateTime(post.cancelledAt)}</Field>
+            <Section title={t('requests.drawer.sectionTimeline')}>
+              <Field label={t('requests.drawer.field.createdAt')}>{formatDateTime(post.createdAt)}</Field>
+              <Field label={t('requests.drawer.field.scheduledAt')}>{formatDateTime(post.scheduledAt)}</Field>
+              <Field label={t('requests.drawer.field.expiresAt')}>{formatDateTime(post.expiresAt)}</Field>
+              <Field label={t('requests.drawer.field.assignedAt')}>{formatDateTime(post.assignedAt)}</Field>
+              <Field label={t('requests.drawer.field.departedAt')}>{formatDateTime(post.departedAt)}</Field>
+              <Field label={t('requests.drawer.field.startedAt')}>{formatDateTime(post.startedAt)}</Field>
+              <Field label={t('requests.drawer.field.completedAt')}>{formatDateTime(post.completedAt)}</Field>
+              <Field label={t('requests.drawer.field.cancelledAt')}>{formatDateTime(post.cancelledAt)}</Field>
             </Section>
           </>
         ) : null}

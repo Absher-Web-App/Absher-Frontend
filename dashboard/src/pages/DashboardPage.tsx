@@ -1,6 +1,7 @@
 import { Alert, Box, Button, Card, Skeleton, Typography } from '@mui/material'
 import { useQuery } from '@tanstack/react-query'
 import { lazy, Suspense } from 'react'
+import { useTranslation } from 'react-i18next'
 import { getErrorMessage } from '../api/errors'
 import { ADMIN_OVERVIEW_QUERY_KEY, getAdminOverview } from '../api/overviewApi'
 import { PageHeader } from '../components/PageHeader'
@@ -21,8 +22,9 @@ function SectionTitle({ children }: { children: string }) {
 }
 
 function OverviewSkeleton() {
+  const { t } = useTranslation()
   return (
-    <Box role="status" aria-busy="true" aria-label="جارٍ تحميل نظرة عامة">
+    <Box role="status" aria-busy="true" aria-label={t('overview.loading')}>
       <Skeleton variant="text" width={160} sx={{ fontSize: '1.25rem', mb: 1 }} />
       <Box sx={{ display: 'grid', gap: 2.5, gridTemplateColumns: GRID_COLUMNS }}>
         {Array.from({ length: 8 }, (_, i) => (
@@ -34,6 +36,7 @@ function OverviewSkeleton() {
 }
 
 export default function DashboardPage() {
+  const { t } = useTranslation()
   const overviewQuery = useQuery({ queryKey: ADMIN_OVERVIEW_QUERY_KEY, queryFn: getAdminOverview })
   const overview = overviewQuery.data
   const oldestAge = formatAge(overview?.oldestPendingVerificationSubmittedAt ?? null, overviewQuery.dataUpdatedAt)
@@ -50,15 +53,15 @@ export default function DashboardPage() {
   return (
     <>
       <PageHeader
-        title="نظرة عامة"
-        description="إحصائيات المنصة المباشرة."
+        title={t('overview.title')}
+        description={t('overview.description')}
         actions={
           <Button
             variant="outlined"
             onClick={() => void overviewQuery.refetch()}
             disabled={overviewQuery.isFetching}
           >
-            {overviewQuery.isFetching && !overviewQuery.isPending ? 'جارٍ التحديث…' : 'تحديث'}
+            {overviewQuery.isFetching && !overviewQuery.isPending ? t('common.refreshing') : t('common.refresh')}
           </Button>
         }
       />
@@ -70,81 +73,84 @@ export default function DashboardPage() {
           severity="error"
           action={
             <Button color="inherit" size="small" onClick={() => void overviewQuery.refetch()}>
-              إعادة المحاولة
+              {t('common.retry')}
             </Button>
           }
         >
-          {getErrorMessage(overviewQuery.error, 'تعذّر تحميل النظرة العامة.')}
+          {getErrorMessage(overviewQuery.error, t('overview.loadFailed'))}
         </Alert>
       ) : overview ? (
         <>
           {/* Refreshing in the background keeps the old numbers visible. */}
           {overviewQuery.isRefetchError ? (
             <Alert severity="warning" sx={{ mb: 2 }}>
-              تعذّر التحديث. آخر تحديث ناجح: <bdi>{updatedAt}</bdi>.
+              {t('overview.refreshFailed')} <bdi>{updatedAt}</bdi>.
             </Alert>
           ) : null}
 
-          <SectionTitle>يحتاج إلى اهتمام</SectionTitle>
+          <SectionTitle>{t('overview.sectionAttention')}</SectionTitle>
           <Box sx={{ display: 'grid', gap: 2.5, gridTemplateColumns: GRID_COLUMNS }}>
             <StatCard
-              label="هويات بانتظار التوثيق"
+              label={t('overview.pendingVerifications')}
               value={overview.pendingVerificationsCount}
-              caption={oldestAge ? 'أقدم رفع معروف: ' + oldestAge : 'مزوّدو خدمة بانتظار التحقق اليدوي من الهوية'}
+              caption={oldestAge ? t('overview.oldestUpload', { age: oldestAge }) : t('overview.pendingCaption')}
               to="/admin/verifications?status=pending"
               highlight={overview.pendingVerificationsCount > 0}
             />
             <StatCard
-              label="عناصر إشراف غير مقروءة"
+              label={t('overview.unreadModeration')}
               value={overview.unreadModerationCount}
-              caption="ملاحظات خاصة وإلغاءات لم تُقرأ بعد"
+              caption={t('overview.unreadCaption')}
               to="/admin/moderation?adminStatus=unread"
               highlight={overview.unreadModerationCount > 0}
            
             />
             <StatCard
-              label="مزوّدون موقوفون"
+              label={t('overview.suspendedProviders')}
               value={overview.suspendedProvidersCount}
-              caption="مزوّدو الخدمة الموقوفون حاليًا"
+              caption={t('overview.suspendedCaption')}
               to="/admin/users?role=provider&isSuspended=true"
             />
           </Box>
 
-          <SectionTitle>المنصة</SectionTitle>
+          <SectionTitle>{t('overview.sectionPlatform')}</SectionTitle>
           <Box sx={{ display: 'grid', gap: 2.5, gridTemplateColumns: GRID_COLUMNS }}>
             <StatCard
-              label="إجمالي المستخدمين"
+              label={t('overview.totalUsers')}
               value={overview.totalUsers}
-              caption={`${formatNumber(overview.clientsCount)} عميل · ${formatNumber(overview.providersCount)} مزوّد خدمة`}
+              caption={t('overview.usersCaption', {
+                clients: formatNumber(overview.clientsCount),
+                providers: formatNumber(overview.providersCount),
+              })}
             />
-            <StatCard label="الطلبات المفتوحة" value={overview.openPostsCount} />
+            <StatCard label={t('overview.openPosts')} value={overview.openPostsCount} />
             <StatCard
-              label="الطلبات الجارية"
+              label={t('overview.activePosts')}
               value={overview.activePostsCount}
-              caption="مُسنَدة أو في الطريق أو قيد التنفيذ"
+              caption={t('overview.activeCaption')}
             />
-            <StatCard label="الطلبات المكتملة" value={overview.completedPostsCount} />
-            <StatCard label="الطلبات الملغاة" value={overview.cancelledPostsCount} />
+            <StatCard label={t('overview.completedPosts')} value={overview.completedPostsCount} />
+            <StatCard label={t('overview.cancelledPosts')} value={overview.cancelledPostsCount} />
           </Box>
 
-          <SectionTitle>التوزيع</SectionTitle>
+          <SectionTitle>{t('overview.sectionDistribution')}</SectionTitle>
           {isEmpty ? (
             <Card sx={{ p: 4, textAlign: 'center' }}>
               <Typography variant="h3" component="h3" gutterBottom>
-                لا يوجد نشاط على المنصة بعد
+                {t('overview.emptyTitle')}
               </Typography>
               <Typography color="text.secondary">
-                ستظهر الرسوم البيانية بعد تسجيل المستخدمين وإنشاء الطلبات.
+                {t('overview.emptyBody')}
               </Typography>
             </Card>
           ) : (
-            <Suspense fallback={<Skeleton variant="rounded" height={340} aria-label="جارٍ تحميل الرسوم البيانية" />}>
+            <Suspense fallback={<Skeleton variant="rounded" height={340} aria-label={t('overview.chartsLoading')} />}>
               <OverviewCharts overview={overview} />
             </Suspense>
           )}
 
           <Typography variant="body2" color="text.secondary" sx={{ mt: 3 }}>
-            آخر تحديث: {updatedAt}
+            {t('overview.lastUpdated')} {updatedAt}
           </Typography>
         </>
       ) : null}

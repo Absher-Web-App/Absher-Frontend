@@ -13,11 +13,14 @@ import {
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Search } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import { CATEGORIES_QUERY_KEY, listCategories } from '../api/categoriesApi'
 import { getErrorMessage } from '../api/errors'
 import { ADMIN_POSTS_QUERY_KEY, listAdminPosts } from '../api/requestsApi'
 import type { AdminPostItemResponse } from '../api/types'
+import { useLanguage } from '../i18n/useLanguage'
+import { primaryCategoryName } from '../utils/categoryName'
 import { PageHeader } from '../components/PageHeader'
 import { RequestDetailsDrawer } from '../features/requests/RequestDetailsDrawer'
 import {
@@ -37,6 +40,8 @@ import { STATUS_LABELS } from '../features/requests/requestLabels'
 const CITY_DEBOUNCE_MS = 400
 
 export default function RequestsPage() {
+  const { t } = useTranslation()
+  const { language } = useLanguage()
   const [searchParams, setSearchParams] = useSearchParams()
   const filters = useMemo(() => parseFilters(searchParams), [searchParams])
 
@@ -91,50 +96,50 @@ export default function RequestsPage() {
 
   return (
     <>
-      <PageHeader title="طلبات الخدمة" description="جميع طلبات الخدمة على المنصة." />
+      <PageHeader title={t('requests.title')} description={t('requests.description')} />
 
       <Card>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, p: 2 }}>
           <TextField
             select
-            label="الحالة"
+            label={t('common.status')}
             value={filters.status}
             onChange={(event) => updateFilters({ status: event.target.value as StatusFilter })}
             size="small"
             sx={{ flex: '1 1 160px', minWidth: 140, maxWidth: 220 }}
           >
-            <MenuItem value="all">جميع الحالات</MenuItem>
+            <MenuItem value="all">{t('common.allStatuses')}</MenuItem>
             {POST_STATUSES.map((status) => (
               <MenuItem key={status} value={status}>
-                {STATUS_LABELS[status]}
+                {t(STATUS_LABELS[status])}
               </MenuItem>
             ))}
           </TextField>
 
           <TextField
             select
-            label="الفئة"
+            label={t('requests.category')}
             value={filters.categoryId}
             onChange={(event) => updateFilters({ categoryId: event.target.value })}
             size="small"
             error={categoriesQuery.isError}
-            helperText={categoriesQuery.isError ? 'تعذّر تحميل الفئات.' : undefined}
+            helperText={categoriesQuery.isError ? t('requests.categoriesLoadFailed') : undefined}
             sx={{ flex: '1 1 200px', minWidth: 160, maxWidth: 260 }}
           >
-            <MenuItem value="">جميع الفئات</MenuItem>
+            <MenuItem value="">{t('requests.allCategories')}</MenuItem>
             {filters.categoryId && !categoryKnown ? (
-              <MenuItem value={filters.categoryId}>الفئة المحددة</MenuItem>
+              <MenuItem value={filters.categoryId}>{t('requests.selectedCategory')}</MenuItem>
             ) : null}
             {categories.map((category) => (
               <MenuItem key={category.id} value={category.id}>
-                {category.nameAr}
+                {primaryCategoryName(category, language)}
               </MenuItem>
             ))}
           </TextField>
 
           <TextField
-            label="المدينة"
-            placeholder="تصفية حسب المدينة"
+            label={t('requests.city')}
+            placeholder={t('requests.cityPlaceholder')}
             type="search"
             value={cityDraft ?? filters.city}
             onChange={(event) => setCityDraft(event.target.value)}
@@ -154,13 +159,13 @@ export default function RequestsPage() {
 
           {showingFilters ? (
             <Button color="inherit" onClick={clearFilters}>
-              مسح عوامل التصفية
+              {t('common.clearFilters')}
             </Button>
           ) : null}
         </Box>
 
         {requestsQuery.isPending ? (
-          <Box sx={{ p: 2 }} role="status" aria-busy="true" aria-label="جارٍ تحميل طلبات الخدمة">
+          <Box sx={{ p: 2 }} role="status" aria-busy="true" aria-label={t('requests.loading')}>
             {Array.from({ length: 8 }, (_, i) => (
               <Skeleton key={i} variant="rounded" height={46} sx={{ mb: 1.25 }} />
             ))}
@@ -171,24 +176,24 @@ export default function RequestsPage() {
               severity="error"
               action={
                 <Button color="inherit" size="small" onClick={() => void requestsQuery.refetch()}>
-                  إعادة المحاولة
+                  {t('common.retry')}
                 </Button>
               }
             >
-              {getErrorMessage(requestsQuery.error, 'تعذّر تحميل طلبات الخدمة.')}
+              {getErrorMessage(requestsQuery.error, t('requests.loadFailed'))}
             </Alert>
           </Box>
         ) : requests.length === 0 ? (
           <Box sx={{ p: 5, textAlign: 'center' }}>
             <Typography variant="h3" component="h2" gutterBottom>
-              {showingFilters ? 'لا توجد طلبات تطابق عوامل التصفية' : 'لا توجد طلبات خدمة بعد'}
+              {showingFilters ? t('requests.emptyFiltered') : t('requests.empty')}
             </Typography>
             <Typography color="text.secondary" sx={{ mb: showingFilters ? 2 : 0 }}>
-              {showingFilters ? 'جرّب تعديل عوامل التصفية أو مسحها.' : 'ستظهر طلبات الخدمة هنا.'}
+              {showingFilters ? t('common.adjustFilters') : t('requests.emptyHint')}
             </Typography>
             {showingFilters ? (
               <Button variant="outlined" onClick={clearFilters}>
-                مسح عوامل التصفية
+                {t('common.clearFilters')}
               </Button>
             ) : null}
           </Box>

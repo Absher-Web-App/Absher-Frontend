@@ -11,6 +11,7 @@ import {
   TableRow,
 } from '@mui/material'
 
+import { useTranslation } from 'react-i18next'
 import { StatusBadge } from '../../components/StatusBadge'
 import type { StatusTone } from '../../components/StatusBadge'
 import { UI_COLORS } from '../../theme/brand'
@@ -20,17 +21,18 @@ import type {
   VerificationStatus,
 } from '../../api/types'
 
+// Translation keys, resolved with t(...) where they are rendered.
 const ROLE_LABELS: Record<UserRole, string> = {
-  client: 'عميل',
-  provider: 'مزوّد خدمة',
-  admin: 'مسؤول',
+  client: 'roles.client',
+  provider: 'roles.provider',
+  admin: 'roles.admin',
 }
 
 const VERIFICATION_LABELS: Record<VerificationStatus, string> = {
-  unverified: 'غير موثّق',
-  pending: 'قيد المراجعة',
-  verified: 'موثّق',
-  rejected: 'مرفوض',
+  unverified: 'verification.unverified',
+  pending: 'verification.pending',
+  verified: 'verification.verified',
+  rejected: 'verification.rejected',
 }
 
 const VERIFICATION_TONES: Record<VerificationStatus, StatusTone> = {
@@ -58,6 +60,7 @@ export function UsersTable({
   users,
   onToggleSuspension,
 }: UsersTableProps) {
+  const { t } = useTranslation()
   return (
     <TableContainer
       sx={{
@@ -67,7 +70,7 @@ export function UsersTable({
       }}
     >
       <Table
-        aria-label="المستخدمون"
+        aria-label={t('users.table.aria')}
         sx={{
           width: '100%',
           tableLayout: 'fixed',
@@ -88,7 +91,7 @@ export function UsersTable({
                 width: { xs: '34%', md: '20%' },
               }}
             >
-              الاسم
+              {t('users.table.name')}
             </TableCell>
 
             <TableCell
@@ -97,7 +100,7 @@ export function UsersTable({
                 width: '25%',
               }}
             >
-              البريد الإلكتروني
+              {t('users.table.email')}
             </TableCell>
 
             <TableCell
@@ -105,7 +108,7 @@ export function UsersTable({
                 width: { xs: '20%', md: '12%' },
               }}
             >
-              الدور
+              {t('users.table.role')}
             </TableCell>
 
             <TableCell
@@ -114,7 +117,7 @@ export function UsersTable({
                 width: '17%',
               }}
             >
-              التوثيق
+              {t('users.table.verification')}
             </TableCell>
 
             <TableCell
@@ -122,7 +125,7 @@ export function UsersTable({
                 width: { xs: '23%', md: '13%' },
               }}
             >
-              الحالة
+              {t('users.table.status')}
             </TableCell>
 
             <TableCell
@@ -131,7 +134,7 @@ export function UsersTable({
                 width: { xs: '23%', md: '13%' },
               }}
             >
-              الإجراءات
+              {t('users.table.actions')}
             </TableCell>
           </TableRow>
         </TableHead>
@@ -174,7 +177,7 @@ export function UsersTable({
                 </TableCell>
 
                 <TableCell>
-                  <StatusBadge label={ROLE_LABELS[user.role]} tone="neutral" dot={false} />
+                  <StatusBadge label={t(ROLE_LABELS[user.role])} tone="neutral" dot={false} />
                 </TableCell>
 
                 <TableCell
@@ -184,7 +187,7 @@ export function UsersTable({
                 >
                   {isProvider && user.verificationStatus ? (
                     <StatusBadge
-                      label={VERIFICATION_LABELS[user.verificationStatus]}
+                      label={t(VERIFICATION_LABELS[user.verificationStatus])}
                       tone={VERIFICATION_TONES[user.verificationStatus]}
                     />
                   ) : (
@@ -194,7 +197,7 @@ export function UsersTable({
 
                 <TableCell>
                   <StatusBadge
-                    label={user.isSuspended ? 'موقوف' : 'نشط'}
+                    label={user.isSuspended ? t('common.suspended') : t('common.active')}
                     tone={user.isSuspended ? 'error' : 'success'}
                   />
                 </TableCell>
@@ -205,9 +208,11 @@ export function UsersTable({
                     variant="outlined"
                     color={user.isSuspended ? 'success' : 'error'}
                     onClick={() => onToggleSuspension(user)}
-                    aria-label={`${
-                      user.isSuspended ? 'رفع الإيقاف عن' : 'إيقاف'
-                    } ${user.fullName}`}
+                    aria-label={
+                      user.isSuspended
+                        ? t('users.table.unsuspendAria', { name: user.fullName })
+                        : t('users.table.suspendAria', { name: user.fullName })
+                    }
                     sx={{
                       minWidth: 0,
                       px: { xs: 0.5, sm: 1 },
@@ -215,7 +220,7 @@ export function UsersTable({
                       whiteSpace: 'nowrap',
                     }}
                   >
-                    {user.isSuspended ? 'رفع الإيقاف' : 'إيقاف'}
+                    {user.isSuspended ? t('users.table.unsuspend') : t('users.table.suspend')}
                   </Button>
                 </TableCell>
               </TableRow>

@@ -14,6 +14,8 @@ import {
 } from '@mui/material'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '../i18n'
 import { useSearchParams } from 'react-router-dom'
 import { getErrorMessage, getWriteErrorMessage, isApiError, isUncertainWrite } from '../api/errors'
 import { ADMIN_OVERVIEW_QUERY_KEY } from '../api/overviewApi'
@@ -37,6 +39,7 @@ import {
 import type { StatusFilter, VerificationFilters } from '../features/verifications/verificationFilters'
 
 export default function VerificationsPage() {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [searchParams, setSearchParams] = useSearchParams()
   const filters = useMemo(() => parseFilters(searchParams), [searchParams])
@@ -63,9 +66,8 @@ export default function VerificationsPage() {
   ]), [queryClient])
 
   const handleStale = useCallback((status: 404 | 409) => {
-    setReviewWarning(status === 409
-      ? 'تغيّر الطلب أو سبق اتخاذ قرار بشأنه. افتح السجل المحدّث لمراجعته مجددًا.'
-      : 'لم يعد المستند أو السجل متاحًا. تحقّق من القائمة المحدّثة.')
+    // i18n.t (not the hook's t) keeps this callback stable, so the open review dialog never re-fetches its image.
+    setReviewWarning(status === 409 ? i18n.t('verifications.staleConflict') : i18n.t('verifications.staleNotFound'))
     closeReview(false)
     void refreshReviewData()
   }, [closeReview, refreshReviewData])
@@ -118,7 +120,11 @@ export default function VerificationsPage() {
       }
       throw error
     }
-    setNotice(body.status === 'verified' ? 'تم اعتماد هوية ' + target.fullName + '.' : 'تم رفض هوية ' + target.fullName + '.')
+    setNotice(
+      body.status === 'verified'
+        ? t('verifications.noticeApproved', { name: target.fullName })
+        : t('verifications.noticeRejected', { name: target.fullName }),
+    )
     closeReview(false)
     void refreshReviewData()
   }
@@ -127,8 +133,8 @@ export default function VerificationsPage() {
 
   return (
     <>
-      <Box ref={queueHeading} tabIndex={-1} role="region" aria-label="قائمة توثيق الهويات">
-        <PageHeader title="توثيق هويات المزوّدين" description="مراجعة مستندات هوية مزوّدي الخدمة." />
+      <Box ref={queueHeading} tabIndex={-1} role="region" aria-label={t('verifications.regionAria')}>
+        <PageHeader title={t('verifications.title')} description={t('verifications.description')} />
       </Box>
       {reviewWarning && <Alert severity="warning" sx={{ mb: 2 }} onClose={() => setReviewWarning(null)}>{reviewWarning}</Alert>}
 
@@ -136,24 +142,24 @@ export default function VerificationsPage() {
         <Tabs
           value={filters.status}
           onChange={(_event, value: StatusFilter) => updateFilters({ status: value })}
-          aria-label="تصفية حسب حالة التوثيق"
+          aria-label={t('verifications.tabsAria')}
           variant="scrollable"
           allowScrollButtonsMobile
           sx={{ px: 2 }}
         >
           {STATUS_TABS.map((tab) => (
-            <Tab key={tab.value} label={tab.label} value={tab.value} />
+            <Tab key={tab.value} label={t(tab.labelKey)} value={tab.value} />
           ))}
         </Tabs>
         <Box sx={{ px: 2, py: 1.5, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>
-          <TextField select size="small" label="ترتيب تاريخ الرفع" value={filters.sort}
+          <TextField select size="small" label={t('verifications.sortLabel')} value={filters.sort}
             sx={{ minWidth: 190 }} disabled={verificationsQuery.data?.sortSupported === false}
             onChange={(event) => updateFilters({ sort: event.target.value === 'newest' ? 'newest' : 'oldest' })}>
-            <MenuItem value="oldest">الأقدم أولًا</MenuItem>
-            <MenuItem value="newest">الأحدث أولًا</MenuItem>
+            <MenuItem value="oldest">{t('verifications.oldest')}</MenuItem>
+            <MenuItem value="newest">{t('verifications.newest')}</MenuItem>
           </TextField>
           {verificationsQuery.data?.sortSupported === false && (
-            <Typography variant="body2" color="text.secondary">ترتيب تاريخ الرفع غير متاح حاليًا.</Typography>
+            <Typography variant="body2" color="text.secondary">{t('verifications.sortUnavailable')}</Typography>
           )}
         </Box>
       </Card>
@@ -162,7 +168,7 @@ export default function VerificationsPage() {
         <Box
           role="status"
           aria-busy="true"
-          aria-label="جارٍ تحميل طلبات التوثيق"
+          aria-label={t('verifications.loading')}
           sx={{ display: 'grid', gap: 1 }}
         >
           {Array.from({ length: 6 }, (_, i) => (
@@ -174,25 +180,25 @@ export default function VerificationsPage() {
           severity="error"
           action={
             <Button color="inherit" size="small" onClick={() => void verificationsQuery.refetch()}>
-              إعادة المحاولة
+              {t('common.retry')}
             </Button>
           }
         >
-          {getErrorMessage(verificationsQuery.error, 'تعذّر تحميل طلبات التوثيق.')}
+          {getErrorMessage(verificationsQuery.error, t('verifications.loadFailed'))}
         </Alert>
       ) : items.length === 0 ? (
         <Card sx={{ p: 5, textAlign: 'center' }}>
           <Typography variant="h3" component="h2" gutterBottom>
-            {filters.status === 'pending' ? 'لا توجد طلبات توثيق معلّقة' : 'لا يوجد مزوّدون في هذه القائمة'}
+            {filters.status === 'pending' ? t('verifications.emptyPending') : t('verifications.emptyOther')}
           </Typography>
           <Typography color="text.secondary" sx={{ mb: filters.status === 'all' ? 0 : 2 }}>
             {filters.status === 'pending'
-              ? 'سيظهر هنا المزوّدون الذين يرفعون هوية للمراجعة.'
-              : `لا يوجد مزوّدون بحالة «${activeTab?.label ?? ''}».`}
+              ? t('verifications.emptyPendingHint')
+              : t('verifications.emptyStatusHint', { status: activeTab ? t(activeTab.labelKey) : '' })}
           </Typography>
           {filters.status !== 'all' ? (
             <Button variant="outlined" onClick={() => updateFilters({ status: 'all' })}>
-              عرض الكل
+              {t('verifications.showAll')}
             </Button>
           ) : null}
         </Card>

@@ -3,6 +3,7 @@ import {
   TableHead, TableRow, Typography, useMediaQuery,
 } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
+import { useTranslation } from 'react-i18next'
 import type { ProviderVerificationItemResponse } from '../../api/types'
 import { formatDateTime } from '../../utils/format'
 import { VERIFICATION_COLORS, VERIFICATION_LABELS } from './verificationLabels'
@@ -13,23 +14,25 @@ interface VerificationQueueProps {
   onReview: (item: ProviderVerificationItemResponse, trigger: HTMLButtonElement) => void
 }
 
-function uploadDate(item: ProviderVerificationItemResponse) {
-  return item.submittedAt ? formatDateTime(item.submittedAt) : 'تاريخ الرفع غير معروف'
-}
-
 export function VerificationQueue({ items, disabled, onReview }: VerificationQueueProps) {
+  const { t } = useTranslation()
   const mobile = useMediaQuery(useTheme().breakpoints.down('sm'))
+
+  function uploadDate(item: ProviderVerificationItemResponse) {
+    return item.submittedAt ? formatDateTime(item.submittedAt) : t('verifications.unknownDate')
+  }
 
   function status(item: ProviderVerificationItemResponse) {
     return <Chip size="small" variant="outlined" color={VERIFICATION_COLORS[item.verificationStatus]}
-      label={VERIFICATION_LABELS[item.verificationStatus]} />
+      label={t(VERIFICATION_LABELS[item.verificationStatus])} />
   }
 
   function review(item: ProviderVerificationItemResponse) {
     return (
       <Button size="small" variant="outlined" disabled={disabled}
-        aria-label={'مراجعة ' + item.fullName} onClick={(event) => onReview(item, event.currentTarget)}>
-        مراجعة
+        aria-label={t('verifications.queue.reviewAria', { name: item.fullName })}
+        onClick={(event) => onReview(item, event.currentTarget)}>
+        {t('verifications.queue.review')}
       </Button>
     )
   }
@@ -37,7 +40,7 @@ export function VerificationQueue({ items, disabled, onReview }: VerificationQue
   if (mobile) {
     return (
       <Card>
-        <Stack component="ul" aria-label="طلبات التوثيق" divider={<Divider component="li" aria-hidden="true" />}
+        <Stack component="ul" aria-label={t('verifications.queue.aria')} divider={<Divider component="li" aria-hidden="true" />}
           sx={{ m: 0, p: 0, listStyle: 'none' }}>
           {items.map((item) => (
             <Box component="li" key={item.userId} sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto',
@@ -58,14 +61,14 @@ export function VerificationQueue({ items, disabled, onReview }: VerificationQue
 
   return (
     <TableContainer component={Card}>
-      <Table size="small" aria-label="طلبات التوثيق">
+      <Table size="small" aria-label={t('verifications.queue.aria')}>
         <TableHead>
           <TableRow>
-            <TableCell>المزوّد</TableCell>
-            <TableCell>المدينة</TableCell>
-            <TableCell>الحالة</TableCell>
-            <TableCell>تاريخ رفع الهوية</TableCell>
-            <TableCell>الإجراء</TableCell>
+            <TableCell>{t('verifications.queue.provider')}</TableCell>
+            <TableCell>{t('verifications.queue.city')}</TableCell>
+            <TableCell>{t('verifications.queue.status')}</TableCell>
+            <TableCell>{t('verifications.queue.uploadedAt')}</TableCell>
+            <TableCell>{t('verifications.queue.action')}</TableCell>
           </TableRow>
         </TableHead>
         <TableBody>

@@ -1,3 +1,5 @@
+import i18n from '../i18n'
+
 export interface ApiErrorDetail {
   field?: string
   message?: string
@@ -31,7 +33,7 @@ export function apiErrorFromResponse(status: number, body: unknown): ApiError {
   const envelope = isRecord(body) && isRecord(body.error) ? body.error : undefined
   const code = typeof envelope?.code === 'string' ? envelope.code : 'HTTP_ERROR'
   const message =
-    typeof envelope?.message === 'string' ? envelope.message : `فشل الطلب (${status}).`
+    typeof envelope?.message === 'string' ? envelope.message : i18n.t('errors.requestFailed', { status })
   const details: ApiErrorDetail[] = Array.isArray(envelope?.details)
     ? envelope.details.filter(isRecord).map((d) => ({
         field: typeof d.field === 'string' ? d.field : undefined,
@@ -41,8 +43,8 @@ export function apiErrorFromResponse(status: number, body: unknown): ApiError {
   return new ApiError(status, code, message, details)
 }
 
-export function getErrorMessage(error: unknown, fallback = 'حدث خطأ غير متوقع، يرجى المحاولة مرة أخرى.'): string {
-  return isApiError(error) ? error.message : fallback
+export function getErrorMessage(error: unknown, fallback?: string): string {
+  return isApiError(error) ? error.message : (fallback ?? i18n.t('errors.unexpected'))
 }
 
 export function isUncertainWrite(error: unknown): boolean {
@@ -53,6 +55,6 @@ export function isUncertainWrite(error: unknown): boolean {
 
 export function getWriteErrorMessage(error: unknown): string {
   return isUncertainWrite(error)
-    ? 'تعذّر تأكيد نتيجة الإجراء. تحقّق من البيانات بعد تحديثها قبل المحاولة مجددًا.'
+    ? i18n.t('errors.uncertainWrite')
     : getErrorMessage(error)
 }

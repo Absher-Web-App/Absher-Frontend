@@ -18,6 +18,7 @@ import { UI_COLORS } from '../theme/brand'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pencil, Plus } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { CATEGORIES_QUERY_KEY, createCategory, listCategories, updateCategory } from '../api/categoriesApi'
 import { getErrorMessage, getWriteErrorMessage, isApiError, isUncertainWrite } from '../api/errors'
 import type { CategoryResponse } from '../api/types'
@@ -25,11 +26,15 @@ import { ConfirmDialog } from '../components/ConfirmDialog'
 import { PageHeader } from '../components/PageHeader'
 import { CategoryFormDialog } from '../features/categories/CategoryFormDialog'
 import type { CategoryFormSubmit } from '../features/categories/CategoryFormDialog'
+import { useLanguage } from '../i18n/useLanguage'
+import { primaryCategoryName } from '../utils/categoryName'
 
 
 type FormState = { open: false } | { open: true; category: CategoryResponse | null }
 
 export default function CategoriesPage() {
+  const { t } = useTranslation()
+  const { language } = useLanguage()
   const queryClient = useQueryClient()
   const [form, setForm] = useState<FormState>({ open: false })
   const [toggleTarget, setToggleTarget] = useState<CategoryResponse | null>(null)
@@ -44,7 +49,7 @@ export default function CategoriesPage() {
     onSuccess: async (_saved, submit) => {
       await queryClient.invalidateQueries({ queryKey: CATEGORIES_QUERY_KEY })
       setForm({ open: false })
-      setNotice(submit.mode === 'create' ? 'تم إنشاء الفئة.' : 'تم تحديث الفئة.')
+      setNotice(submit.mode === 'create' ? t('categories.noticeCreated') : t('categories.noticeUpdated'))
     },
     onError: (error) => {
       if (!isUncertainWrite(error)) return
@@ -59,7 +64,7 @@ export default function CategoriesPage() {
     onSuccess: async (saved) => {
       await queryClient.invalidateQueries({ queryKey: CATEGORIES_QUERY_KEY })
       setToggleTarget(null)
-      setNotice(saved.isActive ? 'تم تفعيل الفئة.' : 'تم تعطيل الفئة.')
+      setNotice(saved.isActive ? t('categories.noticeEnabled') : t('categories.noticeDisabled'))
     },
     onError: (error) => {
       setToggleError(getWriteErrorMessage(error))
@@ -83,19 +88,20 @@ export default function CategoriesPage() {
   }
 
   const activating = toggleTarget ? !toggleTarget.isActive : false
+  const displayName = (category: CategoryResponse) => primaryCategoryName(category, language)
 
   return (
     <>
       <PageHeader
-        title="فئات الخدمات"
-        description="فئات الخدمات المتاحة على المنصة."
+        title={t('categories.title')}
+        description={t('categories.description')}
         actions={
           <Button
             variant="contained"
             startIcon={<Plus size={18} />}
             onClick={() => setForm({ open: true, category: null })}
           >
-            إضافة فئة
+            {t('categories.add')}
           </Button>
         }
       />
@@ -110,7 +116,7 @@ export default function CategoriesPage() {
 
       <Card>
         {categoriesQuery.isPending ? (
-          <Box sx={{ p: 2 }} aria-busy="true" aria-label="جارٍ تحميل الفئات">
+          <Box sx={{ p: 2 }} aria-busy="true" aria-label={t('categories.loading')}>
             {Array.from({ length: 5 }, (_, i) => (
               <Skeleton key={i} variant="rounded" height={44} sx={{ mb: 1.5 }} />
             ))}
@@ -121,23 +127,23 @@ export default function CategoriesPage() {
               severity="error"
               action={
                 <Button color="inherit" size="small" onClick={() => void categoriesQuery.refetch()}>
-                  إعادة المحاولة
+                  {t('common.retry')}
                 </Button>
               }
             >
-              {getErrorMessage(categoriesQuery.error, 'تعذّر تحميل الفئات.')}
+              {getErrorMessage(categoriesQuery.error, t('categories.loadFailed'))}
             </Alert>
           </Box>
         ) : categories.length === 0 ? (
           <Box sx={{ p: 5, textAlign: 'center' }}>
             <Typography variant="h3" component="h2" gutterBottom>
-              لا توجد فئات بعد
+              {t('categories.empty')}
             </Typography>
             <Typography color="text.secondary" sx={{ mb: 2 }}>
-              أضف أول فئة خدمة للبدء.
+              {t('categories.emptyHint')}
             </Typography>
             <Button variant="contained" onClick={() => setForm({ open: true, category: null })}>
-              إضافة فئة
+              {t('categories.add')}
             </Button>
           </Box>
         ) : (
@@ -149,7 +155,7 @@ export default function CategoriesPage() {
   }}
 >
   <Table
-    aria-label="فئات الخدمات"
+    aria-label={t('categories.table.aria')}
     sx={{
       width: '100%',
       tableLayout: 'fixed',
@@ -173,7 +179,7 @@ export default function CategoriesPage() {
     <TableHead>
       <TableRow>
         <TableCell sx={{ width: { xs: '30%', md: '19%' } }}>
-          الاسم بالعربية
+          {t('categories.table.nameAr')}
         </TableCell>
 
         <TableCell
@@ -185,7 +191,7 @@ export default function CategoriesPage() {
             width: '19%',
           }}
         >
-          الاسم بالإنجليزية
+          {t('categories.table.nameEn')}
         </TableCell>
 
         <TableCell
@@ -194,7 +200,7 @@ export default function CategoriesPage() {
             width: '17%',
           }}
         >
-          المعرّف النصي
+          {t('categories.table.slug')}
         </TableCell>
 
         <TableCell
@@ -202,7 +208,7 @@ export default function CategoriesPage() {
             width: { xs: '17%', sm: '15%', md: '13%' },
           }}
         >
-          الأيقونة
+          {t('categories.table.icon')}
         </TableCell>
 
         <TableCell
@@ -210,7 +216,7 @@ export default function CategoriesPage() {
             width: { xs: '23%', md: '14%' },
           }}
         >
-          الحالة
+          {t('categories.table.status')}
         </TableCell>
 
         <TableCell
@@ -219,7 +225,7 @@ export default function CategoriesPage() {
             width: { xs: '30%', md: '18%' },
           }}
         >
-          الإجراءات
+          {t('categories.table.actions')}
         </TableCell>
       </TableRow>
     </TableHead>
@@ -263,7 +269,7 @@ export default function CategoriesPage() {
           <TableCell>
             <Chip
               size="small"
-              label={category.isActive ? 'مفعّلة' : 'معطّلة'}
+              label={category.isActive ? t('categories.table.enabled') : t('categories.table.disabled')}
               color={category.isActive ? 'success' : 'default'}
               variant={category.isActive ? 'filled' : 'outlined'}
               sx={{
@@ -292,7 +298,7 @@ export default function CategoriesPage() {
                 color="inherit"
                 startIcon={<Pencil size={14} />}
                 onClick={() => setForm({ open: true, category })}
-                aria-label={`تعديل ${category.nameAr}`}
+                aria-label={t('categories.table.editAria', { name: displayName(category) })}
                  sx={{
                  minWidth: 0,
                    px: { xs: 0.75, sm: 1.25 },
@@ -305,7 +311,7 @@ export default function CategoriesPage() {
                     },
                     }}
               >
-                تعديل
+                {t('categories.table.edit')}
               </Button>
 
               <Button
@@ -313,7 +319,11 @@ export default function CategoriesPage() {
                 variant="outlined"
                 color={category.isActive ? 'error' : 'success'}
                 onClick={() => openToggle(category)}
-                aria-label={`${category.isActive ? 'تعطيل' : 'تفعيل'} ${category.nameAr}`}
+                aria-label={
+                  category.isActive
+                    ? t('categories.table.disableAria', { name: displayName(category) })
+                    : t('categories.table.enableAria', { name: displayName(category) })
+                }
                 sx={{
                   minWidth: 0,
                   px: { xs: 0.75, sm: 1 },
@@ -321,7 +331,7 @@ export default function CategoriesPage() {
                   whiteSpace: 'nowrap',
                 }}
               >
-                {category.isActive ? 'تعطيل' : 'تفعيل'}
+                {category.isActive ? t('categories.table.disable') : t('categories.table.enable')}
               </Button>
             </Box>
           </TableCell>
@@ -347,15 +357,15 @@ export default function CategoriesPage() {
 
       <ConfirmDialog
         open={toggleTarget !== null}
-        title={activating ? 'تفعيل الفئة؟' : 'تعطيل الفئة؟'}
+        title={activating ? t('categories.toggle.enableTitle') : t('categories.toggle.disableTitle')}
         message={
           toggleTarget
-            ? activating
-              ? `ستصبح الفئة «${toggleTarget.nameAr}» مفعّلة مجددًا ومتاحة لطلبات الخدمة الجديدة.`
-              : `سيتم تعطيل الفئة «${toggleTarget.nameAr}» ولن تكون متاحة لطلبات الخدمة الجديدة.`
+            ? t(activating ? 'categories.toggle.enableBody' : 'categories.toggle.disableBody', {
+                name: displayName(toggleTarget),
+              })
             : ''
         }
-        confirmLabel={activating ? 'تفعيل' : 'تعطيل'}
+        confirmLabel={activating ? t('categories.toggle.enableConfirm') : t('categories.toggle.disableConfirm')}
         confirmColor={activating ? 'success' : 'error'}
         loading={toggleMutation.isPending}
         onConfirm={confirmToggle}

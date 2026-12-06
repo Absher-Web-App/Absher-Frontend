@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { NavLink } from 'react-router-dom'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { useAuth } from '../auth/useAuth'
@@ -41,6 +42,7 @@ export function SidebarNav({
   showCloseButton = false,
   compact = false,
 }: SidebarNavProps) {
+  const { t } = useTranslation()
   const { user, signOut } = useAuth()
 
   const [logoutOpen, setLogoutOpen] = useState(false)
@@ -80,7 +82,7 @@ export function SidebarNav({
         >
           <IconButton
             onClick={onNavigate}
-            aria-label="إغلاق قائمة التنقل"
+            aria-label={t('nav.closeAria')}
             sx={{
               color: UI_COLORS.onSidebar,
               width: 40,
@@ -99,7 +101,7 @@ export function SidebarNav({
       {/* Navigation */}
       <Box
         component="nav"
-        aria-label="التنقل الرئيسي"
+        aria-label={t('nav.mainAria')}
         sx={{
           flex: 1,
           py: 3,
@@ -118,6 +120,7 @@ export function SidebarNav({
         >
           {NAV_ITEMS.map((item) => {
             const Icon = NAV_ICONS[item.path]
+            const label = t(item.labelKey)
 
             return (
               <li key={item.path}>
@@ -129,8 +132,8 @@ export function SidebarNav({
                   onMouseEnter={() => prefetchRoute(item.path)}
                   onFocus={() => prefetchRoute(item.path)}
                   onTouchStart={() => prefetchRoute(item.path)}
-                  aria-label={compact ? item.label : undefined}
-                  title={compact ? item.label : undefined}
+                  aria-label={compact ? label : undefined}
+                  title={compact ? label : undefined}
                   sx={{
                     display: 'flex',
                     alignItems: 'center',
@@ -204,7 +207,7 @@ export function SidebarNav({
                         : 'inline',
                     }}
                   >
-                    {item.label}
+                    {label}
                   </Box>
                 </ButtonBase>
               </li>
@@ -241,8 +244,8 @@ export function SidebarNav({
 </Typography>
         <ButtonBase
           onClick={() => setLogoutOpen(true)}
-          aria-label="تسجيل الخروج"
-          title="تسجيل الخروج"
+          aria-label={t('nav.logout')}
+          title={t('nav.logout')}
           sx={{
             display: 'flex',
             alignItems: 'center',
@@ -261,16 +264,16 @@ export function SidebarNav({
         >
           <LogOut size={20} strokeWidth={2} style={{ flexShrink: 0 }} />
           <Box component="span" sx={{ display: compact ? { sm: 'none', md: 'inline' } : 'inline' }}>
-            تسجيل الخروج
+            {t('nav.logout')}
           </Box>
         </ButtonBase>
       </Box>
 
       <ConfirmDialog
         open={logoutOpen}
-        title="تسجيل الخروج"
-        message="هل أنت متأكد من رغبتك في تسجيل الخروج؟"
-        confirmLabel="تسجيل الخروج"
+        title={t('nav.logout')}
+        message={t('nav.logoutConfirm')}
+        confirmLabel={t('nav.logout')}
         confirmColor="error"
         loading={loggingOut}
         onConfirm={() => void handleConfirmLogout()}

@@ -10,7 +10,10 @@ import {
   TableRow,
 } from '@mui/material'
 
+import { useTranslation } from 'react-i18next'
 import type { AdminPostItemResponse } from '../../api/types'
+import { useLanguage } from '../../i18n/useLanguage'
+import { primaryCategoryName, secondaryCategoryName } from '../../utils/categoryName'
 import { formatNumber } from '../../utils/format'
 import { StatusChips } from './StatusChips'
 
@@ -20,6 +23,8 @@ interface RequestsTableProps {
 }
 
 export function RequestsTable({ requests, onOpen }: RequestsTableProps) {
+  const { t } = useTranslation()
+  const { language } = useLanguage()
   const cellSx = {
     px: { xs: 1, sm: 1.5, md: 2 },
     py: { xs: 1.5, sm: 1.75, md: 2 },
@@ -41,7 +46,7 @@ export function RequestsTable({ requests, onOpen }: RequestsTableProps) {
       }}
     >
       <Table
-        aria-label="طلبات الخدمة"
+        aria-label={t('requests.table.aria')}
         sx={{
           width: '100%',
           tableLayout: 'fixed',
@@ -87,12 +92,12 @@ export function RequestsTable({ requests, onOpen }: RequestsTableProps) {
       >
         <TableHead>
           <TableRow>
-            <TableCell>الفئة</TableCell>
-            <TableCell>العميل</TableCell>
-            <TableCell>المدينة / الحي</TableCell>
-            <TableCell align="center">الحد الأقصى للسعر</TableCell>
-            <TableCell>الحالة</TableCell>
-            <TableCell align="center">التفاصيل</TableCell>
+            <TableCell>{t('requests.table.category')}</TableCell>
+            <TableCell>{t('requests.table.client')}</TableCell>
+            <TableCell>{t('requests.table.cityArea')}</TableCell>
+            <TableCell align="center">{t('requests.table.maxPrice')}</TableCell>
+            <TableCell>{t('requests.table.status')}</TableCell>
+            <TableCell align="center">{t('requests.table.details')}</TableCell>
           </TableRow>
         </TableHead>
 
@@ -105,19 +110,19 @@ export function RequestsTable({ requests, onOpen }: RequestsTableProps) {
               sx={{ cursor: 'pointer' }}
             >
               <TableCell sx={{ fontWeight: 700 }}>
-                {request.category.nameAr}
+                {primaryCategoryName(request.category, language)}
 
                 <Box
                   component="span"
-                  dir="ltr"
+                  dir={language === 'en' ? 'rtl' : 'ltr'}
                   sx={{
                     display: 'block',
                     fontWeight: 400,
                     color: 'text.secondary',
-                    textAlign: 'right',
+                    textAlign: 'start',
                   }}
                 >
-                  {request.category.nameEn}
+                  {secondaryCategoryName(request.category, language)}
                 </Box>
               </TableCell>
 
@@ -180,9 +185,12 @@ export function RequestsTable({ requests, onOpen }: RequestsTableProps) {
                     event.stopPropagation()
                     onOpen(request)
                   }}
-                  aria-label={`عرض تفاصيل طلب ${request.category.nameAr} للعميل ${request.clientName}`}
+                  aria-label={t('requests.table.viewDetailsAria', {
+                    category: primaryCategoryName(request.category, language),
+                    client: request.clientName,
+                  })}
                 >
-                  عرض
+                  {t('common.view')}
                 </Button>
               </TableCell>
             </TableRow>
@@ -191,7 +199,7 @@ export function RequestsTable({ requests, onOpen }: RequestsTableProps) {
           {requests.length === 0 && (
             <TableRow>
               <TableCell colSpan={6} align="center">
-                لا توجد طلبات.
+                {t('requests.table.none')}
               </TableCell>
             </TableRow>
           )}
