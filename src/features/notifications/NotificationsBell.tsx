@@ -10,7 +10,7 @@ import { bellIconPath, notificationDestination, notificationPresentation } from 
 import { useMarkAllNotificationsRead, useMarkNotificationRead, useNotifications } from './notifications.queries'
 import type { NotificationItem, NotificationsAccount } from './notifications.types'
 import './NotificationsBell.css'
-import { notificationContent } from './notifications.content'
+import { notificationActor, notificationContent } from './notifications.content'
 
 const pageSize = 10
 
@@ -21,6 +21,13 @@ function NotificationIcon({ size, path }: { size: number; path: string }) {
       <path d={path} />
     </svg>
   )
+}
+
+/** Renders the message with the acting user's name in bold. */
+function NotificationMessage({ text, actor }: { text: string; actor: string | null }) {
+  const at = actor ? text.indexOf(actor) : -1
+  if (!actor || at < 0) return text
+  return <>{text.slice(0, at)}<strong className="notifications-actor" dir="auto">{actor}</strong>{text.slice(at + actor.length)}</>
 }
 
 function NotificationRow({ item, onOpen }: { item: NotificationItem; onOpen: (item: NotificationItem) => void }) {
@@ -35,7 +42,7 @@ function NotificationRow({ item, onOpen }: { item: NotificationItem; onOpen: (it
         <span className="notifications-copy">
           <span className="notifications-kind">{label}</span>
           <strong dir="auto">{title}</strong>
-          <span className="notifications-message" dir="auto">{body}</span>
+          <span className="notifications-message" dir="auto"><NotificationMessage text={body} actor={notificationActor(item)} /></span>
           <time dateTime={item.createdAt}>{formatDate.format(new Date(item.createdAt))}</time>
         </span>
         <span className="notifications-state" role="img" aria-label={item.isRead ? tr('مقروء', 'Read') : tr('غير مقروء', 'Unread')} />
@@ -178,7 +185,7 @@ function Inbox({ account }: { account: NotificationsAccount }) {
       </section>}
       <div className={toast ? 'notifications-toast' : undefined}>
         <div role="status" aria-live="polite" aria-atomic="true">
-          {toastContent && <><strong dir="auto">{toastContent.title}</strong><p dir="auto">{toastContent.body}</p></>}
+          {toastContent && <><strong dir="auto">{toastContent.title}</strong><p dir="auto"><NotificationMessage text={toastContent.body} actor={notificationActor(toast)} /></p></>}
         </div>
         {toast && <div className="notifications-toast-actions">
           <button type="button" onClick={() => openNotification(toast)}>{tr('عرض الإشعار', 'View notification')}</button>

@@ -42,6 +42,16 @@ test('Arabic notification messages preserve amounts, sender names and verificati
   assert.match(arabic('provider.verification_updated', 'Your provider verification was approved.'), /الموافقة/)
 })
 
+test('notifications name the user who acted when the gateway sends actorName', async t => {
+  const h = await domHarness(t)
+  const { notificationContent } = await h.load('features/notifications/notifications.content.ts')
+  const accepted = notification(1, { type: 'offer.accepted', title: 'Offer accepted', body: 'Your offer was accepted.', actorName: 'Sara' })
+  assert.equal(notificationContent(accepted, 'en').body, 'Sara accepted your offer.')
+  assert.equal(notificationContent(accepted, 'ar').body, 'قبل Sara عرضك.')
+  const anonymous = { ...accepted, actorName: null }
+  assert.equal(notificationContent(anonymous, 'en').body, 'Your offer was accepted.')
+})
+
 async function setup(t) {
   const h = await domHarness(t, { mock: false })
   const { queryKeys } = await h.load('shared/lib/queryKeys.ts')

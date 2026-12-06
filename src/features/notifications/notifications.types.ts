@@ -13,6 +13,8 @@ export const NotificationItemSchema = z.object({
   type: z.string().min(1),
   title: z.string(),
   body: z.string(),
+  // Display name of the user whose action triggered the notification, when the gateway provides it.
+  actorName: z.string().trim().min(1).nullish().catch(null),
   postId: z.uuid().nullable(),
   isRead: z.boolean(),
   readAt: dateTime.nullable(),

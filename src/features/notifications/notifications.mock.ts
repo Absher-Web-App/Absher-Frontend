@@ -5,13 +5,13 @@ const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).
 
 const seed: Record<NotificationsAccount['role'], Omit<NotificationItem, 'id' | 'createdAt' | 'readAt' | 'isRead' | 'postId'>[]> = {
   client: [
-    { type: 'offer.created', title: 'New offer received', body: 'You received a new offer on your Delivery request.' },
-    { type: 'chat.message_received', title: 'New chat message', body: 'Your counterparty sent you a message about your request.' },
+    { type: 'offer.created', title: 'New offer received', body: 'You received a new offer of 65 SYP on your Delivery request.', actorName: 'Omar' },
+    { type: 'chat.message_received', title: 'New chat message', body: 'Omar sent you a message about your Delivery request.' },
     { type: 'job.completed', title: 'Job completed', body: 'The client marked the job as completed.' },
   ],
   provider: [
-    { type: 'offer.accepted', title: 'Offer accepted', body: 'Your offer was accepted.' },
-    { type: 'chat.message_received', title: 'New chat message', body: 'Your counterparty sent you a message about your request.' },
+    { type: 'offer.accepted', title: 'Offer accepted', body: 'Your offer was accepted.', actorName: 'Sara' },
+    { type: 'chat.message_received', title: 'New chat message', body: 'Sara sent you a message about your Delivery request.' },
     { type: 'provider.verification_updated', title: 'Verification updated', body: 'Your provider verification was approved.' },
   ],
 }

@@ -5,6 +5,7 @@
   --notice-ink: var(--landing-ink, #051628);
   --notice-accent: var(--brand-emerald, #378e5b);
   --notice-line: color-mix(in srgb, var(--notice-ink) 13%, white);
+  --notice-frame: #e2e5e9;
   --notice-tint: color-mix(in srgb, var(--brand-lime, #a6e66b) 14%, white);
   color: var(--notice-ink);
 }
@@ -80,10 +81,10 @@
   box-sizing: border-box;
   width: min(28rem, calc(100vw - 2rem));
   overflow-wrap: anywhere;
-  border: 1px solid var(--notice-line);
+  border: 1px solid var(--notice-frame);
   border-radius: 1rem;
   background: white;
-  box-shadow: 0 12px 38px rgb(5 22 40 / 13%);
+  box-shadow: 0 4px 10px rgb(5 22 40 / 6%), 0 18px 44px rgb(5 22 40 / 16%);
   color: var(--notice-ink);
   text-align: start;
   font: inherit;
@@ -168,6 +169,7 @@
 .notifications-copy { display: grid; gap: 0.28rem; }
 .notifications-kind, .notifications-row time { color: var(--landing-muted, #5b6670); font-size: 0.78rem; }
 .notifications-message { border: 1px solid var(--notice-line); border-radius: 0.5rem; padding: 0.5rem 0.7rem; background: white; line-height: 1.55; }
+.notifications-actor { font-weight: 700; }
 .notifications-state { margin-top: 0.45rem; width: 0.56rem; height: 0.56rem; border-radius: 50%; }
 [data-unread="true"] .notifications-state { background: var(--notice-accent); }
 .notifications-footer, .notifications-pages, .notifications-toast-actions {
