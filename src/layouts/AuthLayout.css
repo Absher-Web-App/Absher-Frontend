@@ -200,14 +200,24 @@
   opacity: 1;
 }
 
-/* Emails read left to right once typed; on Arabic pages they stay right-aligned like the placeholder. */
-.auth-control input[type='email']:not(:placeholder-shown) {
-  direction: ltr;
+.auth-field:has(input[type='email']) .auth-label,
+.auth-control input[type='email'] {
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.auth-control input[type='email'] {
+  direction: inherit;
   text-align: left;
 }
 
-:root[dir='rtl'] .auth-control input[type='email']:not(:placeholder-shown) {
+/* Keep the Arabic placeholder next to the icon and the address itself readable left to right. */
+:root[dir='rtl'] .auth-control input[type='email'] {
   text-align: right;
+}
+
+.auth-control input[type='email']:not(:placeholder-shown) {
+  direction: ltr;
 }
 
 .auth-icon {
