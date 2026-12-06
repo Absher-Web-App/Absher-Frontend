@@ -10,6 +10,7 @@ import { bellIconPath, notificationDestination, notificationPresentation } from 
 import { useMarkAllNotificationsRead, useMarkNotificationRead, useNotifications } from './notifications.queries'
 import type { NotificationItem, NotificationsAccount } from './notifications.types'
 import './NotificationsBell.css'
+import { notificationContent } from './notifications.content'
 
 const pageSize = 10
 
@@ -23,19 +24,21 @@ function NotificationIcon({ size, path }: { size: number; path: string }) {
 }
 
 function NotificationRow({ item, onOpen }: { item: NotificationItem; onOpen: (item: NotificationItem) => void }) {
-  const { tr, locale } = useLang()
+  const { tr, locale, lang } = useLang()
   const formatDate = useMemo(() => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }), [locale])
   const { label, iconPath } = notificationPresentation(item.type)
+  const { title, body } = notificationContent(item, lang)
   return (
     <li data-unread={!item.isRead}>
       <button className="notifications-row" type="button" onClick={() => onOpen(item)}>
-        <span className="notifications-meta">
-          <span className="notifications-kind"><NotificationIcon size={15} path={iconPath} />{label}</span>
-          <span>{item.isRead ? tr('مقروء', 'Read') : tr('غير مقروء', 'Unread')}</span>
+        <span className="notifications-symbol"><NotificationIcon size={20} path={iconPath} /></span>
+        <span className="notifications-copy">
+          <span className="notifications-kind">{label}</span>
+          <strong dir="auto">{title}</strong>
+          <span className="notifications-message" dir="auto">{body}</span>
+          <time dateTime={item.createdAt}>{formatDate.format(new Date(item.createdAt))}</time>
         </span>
-        <strong>{item.title}</strong>
-        <span>{item.body}</span>
-        <time dateTime={item.createdAt}>{formatDate.format(new Date(item.createdAt))}</time>
+        <span className="notifications-state" role="img" aria-label={item.isRead ? tr('مقروء', 'Read') : tr('غير مقروء', 'Unread')} />
       </button>
     </li>
   )
@@ -43,7 +46,7 @@ function NotificationRow({ item, onOpen }: { item: NotificationItem; onOpen: (it
 
 function Inbox({ account }: { account: NotificationsAccount }) {
   const navigate = useNavigate()
-  const { tr } = useLang()
+  const { tr, lang } = useLang()
   const container = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLElement>(null)
@@ -60,6 +63,7 @@ function Inbox({ account }: { account: NotificationsAccount }) {
   const inboxCooldown = useRetryAfter(inbox.error)
   const readAllCooldown = useRetryAfter(readAll.error)
   const unread = inbox.data?.unreadCount ?? 0
+  const toastContent = toast && notificationContent(toast, lang)
 
   const showLiveNotification = useEffectEvent((item: NotificationItem) => {
     if (!open) setToast(item)
@@ -131,13 +135,15 @@ function Inbox({ account }: { account: NotificationsAccount }) {
         role="dialog" aria-labelledby={headingId} tabIndex={-1}>
         <header className="notifications-header">
           <h2 id={headingId}>{tr('الإشعارات', 'Notifications')}</h2>
-          <button type="button" disabled={unread === 0 || read.isPending || readAll.isPending || readAllCooldown.blocked}
-            onClick={() => readAll.mutate()}>{tr('تحديد الكل كمقروء', 'Mark all as read')}</button>
+          <button type="button" className="notifications-close" onClick={closePanel} aria-label={tr('إغلاق', 'Close')}>
+            <NotificationIcon size={18} path="m6 6 12 12M18 6 6 18" />
+          </button>
           <div className="notifications-filters" role="group" aria-label={tr('تصفية الإشعارات', 'Filter notifications')}>
             <button type="button" aria-pressed={!unreadOnly} onClick={() => selectFilter(false)}>{tr('الكل', 'All')}</button>
-            <button type="button" aria-pressed={unreadOnly} onClick={() => selectFilter(true)}>{tr('غير المقروءة فقط', 'Unread only')}</button>
+            <button type="button" aria-pressed={unreadOnly} onClick={() => selectFilter(true)}>{tr('غير المقروءة', 'Unread')} <span>{unread}</span></button>
           </div>
         </header>
+        <div className="notifications-scroll">
         {read.isError && <p role="alert">{tr('تعذّر تحديد الإشعار كمقروء. اختره مجددًا للمحاولة.', 'Could not mark the notification as read. Select it to try again.')}</p>}
         {readAll.isError && <p role="alert">{tr('تعذّر تحديد كل الإشعارات كمقروءة. حاول مجددًا.', 'Could not mark all notifications as read. Try again.')}</p>}
         {readAllCooldown.blocked && <p role="status">{tr(`حاول مجددًا بعد ${readAllCooldown.seconds} ثانية.`, `Try again in ${readAllCooldown.seconds} seconds.`)}</p>}
@@ -159,15 +165,20 @@ function Inbox({ account }: { account: NotificationsAccount }) {
             {pageData.data.map(item => <NotificationRow key={item.id} item={item} onOpen={openNotification} />)}
           </ul>
         )}
-        {pageData && (page > 1 || nextAvailable) && <footer className="notifications-pages">
+        </div>
+        <footer className="notifications-footer">
+          <button className="notifications-mark" type="button" disabled={unread === 0 || read.isPending || readAll.isPending || readAllCooldown.blocked}
+            onClick={() => readAll.mutate()}><NotificationIcon size={17} path="m2 12 4 4L17 5m-7 11 2 2L23 7" />{tr('تحديد الكل كمقروء', 'Mark all as read')}</button>
+        {pageData && (page > 1 || nextAvailable) && <div className="notifications-pages">
           <button type="button" disabled={page === 1} onClick={() => setPage(current => current - 1)}>{tr('السابق', 'Previous')}</button>
           <span>{tr('صفحة', 'Page')} {page}</span>
           <button type="button" disabled={!nextAvailable} onClick={() => setPage(current => current + 1)}>{tr('التالي', 'Next')}</button>
-        </footer>}
+        </div>}
+        </footer>
       </section>}
       <div className={toast ? 'notifications-toast' : undefined}>
         <div role="status" aria-live="polite" aria-atomic="true">
-          {toast && <><strong>{toast.title}</strong><p>{toast.body}</p></>}
+          {toastContent && <><strong dir="auto">{toastContent.title}</strong><p dir="auto">{toastContent.body}</p></>}
         </div>
         {toast && <div className="notifications-toast-actions">
           <button type="button" onClick={() => openNotification(toast)}>{tr('عرض الإشعار', 'View notification')}</button>

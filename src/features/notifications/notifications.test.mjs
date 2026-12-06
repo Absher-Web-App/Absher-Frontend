@@ -32,6 +32,16 @@ function page(data = [], options = {}) {
   return { data, page: 1, limit: 10, total: data.length, unreadCount: data.filter(item => !item.isRead).length, ...options }
 }
 
+test('Arabic notification messages preserve amounts, sender names and verification reasons', async t => {
+  const h = await domHarness(t)
+  const { notificationContent } = await h.load('features/notifications/notifications.content.ts')
+  const arabic = (type, body) => notificationContent(notification(1, { type, body }), 'ar').body
+  assert.match(arabic('offer.created', 'You received a new offer of 65 SYP on your Car Wash request.'), /65 ل\.س\..*غسيل السيارة/)
+  assert.match(arabic('chat.message_received', 'Sara sent you a message about your Delivery request.'), /Sara.*التوصيل/)
+  assert.match(arabic('provider.verification_updated', 'Your provider verification was rejected. Reason: صورة غير واضحة'), /رُفض.*صورة غير واضحة/)
+  assert.match(arabic('provider.verification_updated', 'Your provider verification was approved.'), /الموافقة/)
+})
+
 async function setup(t) {
   const h = await domHarness(t, { mock: false })
   const { queryKeys } = await h.load('shared/lib/queryKeys.ts')
@@ -277,7 +287,7 @@ test('the mounted client bell adapts polling, receives a message notification an
   assert.equal(bell.getAttribute('aria-haspopup'), 'dialog')
   assert.equal(bell.getAttribute('aria-expanded'), 'false')
   await h.waitFor(() => bell.getAttribute('aria-label') === 'الإشعارات (1 غير مقروءة)')
-  assert.match(h.find('.notifications-toast [role="status"][aria-live="polite"]').textContent, /New message/)
+  assert.match(h.find('.notifications-toast [role="status"][aria-live="polite"]').textContent, /رسالة جديدة/)
   assert.equal(h.find('.notifications-count').getAttribute('data-live'), 'true')
 
   await h.click('.notifications-bell')
@@ -285,7 +295,12 @@ test('the mounted client bell adapts polling, receives a message notification an
   const panel = h.find('[role="dialog"]')
   assert.equal(bell.getAttribute('aria-expanded'), 'true')
   assert.equal(h.dom.window.document.activeElement, panel)
-  assert.match(panel.textContent, /رسالة.*غير مقروء.*New message/s)
+  assert.match(panel.textContent, /رسالة جديدة.*وصلتك رسالة جديدة بخصوص طلبك/s)
+  assert.ok(h.find('.notifications-state[aria-label="غير مقروء"]'))
+  const { setLang } = await h.load('shared/i18n/i18n.ts')
+  await h.act(async () => setLang('en'))
+  assert.match(panel.textContent, /New message.*You have a new message/s)
+  await h.act(async () => setLang('ar'))
   assert.equal(h.find('.notifications-toast'), null)
 
   await h.act(async () => panel.dispatchEvent(new h.dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
@@ -346,7 +361,7 @@ test('the mounted provider bell filters and paginates, retries errors and marks 
   await h.render(() => createElement(MemoryRouter, null, createElement(ProviderLayout)))
   const bell = '.notifications-bell'
   const unreadOnly = '.notifications-filters button:last-child'
-  const markAll = '.notifications-header > button'
+  const markAll = '.notifications-footer .notifications-mark'
 
   await h.click(bell)
   await h.waitFor(() => h.find('.notifications-row'))

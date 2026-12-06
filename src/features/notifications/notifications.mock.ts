@@ -5,14 +5,14 @@ const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).
 
 const seed: Record<NotificationsAccount['role'], Omit<NotificationItem, 'id' | 'createdAt' | 'readAt' | 'isRead' | 'postId'>[]> = {
   client: [
-    { type: 'offer.created', title: 'عرض جديد على طلبك', body: 'قدّم مزوّد خدمة عرض سعر على طلب نقل السيارة.' },
-    { type: 'chat.message_received', title: 'رسالة جديدة', body: 'أرسل لك مزوّد الخدمة رسالة بخصوص طلبك.' },
-    { type: 'job.completed', title: 'اكتملت المهمة', body: 'أكّد المزوّد إنهاء العمل، يمكنك الآن تقييمه.' },
+    { type: 'offer.created', title: 'New offer received', body: 'You received a new offer on your Delivery request.' },
+    { type: 'chat.message_received', title: 'New chat message', body: 'Your counterparty sent you a message about your request.' },
+    { type: 'job.completed', title: 'Job completed', body: 'The client marked the job as completed.' },
   ],
   provider: [
-    { type: 'offer.accepted', title: 'تم قبول عرضك', body: 'وافق العميل على عرض السعر الذي قدّمته.' },
-    { type: 'chat.message_received', title: 'رسالة جديدة', body: 'أرسل لك العميل رسالة بخصوص المهمة.' },
-    { type: 'provider.verification_updated', title: 'تحديث التوثيق', body: 'تمت مراجعة وثيقة التحقق الخاصة بك.' },
+    { type: 'offer.accepted', title: 'Offer accepted', body: 'Your offer was accepted.' },
+    { type: 'chat.message_received', title: 'New chat message', body: 'Your counterparty sent you a message about your request.' },
+    { type: 'provider.verification_updated', title: 'Verification updated', body: 'Your provider verification was approved.' },
   ],
 }
 
