@@ -19,6 +19,8 @@ test('captured point fills an editable address and opens the same provider pin',
   }
   await h.render(LocationFields, { adapter, locating: false, onLocatingChange() {} })
   const input = name => h.find('[name=' + name + ']').value
+  assert.equal(h.find('[name=latitude]').type, 'hidden')
+  assert.equal(h.find('[name=longitude]').type, 'hidden')
   await h.click('.app-locate')
   assert.equal(lookupUrl.searchParams.get('lat'), '0')
   assert.equal(lookupUrl.searchParams.get('lon'), '-1.234567')

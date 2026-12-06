@@ -24,9 +24,9 @@ export function ClientContactCard({ job }: { job: ActiveJob }) {
         <span><small>{tr('رقم الهاتف', 'Phone number')}</small>{contact.phone ? <strong dir="ltr">{contact.phone}</strong> : <strong>{tr('غير متوفر', 'Not available')}</strong>}</span>
         {call && <a className="app-btn app-btn-lime" href={call}>{tr('اتصال', 'Call')}</a>}
       </div>
-      <div className="app-contact-row">
+      <div className="app-contact-row app-contact-address">
         <HomeIcon />
-        <span><small>{tr('العنوان', 'Address')}</small><strong>{contact.exactAddress ?? tr('غير متوفر', 'Not available')}</strong></span>
+        <span><small>{tr('العنوان', 'Address')}</small><strong dir="auto">{contact.exactAddress ?? tr('غير متوفر', 'Not available')}</strong></span>
         {mapUrl && <a className="app-btn app-btn-ghost" href={mapUrl} target="_blank" rel="noreferrer">{tr('فتح في خرائط Google', 'Open in Google Maps')}</a>}
       </div>
       <p className="app-table-note">{tr('تظهر هذه البيانات فقط ما دام العمل نشطًا، وتُحذف عند إلغائه أو اكتماله وعند تسجيل خروجك.', 'These details are shown only while the job is active. They are removed when it is cancelled or completed, and when you sign out.')}</p>

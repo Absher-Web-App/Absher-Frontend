@@ -49,7 +49,7 @@ export function LocationFields({ adapter = browserLocation, locating, onLocating
       }
     } catch {
       if (controller.signal.aborted) return
-      setError(tr('تعذّر تحديد موقعك. أدخل الإحداثيات يدويًا أو اتركها فارغة.', "Couldn't find your location. Enter the coordinates yourself or leave them blank."))
+      setError(tr('تعذّر تحديد موقعك. يمكنك إدخال العنوان يدويًا.', 'Couldn’t find your location. You can enter the address manually.'))
     } finally {
       if (!controller.signal.aborted) onLocatingChange(false)
     }
@@ -63,17 +63,11 @@ export function LocationFields({ adapter = browserLocation, locating, onLocating
         <label className="app-field">{tr('المنطقة أو الحي', 'Area or neighborhood')} <input name="area" required autoComplete="address-level3" /></label>
         <label className="app-field app-field-wide">
           {tr('العنوان التفصيلي', 'Exact address')} <span className="app-field-hint">{tr('اختياري، ويظهر فقط للمزوّد الذي تختاره.', 'Optional. Shown only to the provider you choose.')}</span>
-          <input name="exact_address" autoComplete="street-address" maxLength={250} readOnly={locating}
+          <input name="exact_address" dir="auto" autoComplete="street-address" maxLength={250} readOnly={locating}
             value={address} onChange={event => { setAddress(event.target.value); setAutofilled(false) }} />
         </label>
-        <label className="app-field">{tr('خط العرض', 'Latitude')} <span className="app-field-hint">{tr('اختياري', 'Optional')}</span>
-          <input name="latitude" inputMode="decimal" dir="ltr" readOnly={locating}
-            value={point.latitude} onChange={event => { clearSuggestedAddress(); setPoint({ ...point, latitude: event.target.value }) }} />
-        </label>
-        <label className="app-field">{tr('خط الطول', 'Longitude')} <span className="app-field-hint">{tr('اختياري', 'Optional')}</span>
-          <input name="longitude" inputMode="decimal" dir="ltr" readOnly={locating}
-            value={point.longitude} onChange={event => { clearSuggestedAddress(); setPoint({ ...point, longitude: event.target.value }) }} />
-        </label>
+        <input type="hidden" name="latitude" value={point.latitude} />
+        <input type="hidden" name="longitude" value={point.longitude} />
         <div className="app-field-wide">
           <button type="button" className="app-btn app-btn-ghost app-locate" disabled={locating} onClick={() => { void locate() }}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">

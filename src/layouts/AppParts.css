@@ -1320,6 +1320,25 @@
   overflow-wrap: anywhere;
 }
 
+.app-contact-address {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+}
+
+.app-contact-address strong {
+  text-align: start;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.app-contact-address .app-btn {
+  grid-column: 2;
+  justify-self: start;
+  max-width: 100%;
+  white-space: normal;
+}
+
 /* Small fixes for reused pieces */
 
 .app-page .client-request-meta svg {
