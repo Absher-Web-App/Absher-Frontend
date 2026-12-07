@@ -1,5 +1,6 @@
-import type { CSSProperties } from 'react'
-import { Link, useLocation, useParams } from 'react-router'
+import { lazy, Suspense, type CSSProperties } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { appConfig } from '../../app/config'
 import heroImage from '../../assets/client/requests-hero.webp'
 import { useCategories } from '../../features/categories/categories.queries'
 import { RequestInfoCard } from '../../features/client/details/RequestInfoCard'
@@ -16,10 +17,16 @@ import '../public/LandingPage.css'
 import './ClientHomePage.css'
 import './PostDetailsPage.css'
 
+// Demo only: a mock card form after posting. Never bundled outside dev builds on the mock API.
+const DemoCardDialog = import.meta.env.DEV && appConfig.useMockApi
+  ? lazy(() => import('../../features/client/payments/DemoCardDialog'))
+  : null
+
 export function PostDetailsPage() {
   const { lang, tr } = useLang()
   const { postId } = useParams()
-  const { state } = useLocation()
+  const { state, pathname } = useLocation()
+  const navigate = useNavigate()
   const { data: post, error, isPending, isPaused, isFetching, refetch } = usePostDetails(postId)
   const now = usePostExpiry(post ? [post] : [], refetch)
   const categories = useCategories()
@@ -48,6 +55,12 @@ export function PostDetailsPage() {
     content = <>
       {state?.published === true && <p className="alert alert--success" role="status">{tr('تم نشر طلبك. ستصلك عروض المزودين هنا.', 'Your request is posted. Provider offers will appear here.')}</p>}
       <PostLifecycleSlot postId={post.id} info={<RequestInfoCard post={post} title={title} slug={category?.slug} now={now} />} />
+      {DemoCardDialog && state?.published === true && state?.cardAsked !== true && post.status === 'open' && (
+        <Suspense fallback={null}>
+          <DemoCardDialog amount={post.maxPrice}
+            onClose={() => navigate(pathname, { replace: true, state: { published: true, cardAsked: true } })} />
+        </Suspense>
+      )}
     </>
   }
 

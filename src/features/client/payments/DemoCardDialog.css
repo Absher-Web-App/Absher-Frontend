@@ -1,0 +1,92 @@
+/* Demo card form; builds on the accept-offer dialog's frame, icon and buttons. */
+
+.card-dialog {
+  position: relative;
+}
+
+.card-dialog h2 {
+  margin-bottom: 8px;
+}
+
+.card-dialog-lead {
+  margin: 0 0 20px;
+  color: #5b6b7b;
+  font-size: 0.93rem;
+  line-height: 1.65;
+}
+
+.card-dialog-form fieldset {
+  display: grid;
+  gap: 14px;
+  margin: 0 0 24px;
+  padding: 0;
+  border: 0;
+  text-align: start;
+}
+
+.card-dialog-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.card-dialog-field label {
+  color: #33475b;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.card-dialog-field input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid #dce5ed;
+  border-radius: 10px;
+  background: #f8fbfd;
+  color: #051628;
+  font: inherit;
+}
+
+.card-dialog-field input[dir='ltr'] {
+  text-align: left;
+  letter-spacing: 0.04em;
+}
+
+.card-dialog-field input:focus-visible {
+  outline: 2px solid #124e78;
+  outline-offset: 1px;
+  background: #ffffff;
+}
+
+.card-dialog-number {
+  position: relative;
+}
+
+.card-dialog-number input {
+  padding-right: 96px;
+}
+
+.card-dialog-brand {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #e7f3ea;
+  color: #2b7049;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.card-dialog-errors {
+  margin: -8px 0 18px;
+  text-align: start;
+}
+
+.card-dialog-actions button:disabled,
+.card-dialog .accept-dialog-actions button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
