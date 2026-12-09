@@ -20,6 +20,7 @@ import {
 } from '../authForm'
 import { AuthField } from './AuthField'
 import { ImageIcon, LockIcon, MailIcon, PhoneIcon, PinIcon } from './AuthIcons'
+import { demoOtpCode } from '../demoOtp'
 import { VerifyCodeForm } from './VerifyCodeForm'
 
 const countryCodes = ['+963', '+966', '+971', '+962', '+961', '+20'] as const
@@ -179,6 +180,7 @@ export function RegisterForm({ role, returnTo, disabled, onVerifyingChange }: Re
           initialCooldown={pendingSignup.resendCooldownSeconds}
           verifyAction="verify-registration"
           resendAction="resend-registration"
+          autoFillCode={demoOtpCode}
           onVerify={code => verifyCode(pendingSignup, code)}
           onResend={async () => (await resendRegistrationCode(pendingSignup.email)).resendCooldownSeconds}
         />

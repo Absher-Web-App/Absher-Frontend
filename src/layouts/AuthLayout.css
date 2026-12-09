@@ -314,6 +314,21 @@
   box-shadow: 0 0 0 3px var(--auth-focus);
 }
 
+.auth-otp-digit[data-autofilled] {
+  border-color: var(--auth-navy);
+  animation: auth-otp-pop 0.3s ease-out both;
+}
+
+@keyframes auth-otp-pop {
+  0% { transform: scale(0.85); background: var(--auth-success-bg); }
+  60% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-otp-digit[data-autofilled] { animation: none; }
+}
+
 .auth-otp-digit[aria-invalid='true'] {
   border-color: var(--auth-danger);
 }

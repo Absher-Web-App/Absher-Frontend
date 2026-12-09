@@ -5,6 +5,8 @@ import { useLang } from '../../../shared/i18n/i18n'
 
 const codeLength = 6
 const defaultCooldownSeconds = 60
+const autoFillDelayMs = 2000
+const autoFillSubmitMs = 700
 
 /** Seconds left until a 429 lets the request through again, if the server said. */
 function retryAfterSeconds(error: unknown): number | undefined {
@@ -24,6 +26,8 @@ type VerifyCodeFormProps = {
   /** Picks the error texts for this flow. */
   verifyAction?: AuthAction
   resendAction?: AuthAction
+  /** Fills in and submits this code automatically (demo builds). */
+  autoFillCode?: string
 }
 
 /** Six-digit emailed code, used by password reset and sign-up email verification. */
@@ -34,6 +38,7 @@ export function VerifyCodeForm({
   initialCooldown = defaultCooldownSeconds,
   verifyAction = 'verify-code',
   resendAction = 'request-reset',
+  autoFillCode,
 }: VerifyCodeFormProps) {
   const { tr } = useLang()
   const id = useId()
@@ -44,6 +49,31 @@ export function VerifyCodeForm({
   const [cooldown, setCooldown] = useState(initialCooldown)
   const [resending, setResending] = useState(false)
   const inputs = useRef<(HTMLInputElement | null)[]>([])
+  const formRef = useRef<HTMLFormElement>(null)
+  const [autoFilling, setAutoFilling] = useState(false)
+  const [fillRound, setFillRound] = useState(0)
+
+  // Demo: two seconds after the screen opens, the fixed code lands in all boxes at once, like an
+  // SMS autofill, and is verified a moment later.
+  useEffect(() => {
+    const code = autoFillCode
+    if (!code) return
+    const timers: number[] = []
+    const at = (ms: number, action: () => void) => { timers.push(window.setTimeout(action, ms)) }
+    at(autoFillDelayMs, () => {
+      setMessage('')
+      setNotice('')
+      setDigits(code.split(''))
+      setAutoFilling(true)
+      inputs.current[codeLength - 1]?.focus()
+    })
+    at(autoFillDelayMs + autoFillSubmitMs, () => {
+      setAutoFilling(false)
+      formRef.current?.requestSubmit()
+    })
+    return () => timers.forEach(timer => window.clearTimeout(timer))
+    // A new round starts on mount and after a resend.
+  }, [autoFillCode, fillRound])
 
   useEffect(() => {
     if (cooldown <= 0) return
@@ -118,6 +148,7 @@ export function VerifyCodeForm({
       setCooldown(typeof nextCooldown === 'number' ? nextCooldown : defaultCooldownSeconds)
       setNotice(tr('أرسلنا رمز تحقق جديداً إلى بريدك الإلكتروني.', 'We sent a new verification code to your email.'))
       inputs.current[0]?.focus()
+      if (autoFillCode) setFillRound(round => round + 1)
     } catch (error) {
       setMessage(authErrorMessage(error, resendAction))
       const wait = retryAfterSeconds(error)
@@ -128,10 +159,10 @@ export function VerifyCodeForm({
   }
 
   return (
-    <form className="auth-form" onSubmit={submit} noValidate>
+    <form ref={formRef} className="auth-form" onSubmit={submit} noValidate>
       {message && <p className="alert alert--error" role="alert">{message}</p>}
       {notice && <p className="alert alert--success" role="status">{notice}</p>}
-      <fieldset disabled={pending}>
+      <fieldset disabled={pending || autoFilling}>
         <fieldset className="auth-group">
           <legend className="auth-label" id={`${id}-legend`}>{label}</legend>
           <div className="auth-otp" dir="ltr">
@@ -140,6 +171,8 @@ export function VerifyCodeForm({
                 key={index}
                 ref={element => { inputs.current[index] = element }}
                 className="auth-otp-digit"
+                data-autofilled={autoFilling && digit ? true : undefined}
+                style={autoFilling ? { animationDelay: `${index * 60}ms` } : undefined}
                 value={digit}
                 onChange={event => handleChange(index, event.target.value)}
                 onKeyDown={event => handleKeyDown(index, event)}
